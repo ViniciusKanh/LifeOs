@@ -11,7 +11,6 @@ import { listAchievements } from "./achievementsService.js";
 import { loadCampaigns } from "./campaignsService.js";
 import { getFocusTasks } from "./priorityService.js";
 import { getInventory } from "./inventoryService.js";
-import { getTreasureSummary } from "./treasureService.js";
 import { notifyFromAutomation } from "./automationService.js";
 
 /**
@@ -67,7 +66,7 @@ export async function getHeroDashboard(db: Client, ownerId: string, period: Peri
   const prevFrom = shiftDayKey(from, -span);
   const prevTo = shiftDayKey(from, -1);
 
-  const [profile, life, history, build, codex, achievements, campaigns, focus, inventory, treasure, xpDays, missionsDays, goalsDone, goalsNear, gems, habitsActive, missionsOpen, userRow] = await Promise.all([
+  const [profile, life, history, build, codex, achievements, campaigns, focus, inventory, xpDays, missionsDays, goalsDone, goalsNear, habitsActive, missionsOpen, userRow] = await Promise.all([
     getPlayerProfile(db, ownerId),
     computeLifeScore(ownerId, today),
     db.execute({ sql: `SELECT score_date, overall_score, ${LIFE_DIMS.join(", ")} FROM life_scores WHERE owner_id = ? AND score_date >= ? AND score_date <= ? ORDER BY score_date`, args: [ownerId, prevFrom, to] }),
@@ -77,7 +76,6 @@ export async function getHeroDashboard(db: Client, ownerId: string, period: Peri
     loadCampaigns(db, ownerId),
     getFocusTasks(db, ownerId, 1),
     getInventory(db, ownerId),
-    getTreasureSummary(db, ownerId),
     db.execute({ sql: "SELECT day_key AS d, SUM(xp) AS v FROM xp_events WHERE owner_id = ? AND day_key >= ? AND day_key <= ? GROUP BY day_key", args: [ownerId, from, to] }),
     db.execute({ sql: "SELECT date(completed_at) AS d, COUNT(*) AS v FROM tasks WHERE owner_id = ? AND status = 'Concluído' AND completed_at IS NOT NULL AND date(completed_at) >= ? AND date(completed_at) <= ? GROUP BY date(completed_at)", args: [ownerId, from, to] }),
     db.execute({ sql: "SELECT COUNT(*) AS n FROM goals WHERE owner_id = ? AND status = 'done' AND date(updated_at) >= ? AND date(updated_at) <= ?", args: [ownerId, from, to] }),
@@ -86,7 +84,6 @@ export async function getHeroDashboard(db: Client, ownerId: string, period: Peri
             AND current_value / target_value >= 0.6 AND current_value < target_value ORDER BY current_value / target_value DESC LIMIT 3`,
       args: [ownerId],
     }),
-    db.execute({ sql: "SELECT COALESCE(SUM(amount), 0) AS v FROM gem_ledger WHERE owner_id = ?", args: [ownerId] }),
     db.execute({ sql: "SELECT COUNT(*) AS n FROM habits WHERE owner_id = ? AND archived_at IS NULL AND paused_at IS NULL", args: [ownerId] }),
     db.execute({ sql: "SELECT COUNT(*) AS n FROM tasks WHERE owner_id = ? AND status != 'Concluído' AND parent_task_id IS NULL", args: [ownerId] }),
     db.execute({ sql: "SELECT name, avatar_url FROM users WHERE id = ?", args: [ownerId] }),
@@ -180,8 +177,6 @@ export async function getHeroDashboard(db: Client, ownerId: string, period: Peri
     },
     status: {
       xpToday: profile.xpToday,
-      coins: profile.coins,
-      gems: Number(gems.rows[0]?.v ?? 0),
       achievements: { unlocked: achievements.filter((a) => a.unlockedAt).length, total: achievements.length },
       habitsActive: Number(habitsActive.rows[0]?.n ?? 0),
       missionsOpen: Number(missionsOpen.rows[0]?.n ?? 0),
@@ -206,10 +201,7 @@ export async function getHeroDashboard(db: Client, ownerId: string, period: Peri
     journey: { milestones, next: nextMilestone },
     campaigns: activeCampaigns.slice(0, 6).map((c) => ({ id: c.id, title: c.title, lifeArea: c.lifeArea, priority: c.priority, endDate: c.endDate, pct: c.progress.pct, missions: c.counts.missions, missionsDone: c.counts.missionsDone, nextMilestone: c.milestones.find((m) => m.status !== "completed")?.title ?? null, icon: c.icon })),
     recentAchievements: recentAch.map((a) => ({ id: a.id, title: a.title, tier: a.tier, unlockedAt: a.unlockedAt, reward: a.reward, icon: a.icon })),
-    treasure: {
-      coins: treasure.coins,
-      gems: treasure.gems,
-      available: treasure.availableCount,
+    collection: {
       recentItems: inventory.recent.slice(0, 4),
       equipped: inventory.equipped,
       titlesUnlocked: unlockedTitles.size,

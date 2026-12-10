@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, type PanInfo } from "motion/react";
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, X } from "lucide-react";
-import { openDataUriInNewTab } from "@/utils/files";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, X } from "lucide-react";
+import { docTypeLabel, downloadDataUri, openDataUriInNewTab, textOfDataUri } from "@/utils/files";
 
 /**
  * Carrossel de mídias reutilizável (anexos de Tarefas e Documentos
@@ -16,7 +16,11 @@ export interface CarouselItem {
   src: string;
   title?: string | null;
   badge?: string | null;
+  /** Nome original do arquivo (para baixar e reconhecer o tipo). */
+  fileName?: string | null;
 }
+
+const mimeOf = (src: string) => /^data:([^;]+)/.exec(src)?.[1] ?? null;
 
 const SWIPE_THRESHOLD = 60;
 
@@ -25,17 +29,36 @@ function MediaView({ item, fit }: { item: CarouselItem; fit: "contain" | "cover"
     return <video src={item.src} controls playsInline className="w-full h-full object-contain bg-black" />;
   }
   if (item.kind === "document") {
+    const mime = mimeOf(item.src);
+    const isPdf = mime === "application/pdf";
+    const label = docTypeLabel(mime, item.fileName ?? item.title);
+    const name = item.fileName ?? item.title ?? `documento.${label.toLowerCase()}`;
+    // CSV e Markdown ganham uma prévia em texto; Excel e notebooks são baixados.
+    const preview = mime === "text/csv" || mime === "text/markdown" ? textOfDataUri(item.src, 4000) : null;
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-cat-pink/10 to-brand-500/10 text-center p-6">
-        <FileText size={48} className="text-cat-pink" aria-hidden />
-        <p className="text-sm font-semibold max-w-xs truncate">{item.title ?? "Documento PDF"}</p>
-        <button
-          type="button"
-          onClick={() => openDataUriInNewTab(item.src)}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold bg-paper-raised dark:bg-ink-raised border border-paper-border dark:border-ink-border hover:border-brand-500/50 transition-colors"
-        >
-          <ExternalLink size={13} /> Abrir PDF
-        </button>
+        <FileText size={40} className="text-cat-pink" aria-hidden />
+        <p className="text-sm font-semibold max-w-xs truncate">{item.title ?? `Documento ${label}`}</p>
+        <span className="text-[10px] font-bold uppercase tracking-wide text-slate">{label}</span>
+        {preview && <pre className="max-h-[45%] w-full max-w-2xl overflow-auto rounded-xl bg-black/40 p-3 text-left text-[11px] leading-relaxed text-white/90 whitespace-pre-wrap">{preview}</pre>}
+        <div className="flex flex-wrap justify-center gap-2">
+          {isPdf && (
+            <button
+              type="button"
+              onClick={() => openDataUriInNewTab(item.src)}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold bg-paper-raised dark:bg-ink-raised border border-paper-border dark:border-ink-border hover:border-brand-500/50 transition-colors"
+            >
+              <ExternalLink size={13} /> Abrir PDF
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => downloadDataUri(item.src, name)}
+            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold bg-paper-raised dark:bg-ink-raised border border-paper-border dark:border-ink-border hover:border-brand-500/50 transition-colors"
+          >
+            <Download size={13} /> Baixar
+          </button>
+        </div>
       </div>
     );
   }

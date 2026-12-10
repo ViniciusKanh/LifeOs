@@ -1,26 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { FileText, ImagePlus, Loader2, Paperclip, Trash2, X } from "lucide-react";
+import { FileCode2, FileSpreadsheet, FileText, ImagePlus, Loader2, Paperclip, Trash2, X } from "lucide-react";
 import { useTaskAttachments } from "@/hooks/useTaskAttachments";
 import { MediaLightbox, type CarouselItem } from "@/components/media/MediaCarousel";
-import { prepareUpload, uploadKindOf } from "@/utils/files";
+import { TASK_ATTACHMENT_ACCEPT, docTypeLabel, extOf, prepareUpload, uploadKindOf, type UploadKind } from "@/utils/files";
 import { taskService } from "@/services/taskService";
 
 /**
- * Anexos de tarefa (imagens e PDFs). Na edição, envia na hora; na criação
+ * Anexos de tarefa (imagens, PDF, CSV, Excel, Markdown e Jupyter Notebook). Na edição, envia na hora; na criação
  * (a tarefa ainda não tem id), guarda os arquivos numa fila local e o
  * TaskModal envia logo depois de criar a tarefa (uploadQueuedFiles).
  * Anexos de tarefas vinculadas a um projeto viram os "Documentos" dele.
  */
 
-const ACCEPT = "image/*,application/pdf";
+const ACCEPT = TASK_ATTACHMENT_ACCEPT;
+const ALLOWED: UploadKind[] = ["image", "document", "file"];
 
 /** Envia a fila de arquivos de uma tarefa recém-criada, um por vez. Devolve quantos falharam. */
 export async function uploadQueuedFiles(taskId: string, files: File[]): Promise<number> {
   let failed = 0;
   for (const file of files) {
     try {
-      const prepared = await prepareUpload(file, ["image", "document"]);
+      const prepared = await prepareUpload(file, ALLOWED);
       await taskService.addAttachment(taskId, { dataUri: prepared.dataUri, fileName: prepared.fileName });
     } catch {
       failed += 1;
@@ -43,7 +44,8 @@ function Thumb({ kind, src, name, onOpen, onRemove }: { kind: "image" | "documen
           <img src={src} alt="" className="w-full h-full object-cover" />
         ) : (
           <span className="flex flex-col items-center gap-1 p-2 text-center">
-            <FileText size={20} className="text-cat-pink" />
+            <DocIcon name={name} />
+            <span className="text-[8px] font-bold uppercase tracking-wide text-slate">{docTypeLabel(null, name)}</span>
             <span className="text-[9px] font-medium truncate max-w-full">{name}</span>
           </span>
         )}
@@ -58,6 +60,14 @@ function Thumb({ kind, src, name, onOpen, onRemove }: { kind: "image" | "documen
       </button>
     </motion.div>
   );
+}
+
+/** Ícone pelo tipo: planilhas, notebooks e textos/PDF. */
+function DocIcon({ name }: { name: string }) {
+  const ext = extOf(name);
+  if (ext === "csv" || ext === "xlsx" || ext === "xls") return <FileSpreadsheet size={20} className="text-emerald-500" aria-hidden />;
+  if (ext === "ipynb") return <FileCode2 size={20} className="text-orange-500" aria-hidden />;
+  return <FileText size={20} className="text-cat-pink" aria-hidden />;
 }
 
 /** Miniatura de um arquivo ainda não enviado — a URL temporária é liberada ao sair da fila. */
@@ -91,16 +101,16 @@ export function TaskAttachments({
     setError(null);
     const list = Array.from(files).filter((f) => {
       const kind = uploadKindOf(f);
-      return kind === "image" || kind === "document";
+      return !!kind && ALLOWED.includes(kind);
     });
-    if (list.length < files.length) setError("Só imagens e PDFs podem ser anexados.");
+    if (list.length < files.length) setError("Formatos aceitos: imagens, PDF, CSV, XLSX, MD e IPYNB.");
     if (!taskId) {
       onQueueChange([...queued, ...list]);
       return;
     }
     for (const file of list) {
       try {
-        const prepared = await prepareUpload(file, ["image", "document"]);
+        const prepared = await prepareUpload(file, ALLOWED);
         await addAttachment({ dataUri: prepared.dataUri, fileName: prepared.fileName });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Não foi possível anexar o arquivo.");
@@ -113,6 +123,7 @@ export function TaskAttachments({
     kind: a.kind === "document" ? "document" : "image",
     src: a.dataUri,
     title: a.caption ?? a.fileName,
+    fileName: a.fileName,
   }));
 
   const total = attachments.length + queued.length;
@@ -129,7 +140,7 @@ export function TaskAttachments({
           disabled={isAdding}
           className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-100 hover:underline disabled:opacity-50"
         >
-          {isAdding ? <Loader2 size={12} className="animate-spin" /> : <ImagePlus size={12} />} Adicionar imagem ou PDF
+          {isAdding ? <Loader2 size={12} className="animate-spin" /> : <ImagePlus size={12} />} Adicionar arquivo
         </button>
       </div>
 
@@ -139,7 +150,7 @@ export function TaskAttachments({
           onClick={() => inputRef.current?.click()}
           className="w-full rounded-xl border-2 border-dashed border-paper-border dark:border-ink-border py-4 text-xs text-slate hover:border-brand-500/50 hover:text-brand-600 transition-colors"
         >
-          Prints, fotos de quadro, briefings em PDF… Se a tarefa for de um projeto, os anexos aparecem em Documentos.
+          Prints, PDFs, planilhas (CSV/XLSX), Markdown e notebooks Jupyter — até 3 MB cada. Se a tarefa for de um projeto, os anexos aparecem em Documentos.
         </button>
       ) : (
         <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
@@ -149,7 +160,7 @@ export function TaskAttachments({
                 key={a.id}
                 kind={a.kind}
                 src={a.dataUri}
-                name={a.fileName ?? (a.kind === "document" ? "PDF" : "Imagem")}
+                name={a.fileName ?? (a.kind === "document" ? "Documento" : "Imagem")}
                 onOpen={() => setLightbox(i)}
                 onRemove={() => removeAttachment(a.id).catch(() => setError("Não foi possível remover o anexo."))}
               />

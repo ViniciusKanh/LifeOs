@@ -164,7 +164,7 @@ export function ContractDocument({ data, compact = false, className }: { data: C
           {data.rewardText && <>Ao cumprir, o signatário se concede: <strong>{data.rewardText}</strong>. </>}
           {data.bonus && (
             <>
-              O LifeOS paga o bônus de <strong>+{data.bonus.xp} XP</strong> e <strong>+{data.bonus.coins} moedas</strong>, além do XP de cada tarefa.
+              O LifeOS paga o bônus de <strong>+{data.bonus.xp} XP</strong>, além do XP de cada tarefa.
             </>
           )}
         </p>

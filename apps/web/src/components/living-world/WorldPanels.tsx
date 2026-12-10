@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
-import { BookOpen, Bot, ChevronRight, Flag, CalendarDays, CheckCircle2, Coins, Dumbbell, Flame, Gift, Loader2, MessageSquare, NotebookPen, Pause, Play, Plus, ScrollText, Sparkles, Sprout, Swords, Wand2, Zap } from "lucide-react";
+import { BookOpen, Bot, ChevronRight, Flag, CalendarDays, CheckCircle2, Dumbbell, Flame, Gift, Loader2, MessageSquare, Pause, Play, ScrollText, Sparkles, Sprout, Swords, Wand2, Zap } from "lucide-react";
 import { RPGBadge, RPGButton, RPGProgressBar } from "@/components/rpg";
 import { AgentPortrait } from "./AgentPortrait";
 import type { WorldAgent, WorldState, WorldTimelineEvent } from "@/services/livingWorldService";
@@ -120,9 +120,6 @@ export function ActivityPanel({ world, busy, onPause, onComplete, onStart }: { w
               <span className="inline-flex items-center gap-1 border border-rpg-purple/50 bg-rpg-purple/10 px-1.5 py-0.5 text-[11px] font-semibold text-rpg-text" style={R}>
                 <Sparkles size={11} className="text-rpg-gold-light" aria-hidden /> +{a.reward.xp} XP
               </span>
-              <span className="inline-flex items-center gap-1 border border-rpg-gold/50 bg-rpg-gold/10 px-1.5 py-0.5 text-[11px] font-semibold text-rpg-gold-light" style={R}>
-                <Coins size={11} aria-hidden /> +{a.reward.coins} moedas
-              </span>
             </div>
           )}
           <div className="grid grid-cols-[1fr_1.3fr_1fr] gap-1.5">
@@ -195,7 +192,7 @@ export function AgentsPanel({ agents, pendingKey, onOpen }: { agents: WorldAgent
 
 /* ───────────── Ações rápidas ───────────── */
 
-export type QuickAction = "mission" | "plan" | "new" | "habit" | "review" | "agent";
+export type QuickAction = "mission" | "plan" | "new" | "habit" | "agent";
 
 export function QuickActions({ onAction }: { onAction: (a: QuickAction) => void }) {
   const items: Array<[QuickAction, string, ReactNode, string]> = [
@@ -203,7 +200,6 @@ export function QuickActions({ onAction }: { onAction: (a: QuickAction) => void 
     ["plan", "Planejar Semana", <CalendarDays key="i" size={18} />, "text-rpg-blue"],
     ["new", "Nova Missão", <ScrollText key="i" size={18} />, "text-rpg-gold"],
     ["habit", "Registrar Hábito", <CheckCircle2 key="i" size={18} />, "text-rpg-green"],
-    ["review", "Revisão Rápida", <NotebookPen key="i" size={18} />, "text-rpg-purple"],
     ["agent", "Conversar com Agente", <MessageSquare key="i" size={18} />, "text-rpg-pink"],
   ];
   return (
@@ -310,7 +306,7 @@ export function TimelineStrip({ events, filter, onFilter, onHistory, loading }: 
 
 /* ───────────── Cabeçalho ───────────── */
 
-/** Selo de nível sobre o mapa (moedas ficam só na barra global, sem duplicar). */
+/** Selo de nível sobre o mapa. */
 export function WorldHUD({ world }: { world: WorldState }) {
   const p = world.profile;
   return (
@@ -347,11 +343,6 @@ export function RewardBanner({ reward, onDone }: { reward: { title: string; xp: 
             {reward.xp ? (
               <span className="inline-flex items-center gap-1">
                 <Sparkles size={12} className="text-rpg-purple" aria-hidden /> +{reward.xp} XP
-              </span>
-            ) : null}
-            {reward.coins ? (
-              <span className="inline-flex items-center gap-1">
-                <Coins size={12} className="text-rpg-gold" aria-hidden /> +{reward.coins} moedas
               </span>
             ) : null}
           </p>

@@ -1,37 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import {
-  AlertTriangle,
-  BookOpen,
-  CalendarClock,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  Coins,
-  Flag,
-  FolderKanban,
-  Gauge,
-  Gift,
-  Hammer,
-  ListChecks,
-  Loader2,
-  Maximize2,
-  Minimize2,
-  Pencil,
-  Plus,
-  RefreshCw,
-  ScrollText,
-  Send,
-  Settings2,
-  Sparkles,
-  Swords,
-  Target,
-  Trash2,
-  User,
-  Wand2,
-  X,
-} from "lucide-react";
+import { AlertTriangle, BookOpen, CalendarClock, Check, CheckCircle2, ChevronDown, Clock, Flag, FolderKanban, Gauge, Gift, Hammer, ListChecks, Loader2, Maximize2, Minimize2, Pencil, Plus, RefreshCw, ScrollText, Send, Settings2, Sparkles, Swords, Target, Trash2, User, Wand2, X } from "lucide-react";
 import { RPGButton } from "@/components/rpg";
 import { useMissionAdvisor } from "@/hooks/useMissions3";
 import { useProjects } from "@/hooks/useProjects";
@@ -347,9 +316,6 @@ function ProposalCard({
         </span>
         <span className="flex items-center gap-1 text-sm font-bold text-rpg-purple">
           <Sparkles size={14} aria-hidden /> +{p.reward.xp} XP
-        </span>
-        <span className="flex items-center gap-1 text-sm font-bold text-rpg-gold">
-          <Coins size={14} aria-hidden /> +{p.reward.coins} moedas
         </span>
         {p.reward.bonuses.length > 0 && <span className="text-[11px] text-rpg-muted">{p.reward.bonuses.join(" · ")}</span>}
       </div>

@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { CalendarCheck, FileClock } from "lucide-react";
+import { FileClock } from "lucide-react";
 import { Card, IconBadge } from "@/components/ui/primitives";
 import { UrgencyPill } from "@/components/lifeAdmin/LifeAdminCard";
-import { useLifeAdminSummary, usePeriodicReview } from "@/hooks/useLifeOs";
+import { useLifeAdminSummary } from "@/hooks/useLifeOs";
 import { currentCycleKeys } from "@/utils/lifeOsLabels";
 
 /** Chave do mês anterior (2026-10 → 2026-09). */
@@ -62,44 +62,14 @@ function AdminAttention() {
   );
 }
 
-/** Lembra de fechar o mês anterior enquanto a revisão não foi salva. */
-function ReviewReminder() {
-  const key = previousMonthKey();
-  const { review, isLoading } = usePeriodicReview("monthly", key);
-  const done = Boolean(review?.savedAt);
-  return (
-    <Card className="p-4">
-      <CockpitHeader icon={<CalendarCheck size={14} />} tone="green" title="Revisões" to="/revisoes" linkLabel="Abrir" />
-      {isLoading ? (
-        skeleton
-      ) : done ? (
-        <p className="text-xs text-slate">A revisão de {monthName(key)} está feita. A próxima fecha no início do mês que vem.</p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-xs text-slate">
-            A revisão de <strong className="font-semibold">{monthName(key)}</strong> ainda não foi feita. Os números do mês já estão prontos.
-          </p>
-          <Link
-            to={`/revisoes?tipo=monthly&periodo=${key}`}
-            className="self-start inline-flex items-center rounded-lg bg-signal px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
-          >
-            Fechar {monthName(key)}
-          </Link>
-        </div>
-      )}
-    </Card>
-  );
-}
-
 /**
  * Faixa de cockpit do Hoje: junta os sinais de longo prazo (vencimentos
  * e revisões) que antes ficavam espalhados em telas próprias.
  */
 export function TodayCockpit() {
   return (
-    <section aria-label="Cockpit do dia" className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+    <section aria-label="Cockpit do dia" className="grid grid-cols-1 gap-3 mb-4">
       <AdminAttention />
-      <ReviewReminder />
     </section>
   );
 }

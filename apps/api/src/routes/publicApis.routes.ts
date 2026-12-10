@@ -8,13 +8,9 @@ import { deletePublicKey, resolvePublicKey, savePublicKey, validatePublicKey, ty
 import { VideoCourseError, deleteCourse, enrollPlaylist, getVideoCoursesOverview, resyncCourse, setLessonDone, updateCourse } from "../services/videoCourseService.js";
 import { getAirOverview } from "../services/airQualityService.js";
 import { HfError, decideHfPaper, getHfOverview } from "../services/hfTrendsService.js";
-import { TransitError, addStop, createJourney, deleteJourney, deleteStop, geocode, getStationOverview, planRoute, recordDeparture, searchStops, setPrimaryJourney, stopsNear, updateStop } from "../services/transitService.js";
-import { GtfsError, importGtfsStep } from "../services/gtfsService.js";
 import { requireAdmin } from "../middleware/requireAdmin.js";
-import { LoreError, getLoreOverview, readScroll } from "../services/loreScrollService.js";
 import { SkyError, collectSky, getSkyOverview } from "../services/skyWindowService.js";
 import { CinemaError, addTitle, deleteTitle, getCinemaOverview, saveCinemaGoal, searchTitles, trendingTitles, updateTitle } from "../services/cinemaService.js";
-import { getThermometer } from "../services/marketThermometerService.js";
 
 /**
  * APIs públicas gratuitas por tela:
@@ -30,7 +26,7 @@ import { getThermometer } from "../services/marketThermometerService.js";
  * Todas exigem login; toda consulta e escrita é filtrada pelo usuário autenticado.
  */
 
-const KNOWN = [VideoCourseError, HfError, TransitError, GtfsError, LoreError, SkyError, CinemaError, IntegrationError];
+const KNOWN = [VideoCourseError, HfError, SkyError, CinemaError, IntegrationError];
 const isKnown = (e: unknown): e is Error & { status: number } => KNOWN.some((K) => e instanceof K);
 
 function handler(tag: string, fallback: string) {
@@ -46,7 +42,7 @@ const writeLimit = rateLimit({ windowMs: 60 * 1000, max: 40, message: "Muitas a�
 const searchLimit = rateLimit({ windowMs: 60 * 1000, max: 30, message: "Muitas buscas seguidas. Aguarde um minuto." });
 const ID = z.string().min(1).max(40);
 const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.");
-const PROVIDERS = ["youtube", "nasa", "tmdb", "sptrans"] as const;
+const PROVIDERS = ["youtube", "nasa", "tmdb"] as const;
 
 /* ───────────── Chaves pessoais ───────────── */
 export const publicKeysRouter = Router();
@@ -169,143 +165,6 @@ hfRouter.post("/decide", writeLimit, async (req, res) => {
   }
 });
 
-/* ───────────── Estação das Carruagens ───────────── */
-export const transitRouter = Router();
-transitRouter.use(requireAuth);
-const tFail = handler("estacao", "Não foi possível consultar a Estação das Carruagens.");
-const lines = z.array(z.string().trim().regex(/^[0-9A-Za-zÀ-ú -]{2,16}$/, "Linha inválida (ex.: 875A-10).")).max(10);
-const COORD = { lat: z.coerce.number().min(-90).max(90), lon: z.coerce.number().min(-180).max(180) };
-const place = z.object({ label: z.string().trim().min(1).max(80), ...COORD }).strict();
-
-transitRouter.get("/", async (req, res) => {
-  try {
-    return res.json(await getStationOverview(getDb(), req.user!.id));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.get("/stops/search", searchLimit, async (req, res) => {
-  try {
-    const q = z.string().trim().min(3, "Digite pelo menos 3 letras.").max(80).parse(req.query.q);
-    return res.json(await searchStops(getDb(), req.user!.id, q));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.get("/stops/near", searchLimit, async (req, res) => {
-  try {
-    const p = z.object(COORD).parse(req.query);
-    return res.json(await stopsNear(getDb(), p.lat, p.lon));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.get("/geocode", searchLimit, async (req, res) => {
-  try {
-    const q = z.string().trim().min(3, "Digite pelo menos 3 letras.").max(120).parse(req.query.q);
-    return res.json(await geocode(q));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.post("/stops", writeLimit, async (req, res) => {
-  try {
-    const p = z
-      .object({ code: z.number().int().positive(), name: z.string().trim().min(1).max(120).optional(), address: z.string().trim().max(160).nullable().optional(), walkMinutes: z.number().int().min(0).max(60).optional(), rideMinutes: z.number().int().min(1).max(240).nullable().optional(), lines: lines.optional(), from: z.object(COORD).strict().nullable().optional() })
-      .strict()
-      .parse(req.body);
-    return res.status(201).json(await addStop(getDb(), req.user!.id, p));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.patch("/stops/:id", writeLimit, async (req, res) => {
-  try {
-    const p = z.object({ walkMinutes: z.number().int().min(0).max(60).optional(), rideMinutes: z.number().int().min(1).max(240).nullable().optional(), lines: lines.optional(), first: z.boolean().optional() }).strict().parse(req.body);
-    await updateStop(getDb(), req.user!.id, ID.parse(req.params.id), p);
-    return res.json({ ok: true });
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.delete("/stops/:id", async (req, res) => {
-  try {
-    await deleteStop(getDb(), req.user!.id, ID.parse(req.params.id));
-    return res.status(204).send();
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.post("/plan", searchLimit, async (req, res) => {
-  try {
-    const p = z.object({ from: place, to: place }).strict().parse(req.body);
-    return res.json(await planRoute(getDb(), req.user!.id, p.from, p.to));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.post("/journeys", writeLimit, async (req, res) => {
-  try {
-    const p = z.object({ name: z.string().trim().min(1).max(60), origin: place, dest: place, tripId: z.string().trim().min(1).max(40), boardSeq: z.number().int().min(0), alightSeq: z.number().int().min(1) }).strict().parse(req.body);
-    return res.status(201).json(await createJourney(getDb(), req.user!.id, p));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.post("/journeys/:id/primary", writeLimit, async (req, res) => {
-  try {
-    await setPrimaryJourney(getDb(), req.user!.id, ID.parse(req.params.id));
-    return res.json({ ok: true });
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.delete("/journeys/:id", async (req, res) => {
-  try {
-    await deleteJourney(getDb(), req.user!.id, ID.parse(req.params.id));
-    return res.status(204).send();
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-transitRouter.post("/depart", writeLimit, async (req, res) => {
-  try {
-    const p = z.object({ stopId: ID.optional(), journeyId: ID.optional() }).strict().refine((x) => !!x.stopId !== !!x.journeyId, "Informe a jornada ou o ponto.").parse(req.body);
-    return res.status(201).json(await recordDeparture(getDb(), req.user!.id, p));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-// GTFS: dados globais de referência — só o administrador importa (em passos de até 60 s).
-transitRouter.post("/gtfs/import", requireAdmin, async (req, res) => {
-  try {
-    const { step } = z.object({ step: z.number().int().min(0).max(60) }).strict().parse(req.body);
-    return res.json(await importGtfsStep(getDb(), step));
-  } catch (e) {
-    return tFail(res, e);
-  }
-});
-
-/* ───────────── Pergaminho do Dia ───────────── */
-export const loreRouter = Router();
-loreRouter.use(requireAuth);
-const lFail = handler("pergaminho", "Não foi possível abrir o Pergaminho do Dia.");
-loreRouter.get("/", async (req, res) => {
-  try {
-    return res.json(await getLoreOverview(getDb(), req.user!.id));
-  } catch (e) {
-    return lFail(res, e);
-  }
-});
-loreRouter.post("/read", writeLimit, async (req, res) => {
-  try {
-    const { index } = z.object({ index: z.number().int().min(0).max(11) }).strict().parse(req.body);
-    return res.status(201).json(await readScroll(getDb(), req.user!.id, index));
-  } catch (e) {
-    return lFail(res, e);
-  }
-});
-
 /* ───────────── Vitral do Céu ───────────── */
 export const skyRouter = Router();
 skyRouter.use(requireAuth);
@@ -385,17 +244,5 @@ cinemaRouter.put("/goal", async (req, res) => {
     return res.json({ goal });
   } catch (e) {
     return cFail(res, e);
-  }
-});
-
-/* ───────────── Termômetro do Reino ───────────── */
-export const thermometerRouter = Router();
-thermometerRouter.use(requireAuth);
-const thFail = handler("termometro", "Não foi possível ler as taxas do Banco Central.");
-thermometerRouter.get("/", async (_req, res) => {
-  try {
-    return res.json(await getThermometer(getDb()));
-  } catch (e) {
-    return thFail(res, e);
   }
 });

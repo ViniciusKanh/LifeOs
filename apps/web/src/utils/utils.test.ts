@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildRecurrenceRule, describeRecurrenceRule, parseRecurrenceRule } from "./recurrence";
-import { formatSleep, periodDelta } from "./reviewMetrics";
 import { lastMissions, localToday, previewTaskReward, xpSourceLabel } from "./gamification";
-import { formatBytes } from "./files";
+import { TASK_ATTACHMENT_ACCEPT, docTypeLabel, formatBytes, uploadKindOf } from "./files";
 import { lifeScoreWeekDelta, localIsoDate } from "./dashboardMetrics";
 import type { GamificationRules } from "@/services/gamificationService";
 import type { LifeScoreBreakdown } from "@/types";
@@ -24,21 +23,6 @@ describe("recorrência de tarefas", () => {
     expect(describeRecurrenceRule("FREQ=WEEKLY;BYDAY=MO,SU")).toBe("Repete Seg, Dom");
     expect(describeRecurrenceRule("FREQ=MONTHLY")).toBe("Repete todo mês");
     expect(describeRecurrenceRule(null)).toBeNull();
-  });
-});
-
-describe("métricas de revisão", () => {
-  it("variação só existe com base anterior real", () => {
-    expect(periodDelta(12, 10)).toEqual({ pct: 20, hasBase: true });
-    expect(periodDelta(5, 0)).toEqual({ pct: null, hasBase: false });
-    expect(periodDelta(5, null)).toEqual({ pct: null, hasBase: false });
-    expect(periodDelta(undefined, 3)).toEqual({ pct: null, hasBase: false });
-  });
-
-  it("formata sono em horas e minutos", () => {
-    expect(formatSleep(450)).toBe("7h30");
-    expect(formatSleep(65)).toBe("1h05");
-    expect(formatSleep(null)).toBe("—");
   });
 });
 
@@ -109,5 +93,20 @@ describe("formatação de arquivos", () => {
     expect(formatBytes(512)).toBe("512 B");
     expect(formatBytes(2048)).toBe("2 KB");
     expect(formatBytes(3 * 1024 * 1024)).toBe("3.0 MB");
+  });
+
+  it("anexos de tarefa aceitam PDF, CSV, Excel, Markdown e Jupyter pelo nome, mesmo sem MIME", () => {
+    const f = (name: string, type = "") => new File(["x"], name, { type });
+    expect(uploadKindOf(f("briefing.pdf"))).toBe("document");
+    expect(uploadKindOf(f("base.csv"))).toBe("file");
+    expect(uploadKindOf(f("planilha.XLSX"))).toBe("file");
+    expect(uploadKindOf(f("notas.md"))).toBe("file");
+    expect(uploadKindOf(f("modelo.ipynb"))).toBe("file");
+    expect(uploadKindOf(f("pagina.html", "text/html"))).toBeNull();
+    expect(uploadKindOf(f("print.png", "image/png"))).toBe("image");
+    expect(docTypeLabel("text/csv", null)).toBe("CSV");
+    expect(docTypeLabel(null, "modelo.ipynb")).toBe("Jupyter");
+    expect(docTypeLabel("application/pdf", "x")).toBe("PDF");
+    expect(TASK_ATTACHMENT_ACCEPT).toContain(".ipynb");
   });
 });

@@ -156,7 +156,7 @@ export function SyncBar({
 export function XpChip({ xp, coins, className }: { xp: number; coins?: number; className?: string }) {
   return (
     <span className={clsx("inline-flex items-center gap-1 border border-rpg-gold/60 bg-rpg-gold/10 px-1.5 py-0.5 font-rpg text-[10px] font-bold text-rpg-gold-light", className)} style={R}>
-      +{xp} XP{coins ? ` · ${coins} 🪙` : ""}
+      +{xp} XP
     </span>
   );
 }

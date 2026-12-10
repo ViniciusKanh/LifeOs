@@ -1,31 +1,7 @@
 import { MySkillsCard } from "@/components/skilltree/SkillPanels";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  BarChart3,
-  BookOpen,
-  Calendar,
-  Coins,
-  Crown,
-  Droplets,
-  Dumbbell,
-  FlaskConical,
-  Gamepad2,
-  Link2,
-  ListChecks,
-  Lock,
-  Mail,
-  Moon,
-  Palette,
-  ReceiptText,
-  Repeat,
-  Settings2,
-  ShieldCheck,
-  Sparkles,
-  Swords,
-  Trophy,
-  Shield,
-} from "lucide-react";
+import { BarChart3, BookOpen, Calendar, Crown, Droplets, Dumbbell, FlaskConical, Gamepad2, Link2, ListChecks, Lock, Mail, Moon, Palette, ReceiptText, Repeat, Settings2, ShieldCheck, Sparkles, Swords, Trophy, Shield, Flame } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { HeroBuild } from "@/components/rpg/HeroClass";
 import { TrophyShowcasePanel } from "@/components/achievements/TrophyShowcase";
@@ -40,14 +16,12 @@ import { DeleteAccountCard } from "@/components/profile/DeleteAccountCard";
 import { RpgAvatarStudio } from "@/components/profile/RpgAvatarStudio";
 import { DifficultyRewardsPanel } from "@/components/profile/DifficultyRewardsPanel";
 import { PriorityRewardsPanel } from "@/components/profile/PriorityRewardsPanel";
-import { RPGBadge, RPGButton, RPGPageHeader, RPGPanel, RPGPortrait, RPGProgressBar, RPGStatCard, RPGTabs, RPGWallet, rpgButtonClass } from "@/components/rpg";
+import { RPGBadge, RPGButton, RPGPanel, RPGPortrait, RPGProgressBar, RPGStatCard, RPGTabs, rpgButtonClass } from "@/components/rpg";
 import { useProfile } from "@/hooks/useProfile";
 import { useGamificationProfile, useGamificationRules, useXpHistory } from "@/hooks/useGamification";
 import { useAchievements } from "@/hooks/useAchievements";
 import { useAnalyticsOverview, useLifeScore } from "@/hooks/useAnalytics";
 import { useHabits } from "@/hooks/useHabits";
-import { useHeroInventory } from "@/hooks/useShop";
-import { CATEGORY_ICON } from "@/lib/shopLabels";
 import { useProjects } from "@/hooks/useProjects";
 import { useLifeAdmin } from "@/hooks/useLifeOs";
 import { useExperiments } from "@/hooks/useExperiments";
@@ -92,8 +66,6 @@ export function RpgProfileView({
   const [statsDays, setStatsDays] = useState(30);
   const { prefs, update } = useRpgPreferences();
   const shopCosmetics = user.rpg_prefs?.shopCosmetics;
-  const { data: heroInventory } = useHeroInventory();
-  const decorItems = (heroInventory?.items ?? []).filter((i) => i.category === "decoracao");
   const { data: hud } = useHeroHud();
   const { updateProfile, isUpdatingProfile } = useProfile();
   const { data: p } = useGamificationProfile();
@@ -206,7 +178,7 @@ export function RpgProfileView({
         <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <RPGStatCard icon={<Crown size={18} />} label="Nível atual" value={`Nv. ${level}`} tone="purple" />
           <RPGStatCard icon={<Sparkles size={18} />} label="Experiência total" value={p ? `${p.totalXp.toLocaleString("pt-BR")} XP` : "—"} tone="cyan" />
-          <RPGStatCard icon={<Coins size={18} />} label="Moedas" value={p ? String(p.coins) : "—"} tone="gold" to="/tesouro" caption="Ver tesouro →" />
+          <RPGStatCard icon={<Flame size={18} />} label="Dias seguidos" value={p ? String(p.streakDays) : "—"} tone="gold" />
           <RPGStatCard icon={<Trophy size={18} />} label="Conquistas" value={`${unlocked.length} / ${achievements.length}`} tone="red" to="/conquistas" caption="Ver conquistas →" />
         </div>
       </RPGPanel>
@@ -238,20 +210,6 @@ export function RpgProfileView({
               </RPGPanel>
             )}
             <TrophyShowcasePanel hud={hud} />
-            {decorItems.length > 0 && (
-              <RPGPanel title="Vitrine de Troféus" icon={<Trophy size={16} />}>
-                <p className="text-[11px] text-rpg-muted mb-2">Itens de Decoração comprados na Loja Arcana — aparecem aqui assim que entregues.</p>
-                <ul className="flex flex-wrap gap-2">
-                  {decorItems.map((d) => (
-                    <li key={d.key} className="flex items-center gap-1.5 border border-rpg-border bg-rpg-bg-2 px-2.5 py-1.5 text-xs" style={{ borderRadius: 4 }} title={d.description}>
-                      <span aria-hidden>{CATEGORY_ICON[d.category]}</span>
-                      <span className="text-rpg-text">{d.name}</span>
-                      {d.quantity > 1 && <span className="text-rpg-muted">x{d.quantity}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </RPGPanel>
-            )}
             <RPGPanel title="Progressão" icon={<Crown size={16} />}>
               {p ? (
                 <>
@@ -389,7 +347,7 @@ export function RpgProfileView({
           <div className="space-y-4 min-w-0">
             <MfaSettingsCard user={user} />
             <RPGPanel title="Privacidade dos dados" icon={<ShieldCheck size={16} />}>
-              <p className="text-sm text-rpg-text/90">Suas estatísticas, XP, moedas e conquistas são privados: nenhum dado pessoal aparece para outros usuários.</p>
+              <p className="text-sm text-rpg-text/90">Suas estatísticas, XP e conquistas são privados: nenhum dado pessoal aparece para outros usuários.</p>
               <p className="mt-2 text-xs text-rpg-muted">
                 Leia a <Link to="/privacidade" className="text-rpg-gold-light hover:underline">Política de Privacidade</Link> e o{" "}
                 <Link to="/termos" className="text-rpg-gold-light hover:underline">Termo de Uso</Link>
@@ -438,17 +396,13 @@ export function RpgProfileView({
               <div className="flex items-center justify-between gap-3">
                 <span>
                   <span className="block text-rpg-text">Mostrar elementos de jogo</span>
-                  <span className="block text-[11px] text-rpg-muted">Desligado, XP e moedas continuam sendo registrados — só somem da tela.</span>
+                  <span className="block text-[11px] text-rpg-muted">Desligado, o XP continua sendo registrado — só some da tela.</span>
                 </span>
                 <Switch checked={prefs.gamification} onChange={() => update({ gamification: !prefs.gamification })} label="Mostrar elementos de jogo" />
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-rpg-text">Mostrar barra de XP no topo</span>
                 <Switch checked={prefs.showXp} onChange={() => update({ showXp: !prefs.showXp })} disabled={!prefs.gamification} label="Mostrar barra de XP" />
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-2 text-rpg-text">Mostrar moedas no topo {p && <RPGWallet coins={p.coins} size="sm" />}</span>
-                <Switch checked={prefs.showCoins} onChange={() => update({ showCoins: !prefs.showCoins })} disabled={!prefs.gamification} label="Mostrar moedas" />
               </div>
               <fieldset>
                 <legend className="text-rpg-text">Animações do RPG</legend>
@@ -501,7 +455,6 @@ function FixedRules() {
   const rows: Array<[string, { xp: number; coins: number }]> = [
     ["Hábito cumprido no dia", r.habit],
     ["Projeto concluído", r.project],
-    ["Revisão semanal", r.review.weekly],
     ["Experimento iniciado", r.experiment.started],
     ["Registro no laboratório", r.experiment.checkin],
     ["Experimento concluído", r.experiment.concluded],
@@ -511,7 +464,7 @@ function FixedRules() {
       {rows.map(([label, v]) => (
         <li key={label} className="flex items-center justify-between gap-2 py-1.5">
           <span className="text-rpg-text">{label}</span>
-          <span className="font-pixel text-xs text-rpg-muted shrink-0">+{v.xp} XP · +{v.coins} 🪙</span>
+          <span className="font-pixel text-xs text-rpg-muted shrink-0">+{v.xp} XP</span>
         </li>
       ))}
     </ul>

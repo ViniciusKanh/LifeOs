@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, GripVertical, Hammer, Plus, Search, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, GripVertical, Hammer, Plus, Search, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { RPGBadge, RPGButton } from "@/components/rpg";
 import { useProjects } from "@/hooks/useProjects";
@@ -453,9 +453,6 @@ export function CampaignForgeWizard({ onClose, onCreated }: { onClose: () => voi
             <label className="text-[11px] text-rpg-muted">XP de conclusão {limits && `(máx. ${limits.completion.xp})`}
               <input type="number" min={0} max={limits?.completion.xp} value={completionXp ?? 0} onChange={(e) => setCompletionXp(Math.min(limits?.completion.xp ?? 1500, Math.max(0, Math.round(Number(e.target.value) || 0))))} className={`${field} mt-1 font-pixel`} style={{ borderRadius: 3 }} />
             </label>
-            <label className="text-[11px] text-rpg-muted">Moedas de conclusão {limits && `(máx. ${limits.completion.coins})`}
-              <input type="number" min={0} max={limits?.completion.coins} value={completionCoins ?? 0} onChange={(e) => setCompletionCoins(Math.min(limits?.completion.coins ?? 300, Math.max(0, Math.round(Number(e.target.value) || 0))))} className={`${field} mt-1 font-pixel`} style={{ borderRadius: 3 }} />
-            </label>
           </div>
           {milestones.length > 0 && (
             <ul className="space-y-1.5">
@@ -464,8 +461,6 @@ export function CampaignForgeWizard({ onClose, onCreated }: { onClose: () => voi
                   <span className="min-w-0 flex-1 truncate">{m.isMajor ? "👑" : "◆"} {m.title || `Marco ${i + 1}`}</span>
                   <input type="number" min={0} max={limits?.milestone.xp} value={m.xpReward ?? 0} onChange={(e) => patchMs(i, { xpReward: Math.min(limits?.milestone.xp ?? 500, Math.max(0, Math.round(Number(e.target.value) || 0))) })} className={`${field} !w-24 !py-1 font-pixel`} style={{ borderRadius: 3 }} aria-label={`XP do marco ${i + 1}`} />
                   <span className="text-[11px] text-rpg-muted">XP</span>
-                  <input type="number" min={0} max={limits?.milestone.coins} value={m.coinReward ?? 0} onChange={(e) => patchMs(i, { coinReward: Math.min(limits?.milestone.coins ?? 100, Math.max(0, Math.round(Number(e.target.value) || 0))) })} className={`${field} !w-20 !py-1 font-pixel`} style={{ borderRadius: 3 }} aria-label={`Moedas do marco ${i + 1}`} />
-                  <span className="text-[11px] text-rpg-muted">🪙</span>
                 </li>
               ))}
             </ul>
@@ -536,7 +531,7 @@ export function CampaignForgeWizard({ onClose, onCreated }: { onClose: () => voi
             ))}
           </dl>
           <PotentialTable potential={potential} />
-          <p className="flex items-center gap-1.5 text-[11px] text-rpg-muted"><Sparkles size={12} aria-hidden /> Valores potenciais — XP e moedas só são concedidos quando cada missão, marco ou a campanha for concluída.</p>
+          <p className="flex items-center gap-1.5 text-[11px] text-rpg-muted"><Sparkles size={12} aria-hidden /> Valores potenciais — o XP só é concedido quando cada missão, marco ou a campanha for concluída.</p>
         </section>
       )}
     </Modal>
@@ -554,13 +549,11 @@ function PotentialTable({ potential: p }: { potential: { missions: { xp: number;
           <tr key={k} className="border-t border-rpg-border/50">
             <th scope="row" className="py-1 text-left font-normal text-rpg-muted">{k}</th>
             <td className="py-1 text-right font-pixel text-rpg-purple">+{v.xp} XP</td>
-            <td className="py-1 text-right font-pixel text-rpg-gold-light">+{v.coins} 🪙</td>
           </tr>
         ))}
         <tr className="border-t-2 border-rpg-gold/50">
           <th scope="row" className="py-1 text-left text-rpg-text">Total previsto</th>
           <td className="py-1 text-right font-pixel text-rpg-purple">+{total.xp} XP</td>
-          <td className="py-1 text-right font-pixel text-rpg-gold-light">+{total.coins} 🪙</td>
         </tr>
       </tbody>
     </table>

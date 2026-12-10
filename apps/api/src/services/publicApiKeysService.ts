@@ -7,13 +7,12 @@ import { decryptSecret, encryptSecret } from "./cryptoService.js";
  * do servidor. A chave nunca volta ao frontend: só a origem e um final mascarado.
  */
 
-export type PublicApiProvider = "youtube" | "nasa" | "tmdb" | "sptrans";
+export type PublicApiProvider = "youtube" | "nasa" | "tmdb";
 
 export const PUBLIC_API_ENV: Record<PublicApiProvider, string> = {
   youtube: "YOUTUBE_API_KEY",
   nasa: "NASA_API_KEY",
   tmdb: "TMDB_API_KEY",
-  sptrans: "SPTRANS_TOKEN",
 };
 
 export interface KeyStatus {
@@ -66,15 +65,6 @@ export async function validatePublicKey(provider: PublicApiProvider, key: string
     else if (provider === "tmdb") {
       const bearer = cleanPublicKey(key).startsWith("eyJ");
       await fetchJson(`https://api.themoviedb.org/3/configuration${bearer ? "" : `?api_key=${k}`}`, { headers: bearer ? { Authorization: `Bearer ${cleanPublicKey(key)}` } : {} }, { label: "TMDB", retries: 0 });
-    } else {
-      // Mesmo login usado nas consultas (https e http, resposta tolerante).
-      const { sptransLogin, TransitError } = await import("./transitService.js");
-      try {
-        await sptransLogin(cleanPublicKey(key), true);
-      } catch (e) {
-        if (e instanceof TransitError) return e.message;
-        throw e;
-      }
     }
     return null;
   } catch (e) {

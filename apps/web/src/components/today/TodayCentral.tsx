@@ -1,42 +1,8 @@
 import { MySkillsCard } from "@/components/skilltree/SkillPanels";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
-import {
-  AlarmClock,
-  Bed,
-  BookOpen,
-  Bot,
-  CalendarClock,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Circle,
-  Coins,
-  Crown,
-  Droplets,
-  Dumbbell,
-  Flame,
-  Gem,
-  LayoutGrid,
-  Moon,
-  Pause,
-  Play,
-  Plus,
-  Settings2,
-  Smile,
-  Sparkles,
-  Square,
-  Star,
-  Sun,
-  Sunset,
-  Swords,
-  Target,
-  Trash2,
-  Wand2,
-  Zap,
-} from "lucide-react";
+import { Bed, BookOpen, Bot, CalendarClock, CalendarDays, Check, CheckCircle2, Circle, Crown, Droplets, Dumbbell, Flame, Gem, LayoutGrid, Moon, Plus, Settings2, Smile, Sparkles, Star, Sun, Sunset, Swords, Target, Trash2, Wand2, Zap } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { RPGBadge, RPGButton, RPGProgressBar, RPGToast } from "@/components/rpg";
 import { IndicatorCard, KitSection, MODULE_ART, ModuleTabs } from "@/components/rpg-modules/ModuleKit";
@@ -47,7 +13,6 @@ import { useTasks } from "@/hooks/useTasks";
 import { useHabits } from "@/hooks/useHabits";
 import { usePlanningActions } from "@/hooks/usePlanningHub";
 import { useAdvisor } from "@/hooks/useModuleHub";
-import { useGrimoireDecks } from "@/hooks/useGrimoire";
 import { useUrlTab } from "@/components/hero/HeroShared";
 import { eventsService } from "@/services/eventsService";
 import { useJourneySync, useTodayActions, useTodayHub } from "@/hooks/useDayHero";
@@ -183,7 +148,6 @@ export function TodayIndicators({ hub }: { hub: TodayHub }) {
           <IndicatorCard icon={<Gem size={22} />} label="Life Score" value={`${hub.lifeScore.overall}/100`} hint={hub.lifeScore.delta == null ? "toque para ver o cálculo" : `${hub.lifeScore.delta >= 0 ? "+" : ""}${hub.lifeScore.delta} vs. 7 dias atrás`} tone="purple" />
         </button>
         <IndicatorCard icon={<Zap size={22} />} label="XP de hoje" value={`+${p.xpToday.toLocaleString("pt-BR")}`} hint={`média 7d: ${p.xpAvg7}/dia`} tone="purple" />
-        <IndicatorCard icon={<Coins size={22} />} label="Moedas" value={p.coins.toLocaleString("pt-BR")} hint={`+${p.coinsToday} hoje`} />
         <IndicatorCard icon={<Flame size={22} />} label="Sequência" value={`${p.streakDays} dias`} hint="dias seguidos com XP" tone="red" />
         <IndicatorCard icon={<Target size={22} />} label="Prioridades" value={`${i.prioritiesDone}/${i.prioritiesTotal}`} hint="missões de hoje" tone="green" />
         <IndicatorCard icon={<CheckCircle2 size={22} />} label="Missões concluídas" value={i.missionsDone} hint="hoje" tone="green" />
@@ -398,7 +362,7 @@ export function MissionsPanel({ hub, notify, limit }: { hub: TodayHub; notify: N
                 <RPGBadge tone={m.isMain ? "gold" : m.overdue ? "red" : "blue"}>{m.isMain ? "Principal (fixada)" : m.overdue ? "Atrasada" : "Hoje"}</RPGBadge>
                 <RPGBadge tone={PRIO_TONE[m.priority as keyof typeof PRIO_TONE] ?? "muted"}>{m.priority}</RPGBadge>
                 <span className="ml-auto font-pixel text-[10px]">
-                  <span className="text-rpg-purple">+{m.reward.xp} XP</span> <span className="text-rpg-gold-light">+{m.reward.coins} 🪙</span>
+                  <span className="text-rpg-purple">+{m.reward.xp} XP</span>
                 </span>
               </div>
               <Link to={`/tarefas?task=${m.id}`} className="mt-1 block font-semibold text-rpg-text hover:underline">
@@ -657,7 +621,7 @@ export function RewardsPanel({ hub }: { hub: TodayHub }) {
       <div className="flex flex-wrap gap-1.5">
         {r.nextHabit && (
           <RPGBadge tone="purple">
-            +{r.nextHabit.xp} XP · +{r.nextHabit.coins} 🪙
+            +{r.nextHabit.xp} XP
           </RPGBadge>
         )}
         {r.quests && (

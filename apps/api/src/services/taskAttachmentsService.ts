@@ -61,7 +61,7 @@ export async function addTaskAttachment(
   if (Number((countRes.rows[0] as unknown as { total: number }).total) >= MAX_ATTACHMENTS_PER_TASK) return null;
 
   const mime = mimeFromDataUri(input.dataUri);
-  const kind = mime === "application/pdf" ? "document" : "image";
+  const kind = mime?.startsWith("image/") ? "image" : "document";
   const id = nanoid();
   await db.execute({
     sql: `INSERT INTO task_attachments (id, task_id, owner_id, kind, data_uri, file_name, mime_type, size_bytes, caption)

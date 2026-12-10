@@ -164,7 +164,6 @@ export function RpgTodayMissions({
                       {reward && (
                         <span className="inline-flex items-center gap-2 font-pixel">
                           <span className="text-rpg-purple">+{reward.xp} XP</span>
-                          <span className="text-rpg-gold-light">+{reward.coins} 🪙</span>
                         </span>
                       )}
                     </div>

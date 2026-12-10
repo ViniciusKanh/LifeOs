@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import clsx from "clsx";
 import { CalendarClock, Crown, Lock, Trophy } from "lucide-react";
 import { RPGBadge, RPGPanel, RPGProgressBar } from "@/components/rpg";
@@ -81,11 +80,7 @@ export function SeasonTrack({ season: s }: { season: Season }) {
         ))}
       </ol>
       <p className="mt-2 text-[11px] text-rpg-muted">
-        Recompensas cosméticas, guardadas na{" "}
-        <Link to="/inventario" className="text-rpg-gold-light underline underline-offset-2">
-          Coleção
-        </Link>
-        . XP da temporada = todo o XP real ganho no mês.
+        XP da temporada = todo o XP real ganho no mês.
       </p>
 
       {s.previous && (

@@ -150,9 +150,6 @@ export interface Narration {
 
 export const heroService = {
   achievements: () => api.get<AchievementsHub>("/hero/achievements"),
-  treasure: () => api.get<TreasureHub>("/hero/treasure"),
-  addGoal: (kind: GoalKind, targetId: string) => api.post<{ ok: true }>("/hero/treasure/goals", { kind, targetId }),
-  removeGoal: (id: string) => api.delete<{ ok: true }>(`/hero/treasure/goals/${id}`),
   snapshots: () => api.get<BuildSnapshots>("/hero/build/snapshots"),
   recordSnapshot: () => api.post<{ created: boolean; periodKey: string; archetype: string }>("/hero/build/snapshots", {}),
   journey: (from: string, to: string) => api.get<JourneyHub>(`/hero/journey?from=${from}&to=${to}`),

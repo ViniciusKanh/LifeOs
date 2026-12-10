@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
-import { Briefcase, Compass, Crown, Headphones, PawPrint, Star, Bus, ChevronRight, Clapperboard, Flame, Hammer, Library, PartyPopper, Percent, PlayCircle, Radar, ScrollText, Sparkles, UtensilsCrossed, Wind } from "lucide-react";
+import { Briefcase, Compass, Crown, Headphones, PawPrint, Star, ChevronRight, Clapperboard, Flame, Hammer, Library, PartyPopper, PlayCircle, Radar, Sparkles, UtensilsCrossed, Wind } from "lucide-react";
 import { useClickUp, useHolidays, useNutrition, useRadar, useWakatime, useZotero } from "@/hooks/usePersonalIntegrations";
 import { usePublicKeys } from "@/hooks/usePublicApis";
 import type { KeyStatus } from "@/services/publicApisService";
@@ -57,11 +57,8 @@ export function PersonalIntegrationsCard() {
       <Row icon={<PlayCircle size={18} />} name="YouTube Data API" screen="Educação · Cursos em Vídeo" to="/educacao" state={keyState(keys.data?.youtube)} detail={keyDetail(keys.data?.youtube, "chave de API (grátis)")} />
       <Row icon={<Wind size={18} />} name="Open-Meteo (qualidade do ar)" screen="Saúde · Ar do Treino" to="/saude" state="ok" detail="sem chave · usa a cidade do Clima" />
       <Row icon={<Flame size={18} />} name="Hugging Face (Daily Papers)" screen="Biblioteca do Mestrado" to="/biblioteca-mestrado" state="ok" detail="sem chave" />
-      <Row icon={<Bus size={18} />} name="SPTrans Olho Vivo" screen="Estação das Carruagens" to="/estacao" state={keyState(keys.data?.sptrans)} detail={keyDetail(keys.data?.sptrans, "token de cadastro (grátis)")} />
-      <Row icon={<ScrollText size={18} />} name="Wikipédia (Neste dia)" screen="Taverna · Pergaminho do Dia" to="/taverna?aba=pergaminho" state="ok" detail="sem chave" />
       <Row icon={<Sparkles size={18} />} name="NASA APOD" screen="Meu Mundo · Vitral do Céu" to="/meu-mundo" state={keys.isLoading ? "load" : "ok"} detail={keyDetail(keys.data?.nasa, "DEMO_KEY (limite baixo)")} />
       <Row icon={<Clapperboard size={18} />} name="TMDB" screen="Sala de Cinema" to="/sala-de-cinema" state={keyState(keys.data?.tmdb)} detail={keyDetail(keys.data?.tmdb, "chave de API (grátis)")} />
-      <Row icon={<Percent size={18} />} name="Banco Central (SGS)" screen="Banco do Reino · Termômetro" to="/banco" state="ok" detail="sem chave" />
       {/* As telas abaixo carregam os próprios dados ao abrir (evita consultas externas nas Configurações). */}
       <Row icon={<Crown size={18} />} name="Lichess" screen="Aventuras · Arena de Xadrez" to="/xadrez" state="info" detail="usuário público · token opcional para puzzles" />
       <Row icon={<Star size={18} />} name="Advent of Code" screen="Forja do Código" to="/forja-codigo" state="info" detail="cookie de sessão · evento em dezembro" />

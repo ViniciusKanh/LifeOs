@@ -31,7 +31,7 @@ import { useContractAI, useContracts } from "@/hooks/useContracts";
 import { useGuildActions, usePactDetail } from "@/hooks/useContractGuild";
 import { taskService } from "@/services/taskService";
 import { difficultyLabel } from "@/services/gamificationService";
-import { CATEGORY_LABEL, EVENT_LABEL, PHASE_LABEL, PHASE_TONE, RISK_LABEL, type PactDetail as Detail, type PactTask } from "@/services/contractGuildService";
+import { CATEGORY_LABEL, EVENT_LABEL, PHASE_LABEL, PHASE_TONE, type PactDetail as Detail, type PactTask } from "@/services/contractGuildService";
 import type { ProposedTask } from "@/services/contractsService";
 import { DIFFICULTY_TONE, dateInDays, fmtDate, rpgField } from "@/components/contracts/contractUi";
 import { ContractDocument } from "@/components/contracts/ContractDocument";
@@ -535,7 +535,7 @@ function SealDialog({ data, onClose, onToast }: { data: Detail; onClose: () => v
                       <span className="font-semibold">{s.name}</span>
                       <span className="block text-[11px] text-rpg-muted">{s.criterion}</span>
                     </span>
-                    {data.sealEligible && <span className="font-pixel text-[10px] text-rpg-purple">+{each.xp} XP · +{each.coins} 🪙</span>}
+                    {data.sealEligible && <span className="font-pixel text-[10px] text-rpg-purple">+{each.xp} XP</span>}
                   </li>
                 ))}
               </ul>
@@ -571,7 +571,7 @@ function SealDialog({ data, onClose, onToast }: { data: Detail; onClose: () => v
                 <span key={s.code} className="flex flex-col items-center gap-1">
                   <SealIcon code={s.code} size={44} />
                   <span className="text-xs font-semibold">{s.name}</span>
-                  {s.xp > 0 && <span className="font-pixel text-[10px] text-rpg-purple">+{s.xp} XP · +{s.coins} 🪙</span>}
+                  {s.xp > 0 && <span className="font-pixel text-[10px] text-rpg-purple">+{s.xp} XP</span>}
                 </span>
               ))}
             </div>

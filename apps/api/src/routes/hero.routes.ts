@@ -5,14 +5,11 @@ import { aiRateLimit } from "../middleware/rateLimit.js";
 import { getDb } from "../db/client.js";
 import {
   HeroError,
-  addRewardGoal,
   getAchievementsHub,
   getJourneyHub,
-  getTreasureHub,
   listBuildSnapshots,
   narrateJourney,
   recordBuildSnapshot,
-  removeRewardGoal,
   toggleMark,
 } from "../services/heroHubService.js";
 
@@ -32,30 +29,6 @@ function fail(res: Response, err: unknown) {
 }
 
 heroRouter.get("/achievements", async (req, res) => res.json(await getAchievementsHub(getDb(), req.user!.id)));
-heroRouter.get("/treasure", async (req, res) => res.json(await getTreasureHub(getDb(), req.user!.id)));
-
-heroRouter.post("/treasure/goals", async (req, res) => {
-  const body = z.object({ kind: z.enum(["reward", "title", "relic", "set"]), targetId: z.string().min(1).max(64) }).safeParse(req.body);
-  if (!body.success) return res.status(400).json({ error: "Meta inválida." });
-  try {
-    await addRewardGoal(getDb(), req.user!.id, body.data.kind, body.data.targetId);
-    return res.status(201).json({ ok: true });
-  } catch (e) {
-    return fail(res, e);
-  }
-});
-
-heroRouter.delete("/treasure/goals/:id", async (req, res) => {
-  const p = id.safeParse(req.params.id);
-  if (!p.success) return res.status(400).json({ error: "Meta inválida." });
-  try {
-    await removeRewardGoal(getDb(), req.user!.id, p.data);
-    return res.json({ ok: true });
-  } catch (e) {
-    return fail(res, e);
-  }
-});
-
 heroRouter.get("/build/snapshots", async (req, res) => res.json(await listBuildSnapshots(getDb(), req.user!.id)));
 
 /** POST /api/hero/build/snapshots — "Registrar marco" manual (1 por dia; nunca sobrescreve). */

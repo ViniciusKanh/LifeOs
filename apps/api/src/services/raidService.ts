@@ -332,7 +332,9 @@ function objectivesFor(baseline: RaidRow["baseline"], strikes: Strike[]) {
   const items: Array<{ key: RaidFamily; label: string; target: number; done: number }> = [
     { key: "tarefas", label: "Concluir tarefas", target: target("tarefas", 8), done: done("tarefas") },
     { key: "treinos", label: "Treinar", target: target("treinos", 2), done: done("treinos") },
-    { key: "leitura", label: "Ler (livros e artigos)", target: target("leitura", 2), done: done("leitura") },
+    // Estudo no lugar de "Ler livros e artigos": terminar leitura na semana era difícil de cumprir.
+    // Leitura continua causando dano normalmente, só não é mais objetivo semanal.
+    { key: "estudo", label: "Estudar (sessões de estudo e fichamentos)", target: target("estudo", 2), done: done("estudo") },
   ];
   if ((avg.codigo ?? 0) > 0 || done("codigo") > 0) items.push({ key: "codigo", label: "Commits e PRs", target: target("codigo", 5), done: done("codigo") });
   if ((avg.habitos ?? 0) > 0 || done("habitos") > 0) items.push({ key: "habitos", label: "Check-ins de hábitos", target: target("habitos", 7), done: done("habitos") });

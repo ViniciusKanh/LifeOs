@@ -3,7 +3,6 @@ import { nanoid } from "nanoid";
 import { getDb } from "../src/db/client.js";
 import { createAuthenticatedAgent, spDay } from "./helpers.js";
 import { difficultyFor, lexicalScores, parseDue, parseDuration, priorityFor, titleFrom } from "../src/services/missionAdvisorService.js";
-import { bucketsOf, compareIndicators, isValidKey, mondayOf, type WindowMetrics } from "../src/services/journeyReviewService.js";
 
 const today = () => spDay();
 
@@ -32,28 +31,6 @@ describe("Conselheiro de Missões — regras puras", () => {
       { key: "b", title: "Reforma da casa", text: "pintura e computação de custos" },
     ]);
     expect(s.find((x) => x.key === "a")!.score).toBeGreaterThan(s.find((x) => x.key === "b")!.score);
-  });
-});
-
-describe("Revisões — regras puras", () => {
-  it("chaves e semanas começam na segunda", () => {
-    expect(mondayOf("2026-11-08")).toBe("2026-11-02");
-    expect(isValidKey("weekly", "2026-11-02")).toBe(true);
-    expect(isValidKey("weekly", "2026-11-03")).toBe(false);
-    expect(isValidKey("quarterly", "2026-Q4")).toBe(true);
-    expect(bucketsOf("annual", "2026-01-01", "2026-12-31")).toHaveLength(12);
-    expect(bucketsOf("weekly", "2026-11-02", "2026-11-08")).toHaveLength(7);
-  });
-  it("sem base anterior não vira −100% nem +∞", () => {
-    const base = { xp: 0, coins: 0, tasksDone: 0, habitsDone: 0, habitDays: 0, workouts: 0, workoutMinutes: 0, pagesRead: 0, readingDays: 0, studyMinutes: 0, sleepAvgMinutes: null, moodAvg: null, energyAvg: null, goalsCompleted: 0, contractsFulfilled: 0, projectsCompleted: 0, lifeScore: null, lifeScoreDays: 0, dims: {}, days: 7 } as unknown as WindowMetrics;
-    const ind = compareIndicators({ ...base, tasksDone: 5, lifeScore: 70 }, base, false);
-    const tasks = ind.find((i) => i.key === "tasksDone")!;
-    expect(tasks.deltaPct).toBeNull();
-    expect(tasks.note).toMatch(/Sem base/);
-    expect(ind.find((i) => i.key === "lifeScore")!.delta).toBeNull();
-    const drop = compareIndicators({ ...base, tasksDone: 0 }, { ...base, tasksDone: 4 }, true).find((i) => i.key === "tasksDone")!;
-    expect(drop.deltaPct).toBe(-100);
-    expect(drop.note).toMatch(/parcial/);
   });
 });
 
@@ -170,67 +147,3 @@ describe("Conselheiro de Missões — HTTP", () => {
   });
 });
 
-describe("Revisões da Jornada — HTTP", () => {
-  it("salva, sela, espelha, paga uma vez e registra correção", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    const ids = await seed(userId);
-    const v = await agent.get("/api/journey-reviews/weekly");
-    expect(v.status).toBe(200);
-    expect(v.body.seal.canSeal).toBe(false);
-    expect(v.body.indicators.length).toBeGreaterThan(10);
-    const key = v.body.key;
-    const empty = await agent.post(`/api/journey-reviews/weekly/${key}/seal`);
-    expect(empty.status).toBe(400);
-
-    const s = await agent.put(`/api/journey-reviews/weekly/${key}`).send({ answers: { worked: "Estudei todos os dias" }, plan: { priorities: ["Treinar 3x"], focus: [{ type: "goal", id: ids.goal }] } });
-    expect(s.status).toBe(200);
-    const sealed = await agent.post(`/api/journey-reviews/weekly/${key}/seal`);
-    expect(sealed.status).toBe(200);
-    expect(sealed.body.alreadySealed).toBe(false);
-    // K — Conselho de Guerra: rascunho (não selado) da semana seguinte com o foco escolhido.
-    const plan = await getDb().execute({ sql: "SELECT focus, sealed_at FROM weekly_plans WHERE owner_id = ?", args: [userId] });
-    expect(plan.rows[0]!.sealed_at).toBeNull();
-    expect(String(plan.rows[0]!.focus)).toContain(ids.goal);
-    // Espelho na revisão semanal antiga (Linha do Tempo, conquistas).
-    const legacy = await getDb().execute({ sql: "SELECT what_worked FROM weekly_reviews WHERE owner_id = ? AND week_start_date = ?", args: [userId, key] });
-    expect(legacy.rows[0]!.what_worked).toBe("Estudei todos os dias");
-
-    const c1 = await agent.post(`/api/journey-reviews/weekly/${key}/claim`);
-    expect(c1.body.granted).toBe(true);
-    const c2 = await agent.post(`/api/journey-reviews/weekly/${key}/claim`);
-    expect(c2.body.alreadyClaimed).toBe(true);
-    const xp = await getDb().execute({ sql: "SELECT COUNT(*) AS n FROM xp_events WHERE owner_id = ? AND source_type = 'review'", args: [userId] });
-    expect(Number(xp.rows[0]!.n)).toBe(1);
-
-    await agent.put(`/api/journey-reviews/weekly/${key}`).send({ answers: { worked: "Estudei quase todos os dias" } });
-    const rev = await getDb().execute({ sql: "SELECT COUNT(*) AS n FROM journey_review_revisions WHERE owner_id = ?", args: [userId] });
-    expect(Number(rev.rows[0]!.n)).toBe(1);
-    const ach = await getDb().execute({ sql: "SELECT 1 FROM user_achievements WHERE owner_id = ? AND achievement_id = 'ach_journey_review_1'", args: [userId] });
-    expect(ach.rows.length).toBe(1);
-
-    const again = await agent.get(`/api/journey-reviews/weekly?key=${key}`);
-    expect(again.body.review.status).toBe("sealed");
-    expect(again.body.revisor.points).toBeGreaterThanOrEqual(1);
-    expect(again.body.history[0].status).toBe("sealed");
-
-    // Isolamento: outro usuário vê a própria revisão vazia.
-    const other = await createAuthenticatedAgent();
-    const ov = await other.agent.get(`/api/journey-reviews/weekly?key=${key}`);
-    expect(ov.body.review.answers.worked).toBeUndefined();
-  });
-
-  it("mensal exige respostas mínimas, recusa período futuro e o conselheiro separa dado de sugestão", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    const v = await agent.get("/api/journey-reviews/monthly");
-    const key = v.body.key;
-    await agent.put(`/api/journey-reviews/monthly/${key}`).send({ answers: { how: "Mês corrido" } });
-    const one = await agent.post(`/api/journey-reviews/monthly/${key}/seal`);
-    expect(one.status).toBe(400);
-    const future = await agent.get("/api/journey-reviews/annual?key=2999");
-    expect(future.status).toBe(400);
-    const adv = await agent.post(`/api/journey-reviews/monthly/${key}/advisor`).send({ mode: "analyze" });
-    expect(adv.status).toBe(200);
-    expect(adv.body.ai.used).toBe(false);
-    for (const i of adv.body.items) expect(["dado", "inferencia", "sugestao"]).toContain(i.kind);
-  });
-});

@@ -404,11 +404,11 @@ export interface BuildingDef {
 }
 
 export const BUILDINGS: BuildingDef[] = [
-  { key: "banco", name: "Banco do Reino", subtitle: "Cofre e investimentos", x0: 33, y0: 2, x1: 37, y1: 6, style: "bank", height: 58, wall: "#b9b2a3", roof: "#2d4f8f", trim: "#F1C66A", accent: "#59A9F8", door: { face: "y", at: 35 }, route: "/banco", chimney: false },
-  { key: "loja", name: "Loja Arcana", subtitle: "Recompensas e pedidos", x0: 33, y0: 12, x1: 37, y1: 16, style: "house", height: 50, wall: "#e6d6b8", roof: "#6b3fa0", trim: "#4a2f1b", accent: "#A875F5", door: { face: "y", at: 35 }, route: "/loja-arcana", chimney: true },
+  { key: "banco", name: "Banco do Reino", subtitle: "Prédio histórico da vila", x0: 33, y0: 2, x1: 37, y1: 6, style: "bank", height: 58, wall: "#b9b2a3", roof: "#2d4f8f", trim: "#F1C66A", accent: "#59A9F8", door: { face: "y", at: 35 }, route: null, chimney: false },
+  { key: "loja", name: "Loja Arcana", subtitle: "Antigo armazém", x0: 33, y0: 12, x1: 37, y1: 16, style: "house", height: 50, wall: "#e6d6b8", roof: "#6b3fa0", trim: "#4a2f1b", accent: "#A875F5", door: { face: "y", at: 35 }, route: null, chimney: true },
   { key: "torre", name: "Torre do Grimório", subtitle: "Cartas de revisão", x0: 34, y0: 22, x1: 36, y1: 24, style: "tower", height: 118, wall: "#8d8fa3", roof: "#4b2a7a", trim: "#F1C66A", accent: "#A875F5", door: { face: "y", at: 35 }, route: "/grimorio", chimney: false },
   { key: "moinho", name: "Moinho", subtitle: "Plantação da vila", x0: 38, y0: 23, x1: 39, y1: 24, style: "mill", height: 84, wall: "#d9c9a8", roof: "#8a3b2a", trim: "#4a2f1b", accent: "#4FD49A", door: { face: "x", at: 24 }, route: null, chimney: false },
-  { key: "taverna", name: "Taverna", subtitle: "Como foi meu dia", x0: 2, y0: 34, x1: 6, y1: 38, style: "house", height: 54, wall: "#ead9b9", roof: "#9e2b2b", trim: "#4a2f1b", accent: "#E78FC0", door: { face: "x", at: 36 }, route: "/taverna", chimney: true },
+  { key: "taverna", name: "Taverna", subtitle: "Ponto de encontro da vila", x0: 2, y0: 34, x1: 6, y1: 38, style: "house", height: 54, wall: "#ead9b9", roof: "#9e2b2b", trim: "#4a2f1b", accent: "#E78FC0", door: { face: "x", at: 36 }, route: null, chimney: true },
   // Distrito das Aventuras
   { key: "arena", name: "Arena dos Chefes", subtitle: "Chefe da Semana", x0: 42, y0: 2, x1: 47, y1: 7, style: "arena", height: 46, wall: "#8d8796", roof: "#5b2a7a", trim: "#F1C66A", accent: "#A875F5", door: { face: "y", at: 44 }, route: "/raid", chimney: false },
   { key: "exploradores", name: "Guilda dos Exploradores", subtitle: "Atlas de Exploração", x0: 43, y0: 12, x1: 47, y1: 16, style: "hall", height: 52, wall: "#d9c9a8", roof: "#2b6cb0", trim: "#3a2414", accent: "#4FD49A", door: { face: "y", at: 45 }, route: "/atlas", chimney: true },

@@ -160,7 +160,6 @@ function PactCard3({ c, onOpen, onEdit, onReplan, notify }: { c: PactCard; onOpe
             <div className="text-[11px] leading-tight">
               <p className="font-pixel text-[9px] uppercase text-rpg-muted">Recompensa</p>
               <p className="text-rpg-purple">+{c.reward.xp} XP</p>
-              <p className="text-rpg-gold-light">+{c.reward.coins} 🪙</p>
             </div>
           </div>
           <ul className="space-y-0.5 text-[11px] text-rpg-text/90">
@@ -260,7 +259,7 @@ function FeaturedPact({ hub, onOpen, onNew }: { hub: GuildHub; onOpen: (id: stri
             {f.objective && <p className="mt-1 line-clamp-2 text-xs text-rpg-text/90">{f.objective}</p>}
             <RPGProgressBar className="mt-2" label="Progresso" value={f.doneTasks} max={Math.max(1, f.totalTasks)} valueLabel={`${f.progressPct}%`} tone="purple" />
             <p className="mt-1 text-[11px] text-rpg-text">
-              Recompensa oficial: <span className="text-rpg-purple">+{f.reward.xp} XP</span> · <span className="text-rpg-gold-light">+{f.reward.coins} 🪙</span>
+              Recompensa oficial: <span className="text-rpg-purple">+{f.reward.xp} XP</span> ·
             </p>
             <RPGButton variant="gold" className="mt-2 w-full" onClick={() => onOpen(f.id)}>
               Abrir pacto →
@@ -282,7 +281,7 @@ function FeaturedPact({ hub, onOpen, onNew }: { hub: GuildHub; onOpen: (id: stri
 function RewardsPanel({ hub }: { hub: GuildHub }) {
   return (
     <KitSection title="Recompensas do contrato" icon={<Coins size={16} />}>
-      <p className="mb-2 text-[11px] text-rpg-muted">Valores oficiais do LifeOS (seus ajustes de dificuldade). O bônus é pago uma vez ao cumprir todas as obrigações; cada selo novo paga +{hub.rewards.seal.xp} XP e +{hub.rewards.seal.coins} 🪙.</p>
+      <p className="mb-2 text-[11px] text-rpg-muted">Valores oficiais do LifeOS (seus ajustes de dificuldade). O bônus é pago uma vez ao cumprir todas as obrigações; cada selo novo paga +{hub.rewards.seal.xp} XP.</p>
       <div className="mb-2 flex justify-between gap-1">
         {[0, 1, 2, 3, 4].map((i) => (
           <img key={i} src={`${ART}/reward-${i}.webp`} alt="" aria-hidden className="pixelated h-10 w-10 border border-rpg-border" style={{ borderRadius: 3 }} />
@@ -293,7 +292,7 @@ function RewardsPanel({ hub }: { hub: GuildHub }) {
           <li key={r.difficulty} className="flex items-center justify-between gap-2 border-b border-rpg-border/40 pb-1">
             <span className="text-rpg-text">{difficultyLabel(r.difficulty)}</span>
             <span className="font-pixel text-[10px]">
-              <span className="text-rpg-purple">+{r.xp} XP</span> <span className="text-rpg-gold-light">+{r.coins} 🪙</span>
+              <span className="text-rpg-purple">+{r.xp} XP</span>
             </span>
           </li>
         ))}

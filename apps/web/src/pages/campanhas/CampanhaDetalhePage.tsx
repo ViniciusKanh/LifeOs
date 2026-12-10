@@ -158,7 +158,7 @@ export function CampanhaDetalhePage() {
             <RPGStatCard icon={<CheckSquare size={18} />} tone="blue" label="Missões" value={`${c.counts.missionsDone}/${c.counts.missions}`} pct={c.progress.missionsPct ?? undefined} caption={c.progress.missionsPct == null ? "sem missões" : `peso ${Math.round(c.progress.weights.missions * 100)}%`} />
             <RPGStatCard icon={<Trophy size={18} />} tone="gold" label="Marcos" value={`${c.counts.milestonesDone}/${c.counts.milestones}`} pct={c.progress.milestonesPct ?? undefined} caption={c.progress.milestonesPct == null ? "sem marcos" : `peso ${Math.round(c.progress.weights.milestones * 100)}%`} />
             <RPGStatCard icon={<Hammer size={18} />} tone="green" label="Contratos (adesão)" value={c.progress.contractsPct == null ? "—" : `${c.progress.contractsPct}%`} pct={c.progress.contractsPct ?? undefined} caption={c.progress.contractsPct == null ? "sem hábitos ligados" : `peso ${Math.round(c.progress.weights.contracts * 100)}%`} />
-            <RPGStatCard icon={<Trophy size={18} />} tone="purple" label="XP conquistado" value={`${c.earned.xp} XP`} caption={`+${c.earned.coins} moedas · potencial +${c.potential.xp} XP`} />
+            <RPGStatCard icon={<Trophy size={18} />} tone="purple" label="XP conquistado" value={`${c.earned.xp} XP`} caption={`potencial +${c.potential.xp} XP`} />
           </div>
           <div className="grid gap-4 xl:grid-cols-2">
             <CampaignTrail campaign={c} />
@@ -294,11 +294,11 @@ export function CampanhaDetalhePage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <RPGPanel title="Recompensas da campanha">
             <ul className="divide-y divide-rpg-border/50 text-sm">
-              <li className="flex justify-between py-1.5"><span className="text-rpg-text">Já conquistado (dado real)</span><span className="font-pixel text-rpg-green">{c.earned.xp} XP · {c.earned.coins} 🪙</span></li>
-              <li className="flex justify-between py-1.5"><span className="text-rpg-text">Potencial restante</span><span className="font-pixel text-rpg-purple">{c.potential.xp} XP · {c.potential.coins} 🪙</span></li>
-              <li className="flex justify-between py-1.5"><span className="text-rpg-text">Baú de conclusão (base)</span><span className="font-pixel text-rpg-gold-light">{c.completionReward.xp} XP · {c.completionReward.coins} 🪙</span></li>
+              <li className="flex justify-between py-1.5"><span className="text-rpg-text">Já conquistado (dado real)</span><span className="font-pixel text-rpg-green">{c.earned.xp} XP</span></li>
+              <li className="flex justify-between py-1.5"><span className="text-rpg-text">Potencial restante</span><span className="font-pixel text-rpg-purple">{c.potential.xp} XP</span></li>
+              <li className="flex justify-between py-1.5"><span className="text-rpg-text">Baú de conclusão (base)</span><span className="font-pixel text-rpg-gold-light">{c.completionReward.xp} XP</span></li>
               {c.milestones.map((m) => (
-                <li key={m.id} className="flex justify-between py-1.5"><span className="text-rpg-muted">{m.isMajor ? "👑" : "◆"} {m.title}</span><span className={`font-pixel ${m.status === "completed" ? "text-rpg-green" : "text-rpg-muted"}`}>{m.xpReward} XP · {m.coinReward} 🪙</span></li>
+                <li key={m.id} className="flex justify-between py-1.5"><span className="text-rpg-muted">{m.isMajor ? "👑" : "◆"} {m.title}</span><span className={`font-pixel ${m.status === "completed" ? "text-rpg-green" : "text-rpg-muted"}`}>{m.xpReward} XP</span></li>
               ))}
             </ul>
             <p className="mt-2 text-[11px] text-rpg-muted">Recompensas só são pagas quando a condição é atingida, uma única vez. O bônus de sequência vale para marcos e conclusão futuros.</p>

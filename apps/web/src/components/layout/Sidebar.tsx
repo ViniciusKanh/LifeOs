@@ -80,7 +80,7 @@ export function NavGroups({
    * podiam travar a animação de saída e a gaveta "não fechava".
    */
   animated?: boolean;
-  /** Indicador de pendência por rota (ex.: "/banco" → 2 investimentos prontos) — sempre dado real, nunca decorativo. */
+  /** Indicador de pendência por rota (ex.: "/rota" → 2 pendências) — sempre dado real, nunca decorativo. */
   badges?: Record<string, number>;
 }) {
   const location = useLocation();

@@ -26,6 +26,25 @@ export const PDF_DATA_URI = z
   .max(MAX_UPLOAD_DATA_URI_CHARS, "PDF muito grande — o limite é de ~3 MB por arquivo.")
   .regex(/^data:application\/pdf;base64,/, "Formato inválido — envie um PDF.");
 
+/**
+ * Documentos de trabalho aceitos nos anexos de tarefa (viram os Documentos do projeto):
+ * PDF, CSV, Excel (XLSX/XLS), Markdown e Jupyter Notebook. Nada de HTML/SVG/executáveis —
+ * o arquivo é aberto ou baixado pelo navegador do próprio usuário.
+ */
+export const DOCUMENT_MIMES = [
+  "application/pdf",
+  "text/csv",
+  "text/markdown",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+  "application/x-ipynb+json",
+] as const;
+
+export const DOCUMENT_DATA_URI = z
+  .string()
+  .max(MAX_UPLOAD_DATA_URI_CHARS, "Arquivo muito grande — o limite é de ~3 MB por arquivo.")
+  .refine((v) => DOCUMENT_MIMES.some((m) => v.startsWith(`data:${m};base64,`)), "Formato inválido — envie PDF, CSV, XLSX, MD ou IPYNB.");
+
 export const fileNameSchema = z.string().trim().max(200).optional().nullable();
 
 /** Extrai o MIME type real do cabeçalho do data URI (nunca confia no que o cliente declarar à parte). */
@@ -42,10 +61,10 @@ export function bytesFromDataUri(dataUri: string): number {
   return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
 }
 
-/** Anexo de tarefa: imagem (comprimida no cliente) ou PDF. */
+/** Anexo de tarefa: imagem (comprimida no cliente) ou documento (PDF, CSV, XLSX, MD, IPYNB). */
 export const taskAttachmentCreateSchema = z.object({
-  dataUri: z.union([IMAGE_DATA_URI, PDF_DATA_URI], {
-    errorMap: () => ({ message: "Envie uma imagem (PNG, JPG, WebP, GIF) ou um PDF de até ~3 MB." }),
+  dataUri: z.union([IMAGE_DATA_URI, DOCUMENT_DATA_URI], {
+    errorMap: () => ({ message: "Envie uma imagem (PNG, JPG, WebP, GIF) ou um documento PDF, CSV, XLSX, MD ou IPYNB de até ~3 MB." }),
   }),
   fileName: fileNameSchema,
   caption: z.string().trim().max(300).optional().nullable(),

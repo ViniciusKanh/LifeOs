@@ -10,7 +10,7 @@ import type { AdminHub, AdminUrgency } from "@/services/routineHubService";
 import { ProgressRing, R, fmtDay, nf } from "./RoutineShared";
 
 const ART = `${MODULE_ART}/admin`;
-/** Dinheiro real — sempre com a moeda explícita, nunca confundido com moedas do LifeOS. */
+/** Dinheiro real — sempre com a moeda (R$) explícita. */
 export const money = (v: number | null, currency = "BRL") => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency }));
 const URG: Record<AdminUrgency, { label: string; tone: "red" | "orange" | "green" | "muted" | "blue"; dot: string }> = {
   overdue: { label: "Vencido", tone: "red", dot: "bg-rpg-red" },
@@ -214,7 +214,7 @@ export function SubscriptionsPanel({ hub }: { hub: AdminHub }) {
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
       <KitSection title="Assinaturas" icon={<Repeat size={16} />}>
-        <p className="mb-2 text-[11px] text-rpg-muted">Valores em dinheiro real, cadastrados por você — não têm relação com as moedas do LifeOS.</p>
+        <p className="mb-2 text-[11px] text-rpg-muted">Valores em dinheiro real, cadastrados por você — não têm relação com o XP do LifeOS.</p>
         {s.items.length === 0 ? (
           <p className="text-sm text-rpg-muted">Nenhum item na categoria Assinaturas.</p>
         ) : (
@@ -256,11 +256,11 @@ export function TranquilityChest({ hub, onToast }: { hub: AdminHub; onToast: (m:
       <img src={`${ART}/chest.webp`} alt="" aria-hidden className="pixelated h-20 w-20 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="rpg-title font-bold">Baú de Tranquilidade</p>
-        <p className="text-[11px] text-rpg-muted">{c.target} dias seguidos sem pendência vencida liberam +{c.xp} XP e +{c.coins} moedas (uma vez por sequência).</p>
+        <p className="text-[11px] text-rpg-muted">{c.target} dias seguidos sem pendência vencida liberam +{c.xp} XP (uma vez por sequência).</p>
         <RPGProgressBar className="mt-1" label="Dias em ordem" value={Math.min(c.days, c.target)} max={c.target} valueLabel={`${c.days}/${c.target} dias`} tone="purple" />
         {c.claimedTotal > 0 && <p className="mt-0.5 text-[10px] text-rpg-green">{c.claimedTotal} baú(s) já aberto(s).</p>}
       </div>
-      <RPGButton variant="gold" disabled={!c.claimable || claimChest.isPending} onClick={() => claimChest.mutate(undefined, { onSuccess: (r) => onToast(r.awarded ? `Baú aberto: +${r.xp} XP e +${r.coins} moedas.` : "Este baú já foi aberto."), onError: (e) => onToast(e instanceof Error ? e.message : "Não foi possível abrir.", "error") })}>
+      <RPGButton variant="gold" disabled={!c.claimable || claimChest.isPending} onClick={() => claimChest.mutate(undefined, { onSuccess: (r) => onToast(r.awarded ? `Baú aberto: +${r.xp} XP.` : "Este baú já foi aberto."), onError: (e) => onToast(e instanceof Error ? e.message : "Não foi possível abrir.", "error") })}>
         <Gift size={15} aria-hidden /> Abrir
       </RPGButton>
     </section>

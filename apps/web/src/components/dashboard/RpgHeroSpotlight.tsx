@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
-import { Coins, Crown, Flame, ScrollText, Trophy, Zap } from "lucide-react";
+import { Crown, Flame, ScrollText, Trophy, Zap } from "lucide-react";
 import { RPGPanel, RPGPortrait, RPGProgressBar, rpgButtonClass } from "@/components/rpg";
 import { useAuth } from "@/hooks/useAuth";
 import { useGamificationProfile } from "@/hooks/useGamification";
@@ -81,17 +81,15 @@ export function RpgLevelSpotlight({ dimensions }: { dimensions: Array<{ key: str
               <p className="mt-1 text-xs text-rpg-muted">
                 Faltam <span className="font-pixel text-rpg-gold-light">{(p.xpForNextLevel - p.xpIntoLevel).toLocaleString("pt-BR")} XP</span> para o nível {p.level + 1}
               </p>
-              <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="mt-3 grid grid-cols-3 gap-2">
                 <Chip icon={<Zap size={15} />} label="XP hoje" value={`+${p.xpToday}`} tone="text-rpg-purple" />
                 <Chip icon={<Flame size={15} />} label="Dias seguidos" value={String(p.streakDays)} tone="text-rpg-orange" />
-                <Chip icon={<Coins size={15} />} label="Moedas" value={String(p.coins)} tone="text-rpg-gold" />
                 <Chip icon={<Trophy size={15} />} label="Conquistas" value={`${unlocked}/${achievements.length}`} tone="text-rpg-green" />
               </div>
             </>
           )}
           <div className="mt-3 flex flex-wrap justify-center lg:justify-start gap-2">
             <Link to="/contratos" className={rpgButtonClass("gold")}><ScrollText size={14} aria-hidden /> Contratos</Link>
-            <Link to="/tesouro" className={rpgButtonClass("secondary")}><Coins size={14} aria-hidden /> Tesouro</Link>
             <Link to="/perfil" className={rpgButtonClass("ghost")}><Crown size={14} aria-hidden /> Ficha</Link>
           </div>
         </div>

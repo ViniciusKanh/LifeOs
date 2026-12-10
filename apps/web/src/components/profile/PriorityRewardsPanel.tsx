@@ -11,7 +11,7 @@ const PRIORITY_HINT: Record<PriorityKey, string> = {
 };
 
 /**
- * "Valor das missões": o usuário define quanto XP e quantas moedas cada
+ * "Valor das missões": o usuário define quanto XP cada
  * prioridade vale. Vale para tarefas SEM dificuldade (a Balança por
  * dificuldade tem precedência). O backend limita e aplica só ao futuro.
  */
@@ -82,10 +82,6 @@ export function PriorityRewardsPanel({ className }: { className?: string }) {
                 <label className="text-[11px] text-rpg-muted">
                   XP <span className="text-[10px]">(máx. {limits.xp})</span>
                   <input type="number" inputMode="numeric" min={0} max={limits.xp} value={draft[p.id].xp} onChange={(e) => set(p.id, "xp", e.target.value)} className={`${field} mt-1`} style={{ borderRadius: 3 }} aria-label={`XP — prioridade ${p.id}`} />
-                </label>
-                <label className="text-[11px] text-rpg-muted">
-                  Moedas <span className="text-[10px]">(máx. {limits.coins})</span>
-                  <input type="number" inputMode="numeric" min={0} max={limits.coins} value={draft[p.id].coins} onChange={(e) => set(p.id, "coins", e.target.value)} className={`${field} mt-1`} style={{ borderRadius: 3 }} aria-label={`Moedas — prioridade ${p.id}`} />
                 </label>
               </li>
             ))}

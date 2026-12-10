@@ -6,8 +6,6 @@ import { setIntegrationFetchForTests } from "../src/services/integrationsCore.js
 import { parseIsoDuration, parsePlaylistId } from "../src/services/videoCourseService.js";
 import { awardCleanAirWorkouts, bestWindow, hoursForDay, resetAirCacheForTests, type AirHour } from "../src/services/airQualityService.js";
 import { matchTopics, normalizeDaily, resetHfCacheForTests } from "../src/services/hfTrendsService.js";
-import { parsePrediction, recommend, resetTransitSessionsForTests } from "../src/services/transitService.js";
-import { compactSeries, periodRate } from "../src/services/marketThermometerService.js";
 import { localDayRangeUtc, userDayContext } from "../src/services/localDayService.js";
 
 const ENV_KEYS = ["YOUTUBE_API_KEY", "TMDB_API_KEY", "NASA_API_KEY", "SPTRANS_TOKEN"] as const;
@@ -15,7 +13,6 @@ afterEach(() => {
   setIntegrationFetchForTests(null);
   resetAirCacheForTests();
   resetHfCacheForTests();
-  resetTransitSessionsForTests();
   for (const k of ENV_KEYS) delete process.env[k];
 });
 
@@ -149,98 +146,7 @@ describe("Papers em Alta (Hugging Face)", () => {
 });
 
 /* ───────────── Hora de Sair ───────────── */
-describe("Estação das Carruagens: Olho Vivo (SPTrans)", () => {
-  const pred = { hr: "13:50", p: { cp: 1, np: "Ponto", l: [{ c: "875A-10", sl: 1, lt0: "Centro", lt1: "Perdizes", vs: [{ t: "13:53" }, { t: "14:04", a: true }] }, { c: "669A-10", sl: 2, lt0: "Princesa Isabel", lt1: "X", vs: [{ t: "13:59" }] }] } };
-
-  it("converte a previsão e recomenda o ônibus certo", () => {
-    const { arrivals } = parsePrediction(pred);
-    expect(arrivals.map((a) => `${a.line}@${a.inMinutes}`)).toEqual(["875A-10@3", "669A-10@9", "875A-10@14"]);
-    expect(arrivals[1]!.destination).toBe("Princesa Isabel");
-    expect(parsePrediction(pred, ["669A-10"]).arrivals).toHaveLength(1);
-    // Caminhada de 6 min: o das 13:53 não dá; o primeiro alcançável é o de 9 min.
-    expect(recommend(arrivals, 6)).toMatchObject({ line: "669A-10", leaveInMinutes: 3 });
-    // Compromisso em 40 min, viagem de 20: só o de 9 min chega com folga (9+20+5 ≤ 40); o de 14 também (39).
-    expect(recommend(arrivals, 6, { minutesToEvent: 40, ride: 20 })).toMatchObject({ inMinutes: 14, fitsEvent: true });
-    expect(recommend(arrivals, 6, { minutesToEvent: 20, ride: 20 })?.fitsEvent).toBe(false);
-  });
-
-  it("salva ponto, registra a partida do dia e paga a missão uma vez", async () => {
-    process.env.SPTRANS_TOKEN = "token-teste";
-    const { agent, userId } = await createAuthenticatedAgent();
-    setIntegrationFetchForTests(async (url) => {
-      if (url.includes("/Login/Autenticar")) return new Response("true", { status: 200, headers: { "set-cookie": "apiCredentials=abc; path=/" } });
-      if (url.includes("/Previsao/Parada")) return json({ ...pred, hr: "13:50" });
-      if (url.includes("/Parada/Buscar")) return json([{ cp: 340015329, np: "PAULISTA B/C", ed: "Av. Paulista, 1000" }]);
-      throw new Error(url);
-    });
-    const found = (await agent.get("/api/transit/stops/search?q=paulista")).body;
-    expect(found[0]).toMatchObject({ code: 340015329 });
-    const st = await agent.post("/api/transit/stops").send({ code: 340015329, name: "PAULISTA B/C", walkMinutes: 2 });
-    expect(st.status).toBe(201);
-    const o = (await agent.get("/api/transit")).body;
-    // Sem GTFS importado, as passagens vêm só do Olho Vivo (ao vivo).
-    expect(o.stops[0].passes[0]).toMatchObject({ line: "875A-10", inMinutes: 3, source: "ao vivo" });
-    expect(o.live).toMatchObject({ enabled: true, ok: true });
-    const dep = await agent.post("/api/transit/depart").send({ stopId: st.body.id });
-    expect(dep.status).toBe(201);
-    expect(dep.body).toMatchObject({ onTime: true, xp: 15 });
-    expect((await agent.post("/api/transit/depart").send({ stopId: st.body.id })).status).toBe(409);
-    expect(await xpOf(userId, "source_type = 'transit'")).toBe(15);
-    const other = await createAuthenticatedAgent();
-    expect((await other.agent.delete(`/api/transit/stops/${st.body.id}`)).status).toBe(404);
-  });
-});
-
-describe("Hora de Sair: login tolerante", () => {
-  it("aceita o token entre aspas e tenta o http quando o https não devolve true", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    const bases: string[] = [];
-    setIntegrationFetchForTests(async (url, init) => {
-      expect(new Headers(init?.headers).get("User-Agent")).toContain("LifeOS");
-      expect(url).toContain("token=abc123token456");
-      bases.push(url.startsWith("https:") ? "https" : "http");
-      return url.startsWith("https:") ? new Response("<html>redirect</html>", { status: 200 }) : new Response('"true"', { status: 200 });
-    });
-    const r = await agent.put("/api/public-keys/sptrans").send({ key: '"abc123token456"' });
-    expect(r.status).toBe(200);
-    expect(r.body.source).toBe("pessoal");
-    expect(bases).toEqual(["https", "http"]);
-  });
-
-  it("só diz que recusou quando nenhum endereço aceitou", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    setIntegrationFetchForTests(async () => new Response("false", { status: 200 }));
-    const r = await agent.put("/api/public-keys/sptrans").send({ key: "abc123token456" });
-    expect(r.status).toBe(422);
-    expect(r.body.error).toMatch(/recusou/);
-  });
-});
-
 /* ───────────── Pergaminho do Dia ───────────── */
-describe("Pergaminho do Dia (Wikipédia)", () => {
-  it("lê o feed, guarda o pergaminho uma vez por dia e usa cache", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    let calls = 0;
-    setIntegrationFetchForTests(async (url) => {
-      calls++;
-      expect(url).toContain("pt.wikipedia.org/api/rest_v1/feed/onthisday/selected/");
-      return json({ selected: [{ text: "Alfred Nobel assina seu testamento em Paris.", year: 1895, pages: [{ titles: { normalized: "Alfred Nobel" }, thumbnail: { source: "https://upload.wikimedia.org/x.jpg" }, content_urls: { desktop: { page: "https://pt.wikipedia.org/wiki/Alfred_Nobel" } } }] }] });
-    });
-    const o = (await agent.get("/api/lore")).body;
-    expect(o.facts[0]).toMatchObject({ year: 1895, pageTitle: "Alfred Nobel" });
-    await agent.get("/api/lore");
-    expect(calls).toBe(1);
-    const r = await agent.post("/api/lore/read").send({ index: 0 });
-    expect(r.status).toBe(201);
-    expect(r.body.xp).toBe(5);
-    expect((await agent.post("/api/lore/read").send({ index: 0 })).status).toBe(409);
-    const after = (await agent.get("/api/lore")).body;
-    expect(after.total).toBe(1);
-    expect(after.streak).toBe(1);
-    expect(await xpOf(userId, "source_type = 'lore'")).toBe(5);
-  });
-});
-
 /* ───────────── Vitral do Céu ───────────── */
 describe("Vitral do Céu (NASA APOD)", () => {
   it("busca os 7 dias com a DEMO_KEY, coleciona uma vez e recusa datas fora da janela", async () => {
@@ -293,32 +199,6 @@ describe("Sala de Cinema (TMDB)", () => {
 });
 
 /* ───────────── Termômetro do Reino ───────────── */
-describe("Termômetro do Reino (Banco Central)", () => {
-  it("compacta séries diárias e calcula taxa no período", () => {
-    const pts = [{ date: "2031-01-02", value: 1 }, { date: "2031-01-31", value: 2 }, { date: "2031-02-03", value: 3 }];
-    expect(compactSeries(pts, true).map((p) => p.value)).toEqual([2, 3]);
-    expect(compactSeries(pts, false)).toHaveLength(3);
-    expect(periodRate(10, 365)).toBeCloseTo(10, 5);
-    expect(periodRate(10, 7)).toBeCloseTo(0.1829, 3);
-  });
-
-  it("lê o SGS e monta o termômetro com juro real", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    await getDb().execute("DELETE FROM sgs_fetch");
-    setIntegrationFetchForTests(async (url) => {
-      const series = Number(/sgs\.(\d+)/.exec(url)?.[1]);
-      const v: Record<number, string> = { 432: "15.00", 4389: "14.90", 13522: "4.68", 433: "0.26", 195: "0.6700" };
-      return json([{ data: "01/10/2031", valor: v[series] ?? "1" }]);
-    });
-    const o = (await agent.get("/api/thermometer")).body;
-    expect(o.available).toBe(true);
-    expect(o.selic.value).toBe(15);
-    expect(o.realRate).toBeCloseTo((1.149 / 1.0468 - 1) * 100, 5);
-    expect(o.plans.length).toBeGreaterThan(0);
-    expect(o.plans[0].cdiSamePeriodPct).toBeGreaterThan(0);
-  });
-});
-
 /* ───────────── WakaTime (token OAuth pessoal) ───────────── */
 describe("WakaTime: token OAuth pessoal", () => {
   it("limpa o token colado, usa Bearer com User-Agent e cai para ?api_key= se o Bearer for recusado", async () => {

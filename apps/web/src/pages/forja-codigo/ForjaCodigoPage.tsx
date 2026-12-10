@@ -251,7 +251,7 @@ export function ForjaCodigoPage() {
               { icon: Hammer, tone: "text-rpg-blue", title: "XP por atividade", text: `Commit +${o?.rules.commit.xp ?? 10}, PR mesclada +${o?.rules.pr_merged.xp ?? 60}, release +${o?.rules.release.xp ?? 100}.` },
               { icon: BookOpen, tone: "text-rpg-purple", title: "Eventos na Crônica", text: "PRs mescladas, releases e níveis da oficina entram na sua história." },
               { icon: TrendingUp, tone: "text-rpg-green", title: "Progresso na Vila", text: "A oficina evolui a cada 5 níveis e o ferreiro comemora com você." },
-              { icon: Trophy, tone: "text-rpg-gold", title: "Recompensas reais", text: "XP, moedas e conquistas como Artesão de Software." },
+              { icon: Trophy, tone: "text-rpg-gold", title: "Recompensas reais", text: "XP e conquistas como Artesão de Software." },
             ].map((c) => (
               <div key={c.title} className="rpg-panel flex items-start gap-2 p-3">
                 <c.icon size={22} className={clsx("shrink-0", c.tone)} aria-hidden />

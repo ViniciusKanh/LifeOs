@@ -10,13 +10,42 @@ import { compressImageToDataUri } from "./image";
  */
 export const MAX_RAW_UPLOAD_BYTES = 3 * 1024 * 1024;
 
-export type UploadKind = "image" | "video" | "document";
+/** "document" = PDF; "file" = documentos de trabalho (CSV, Excel, Markdown, Jupyter). */
+export type UploadKind = "image" | "video" | "document" | "file";
+
+/**
+ * Extensão → MIME aceito pelo backend. Navegadores costumam mandar MIME vazio ou genérico
+ * para CSV/MD/IPYNB, então a extensão decide e o data URI é normalizado antes do envio.
+ */
+export const WORK_FILE_TYPES: Record<string, { mime: string; label: string }> = {
+  csv: { mime: "text/csv", label: "CSV" },
+  xlsx: { mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", label: "Excel" },
+  xls: { mime: "application/vnd.ms-excel", label: "Excel" },
+  md: { mime: "text/markdown", label: "Markdown" },
+  markdown: { mime: "text/markdown", label: "Markdown" },
+  ipynb: { mime: "application/x-ipynb+json", label: "Jupyter" },
+};
+
+export const extOf = (name: string | null | undefined) => (name ?? "").toLowerCase().split(".").pop() ?? "";
+
+/** Accept do input de anexos de tarefa: imagens, PDF e documentos de trabalho. */
+export const TASK_ATTACHMENT_ACCEPT = ["image/*", "application/pdf", ".pdf", ...Object.keys(WORK_FILE_TYPES).map((e) => `.${e}`)].join(",");
 
 export function uploadKindOf(file: File): UploadKind | null {
   if (file.type.startsWith("image/")) return "image";
   if (file.type.startsWith("video/")) return "video";
   if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) return "document";
+  if (WORK_FILE_TYPES[extOf(file.name)]) return "file";
   return null;
+}
+
+/** Rótulo curto do tipo de documento (PDF, CSV, Excel, Markdown, Jupyter) pelo MIME ou nome. */
+export function docTypeLabel(mime: string | null | undefined, name?: string | null): string {
+  if (mime === "application/pdf" || extOf(name) === "pdf") return "PDF";
+  const byExt = WORK_FILE_TYPES[extOf(name)];
+  if (byExt) return byExt.label;
+  const byMime = Object.values(WORK_FILE_TYPES).find((t) => t.mime === mime);
+  return byMime?.label ?? "Documento";
 }
 
 export function formatBytes(bytes: number | null | undefined): string {
@@ -59,7 +88,33 @@ export async function prepareUpload(
   if (kind === "document" && !dataUri.startsWith("data:application/pdf")) {
     dataUri = dataUri.replace(/^data:[^;]*;/, "data:application/pdf;");
   }
+  if (kind === "file") dataUri = dataUri.replace(/^data:[^;]*;/, `data:${WORK_FILE_TYPES[extOf(file.name)]!.mime};`);
   return { dataUri, kind, fileName: file.name };
+}
+
+const dataUriBlob = (dataUri: string) => {
+  const [header, b64] = dataUri.split(",");
+  const mime = /^data:([^;]+)/.exec(header)?.[1] ?? "application/octet-stream";
+  return new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: mime });
+};
+
+/** Baixa um data URI com o nome original (CSV, Excel, Markdown e notebooks não abrem bem numa aba). */
+export function downloadDataUri(dataUri: string, fileName: string) {
+  const url = URL.createObjectURL(dataUriBlob(dataUri));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Texto de um data URI textual (CSV, Markdown, ipynb) para pré-visualização. */
+export function textOfDataUri(dataUri: string, maxChars = 6000): string {
+  const b64 = dataUri.slice(dataUri.indexOf(",") + 1);
+  const bytes = Uint8Array.from(atob(b64.slice(0, Math.ceil((maxChars * 4) / 3 / 4) * 4 + 8)), (c) => c.charCodeAt(0));
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes).slice(0, maxChars);
 }
 
 /** Abre um data URI (ex.: PDF) numa nova aba via blob — navegadores bloqueiam navegar direto pra data: URLs. */

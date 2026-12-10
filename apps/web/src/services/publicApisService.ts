@@ -3,11 +3,11 @@ import { api } from "./api";
 /**
  * APIs públicas gratuitas por tela — tipos espelham os services da API
  * (videoCourseService, airQualityService, hfTrendsService,
- * loreScrollService, skyWindowService, cinemaService, marketThermometerService).
+ * skyWindowService, cinemaService).
  * Chaves só vão no PUT e nunca voltam: o servidor devolve apenas a origem.
  */
 
-export type PublicApiProvider = "youtube" | "nasa" | "tmdb" | "sptrans";
+export type PublicApiProvider = "youtube" | "nasa" | "tmdb";
 export interface KeyStatus {
   source: "pessoal" | "servidor" | null;
   masked: string | null;
@@ -257,10 +257,6 @@ export const publicApis = {
     decide: (arxivId: string, decision: "salvar" | "dispensar" | "desfazer") => api.post<{ xp: number; paperId: string | null }>("/hf/decide", { arxivId, decision }),
   },
 
-  lore: {
-    overview: () => api.get<LoreOverview>("/lore"),
-    read: (index: number) => api.post<{ xp: number; streak: number }>("/lore/read", { index }),
-  },
   sky: {
     overview: () => api.get<SkyOverview>("/sky"),
     collect: (date: string) => api.post<{ xp: number; albumCount: number }>("/sky/collect", { date }),
@@ -274,5 +270,4 @@ export const publicApis = {
     remove: (id: string) => api.delete<void>(`/cinema/items/${enc(id)}`),
     goal: (goal: number | null) => api.put<{ goal: number | null }>("/cinema/goal", { goal }),
   },
-  thermometer: { get: () => api.get<Thermometer>("/thermometer") },
 };

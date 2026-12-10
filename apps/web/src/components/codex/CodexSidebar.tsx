@@ -91,7 +91,7 @@ export function CodexSidebar({ codex, onSelect, onSeeAll }: { codex: Codex; onSe
               <span className="block mt-0.5 text-[11px] text-rpg-text/75 line-clamp-2">{next.summary}</span>
             </span>
             <span className="shrink-0 border border-rpg-purple bg-rpg-purple/25 px-2 py-1 text-center text-[11px] text-rpg-text" style={{ borderRadius: 3 }}>
-              {next.unlock.type === "coins" ? <>Desbloquear<span className="block font-pixel">🪙 {next.unlock.cost}</span></> : <>Requer<span className="block font-pixel">{next.unlock.min} XP</span></>}
+              {next.unlock.type === "coins" ? <>Desbloquear<span className="block font-pixel">{next.unlock.cost}</span></> : <>Requer<span className="block font-pixel">{next.unlock.min} XP</span></>}
             </span>
             <ChevronRight size={14} className="sr-only" />
           </button>

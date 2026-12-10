@@ -3,7 +3,6 @@ import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { aiRateLimit } from "../middleware/rateLimit.js";
 import { getDb } from "../db/client.js";
-import { getBankHub } from "../services/bankHubService.js";
 import { applyStageTemplate, createStage, decideStudyPlan, deleteStage, getEducationHub, runWeeklyStudyPlan, updateStage } from "../services/educationHubService.js";
 import { getHealthHub } from "../services/healthHubService.js";
 import { askAdvisor, type AdvisorModule } from "../services/moduleAdvisorService.js";
@@ -20,12 +19,11 @@ moduleHubRouter.use(requireAuth);
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-moduleHubRouter.get("/bank", async (req, res) => res.json(await getBankHub(getDb(), req.user!.id)));
 moduleHubRouter.get("/education", async (req, res) => res.json(await getEducationHub(getDb(), req.user!.id)));
 moduleHubRouter.get("/health", async (req, res) => res.json(await getHealthHub(getDb(), req.user!.id)));
 
 const advisorSchema = z.object({ useAi: z.boolean().default(false), question: z.string().max(400).optional(), research: z.boolean().optional() });
-moduleHubRouter.post("/:module(bank|education|health|agenda|council|missions|quests|diary|lab|hero|treasure|habits|library|admin|today|contracts|tavern|forge)/advisor", aiRateLimit(), async (req, res) => {
+moduleHubRouter.post("/:module(education|health|agenda|council|missions|quests|diary|lab|hero|habits|library|admin|today|contracts)/advisor", aiRateLimit(), async (req, res) => {
   const body = advisorSchema.safeParse(req.body ?? {});
   if (!body.success) return res.status(400).json({ error: "Pergunta inválida." });
   const module = req.params.module as AdvisorModule;

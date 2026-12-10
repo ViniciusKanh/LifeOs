@@ -243,10 +243,10 @@ export function VideoCourses() {
           <div className="space-y-2 border border-dashed border-rpg-orange/50 p-3 text-xs text-rpg-muted" style={R}>
             <p className="font-rpg text-sm font-bold text-rpg-orange">Como a escola paga</p>
             <p>
-              <b className="text-rpg-text">+{o.rules.lesson} XP e {o.rules.lessonCoins} moeda</b> por aula concluída (até {o.rules.dailyLessonCap} aulas por dia).
+              <b className="text-rpg-text">+{o.rules.lesson} XP</b> por aula concluída (até {o.rules.dailyLessonCap} aulas por dia).
             </p>
             <p>
-              <b className="text-rpg-text">+{o.rules.course} XP e {o.rules.courseCoins} moedas</b> ao concluir todas as aulas do curso.
+              <b className="text-rpg-text">+{o.rules.course} XP</b> ao concluir todas as aulas do curso.
             </p>
             <p>Conquistas: Aluno da Tela Brilhante (10 aulas), Formado na Escola do Vídeo (1 curso) e Erudito das Playlists (5 cursos).</p>
             <p>Opcional: vincule o curso a uma disciplina da Educação.</p>

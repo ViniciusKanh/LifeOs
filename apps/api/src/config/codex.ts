@@ -157,7 +157,7 @@ export const KNOWLEDGE: KnowledgeDef[] = [
     category: "Produtividade",
     attribute: "discipline",
     summary: "Aprenda métodos para revisar sua semana e ajustar sua rota com mais clareza.",
-    unlock: { type: "coins", cost: 50 },
+    unlock: { type: "attribute_xp", min: 150 },
     content: [
       "Separe 20 minutos fixos: olhe o que foi concluído antes de olhar o que faltou.",
       "Pergunte: o que deu energia, o que drenou energia e o que vou repetir?",

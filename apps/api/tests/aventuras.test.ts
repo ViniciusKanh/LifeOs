@@ -79,8 +79,9 @@ describe("Chefe da Semana (Raid)", () => {
     expect(Number(xp.rows[0]!.n)).toBe(1);
     const ev = await db.execute({ sql: "SELECT COUNT(*) AS n FROM world_events WHERE owner_id = ? AND type = 'raid_defeated'", args: [userId] });
     expect(Number(ev.rows[0]!.n)).toBe(1);
-    const inv = await agent.get("/api/inventory");
-    expect(JSON.stringify(inv.body)).toContain("trophy:raid:");
+    // O troféu continua registrado (monumento na Vila), mesmo sem a tela de Coleção.
+    const trophy = await db.execute({ sql: "SELECT COUNT(*) AS n FROM inventory_transactions WHERE owner_id = ? AND item_key LIKE 'trophy:raid:%'", args: [userId] });
+    expect(Number(trophy.rows[0]!.n)).toBe(1);
   });
 
   it("valida configurações e dias de descanso", async () => {

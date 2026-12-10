@@ -39,7 +39,7 @@ export function AchievementsShell({ tab, onTab }: { tab: AchTab; onTab: (t: AchT
               </p>
               <RPGProgressBar label="Conquistas" value={hub.mastery.unlocked} max={Math.max(1, hub.mastery.total)} valueLabel={`${hub.mastery.unlocked}/${hub.mastery.total} · ${hub.mastery.pct}%`} tone="gold" />
               <p className="text-[11px] text-rpg-muted">
-                +{nf(hub.mastery.xp)} XP e +{nf(hub.mastery.coins)} moedas recebidos de conquistas.
+                +{nf(hub.mastery.xp)} XP recebidos de conquistas.
               </p>
             </section>
           ) : (
@@ -91,7 +91,7 @@ export { JOURNEY_TABS };
 
 /**
  * Crônica da Jornada 2.0. Os eventos vêm do histórico canônico
- * (/analytics/timeline); os indicadores, do ledger de XP/moedas. Esta tela
+ * (/analytics/timeline); os indicadores, do ledger de XP. Esta tela
  * não grava nenhum evento — só favoritos e fotos autorizadas.
  */
 export function JourneyShell({ tab, onTab }: { tab: JourneyTab; onTab: (t: JourneyTab) => void }) {
@@ -132,7 +132,7 @@ export function JourneyShell({ tab, onTab }: { tab: JourneyTab; onTab: (t: Journ
               <p className="font-pixel text-[10px] uppercase tracking-widest text-rpg-gold">Últimos {days} dias</p>
               <p className="font-rpg text-2xl font-bold text-rpg-text tabular-nums">{nf(hub.indicators.xp)} XP</p>
               <RPGProgressBar label="Consistência" value={hub.indicators.consistencyPct} max={100} valueLabel={`${hub.indicators.consistencyPct}% dos dias com registro`} tone="green" />
-              <p className="text-[11px] text-rpg-muted">Nível {hub.indicators.level} · saldo {nf(hub.indicators.balance)} moedas</p>
+              <p className="text-[11px] text-rpg-muted">Nível {hub.indicators.level}</p>
             </section>
           ) : (
             <div className="rpg-panel h-40 animate-pulse" aria-busy aria-label="Carregando resumo" />

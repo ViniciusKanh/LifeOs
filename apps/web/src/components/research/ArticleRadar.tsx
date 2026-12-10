@@ -135,7 +135,7 @@ export function ArticleRadar({ notify, onOpenPaper }: { notify: (msg: string, to
       { key, decision },
       {
         onSuccess: (r) => {
-          if (r.triaged) notify(`Triagem da semana concluída! +${o?.reward.xp ?? 25} XP e ${o?.reward.coins ?? 5} moedas.`);
+          if (r.triaged) notify(`Triagem da semana concluída! +${o?.reward.xp ?? 25} XP.`);
           else if (decision === "salvar") notify(r.xp ? `Artigo salvo na biblioteca. +${r.xp} XP` : "Artigo salvo na biblioteca.");
         },
         onError: (e) => notify(errMsg(e, "Não foi possível concluir."), "error"),

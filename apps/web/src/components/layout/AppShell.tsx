@@ -25,7 +25,6 @@ import { OfflineStatus } from "./OfflineStatus";
 import { HubTabs } from "./HubTabs";
 import { RPG_LOGO } from "@/components/rpg/rpgAssets";
 import { IS_DESKTOP } from "@/platform";
-import { useBankPendingCount } from "@/hooks/useBank";
 
 // Aviso de nova versão do app nativo — só existe (e só é baixado) no LifeOS Desktop.
 const DesktopUpdatePrompt = IS_DESKTOP ? lazy(() => import("@/components/desktop/DesktopUpdatePrompt")) : null;
@@ -121,9 +120,8 @@ export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
-  // Indicadores de pendência no menu (ex.: Banco com investimentos prontos ou empréstimo vencido) — sempre dado real.
-  const bankPending = useBankPendingCount();
-  const navBadges: Record<string, number> = bankPending > 0 ? { "/banco": bankPending } : {};
+  // Indicadores de pendência no menu (sempre dado real). Nenhum item usa hoje; o Sidebar continua aceitando.
+  const navBadges: Record<string, number> = {};
 
   // pathname+search: abas como /revisoes?ciclo=weekly só diferenciam pela query.
   const fullLocation = location.pathname + location.search;

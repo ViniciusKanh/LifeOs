@@ -255,7 +255,7 @@ export function MissionBoard({
         </div>
       </div>
       <p className="mt-1 hidden text-[11px] text-rpg-muted md:block">
-        Arraste os cartões entre colunas{sort === "manual" ? " e dentro delas para reordenar" : ""}. Mover para “Concluídas” paga XP e moedas pelo motor oficial (uma única vez por missão).
+        Arraste os cartões entre colunas{sort === "manual" ? " e dentro delas para reordenar" : ""}. Mover para “Concluídas” paga XP pelo motor oficial (uma única vez por missão).
       </p>
     </div>
   );

@@ -6,9 +6,7 @@ import { DIFFICULTIES, type DifficultyKey, type DifficultyRewards } from "@/serv
 
 const FIELDS: Array<{ key: keyof DifficultyRewards["facil"]; label: string; short: string }> = [
   { key: "taskXp", label: "XP por tarefa", short: "XP tarefa" },
-  { key: "taskCoins", label: "Moedas por tarefa", short: "🪙 tarefa" },
   { key: "contractXp", label: "Bônus de XP do contrato", short: "XP contrato" },
-  { key: "contractCoins", label: "Bônus de moedas do contrato", short: "🪙 contrato" },
 ];
 
 /**

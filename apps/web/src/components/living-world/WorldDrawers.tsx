@@ -52,7 +52,7 @@ export function MissionList({ missions, busyId, onStart, onComplete }: { mission
           </div>
           {m.progress && <RPGProgressBar className="mt-1" label="Etapas" showLabel={false} value={m.progress.done} max={m.progress.total} tone="purple" />}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {m.reward && <span className="text-[11px] text-rpg-gold-light">+{m.reward.xp} XP · +{m.reward.coins} moedas</span>}
+            {m.reward && <span className="text-[11px] text-rpg-gold-light">+{m.reward.xp} XP</span>}
             <span className="flex-1" />
             {m.status !== "Em Andamento" && (
               <RPGButton variant="secondary" className="min-h-[30px] px-2 text-xs" disabled={busyId === m.id} onClick={() => onStart(m)}>
@@ -102,7 +102,7 @@ export function GuildContent({ world, busyId, onStart, onComplete, initialTab = 
         ) : (
           <p className="text-sm text-rpg-muted">Nenhuma missão concluída hoje ainda.</p>
         ))}
-      <p className="text-[10px] text-rpg-muted">XP e moedas são pagos pelo sistema de missões do LifeOS ao concluir — uma única vez.</p>
+      <p className="text-[10px] text-rpg-muted">O XP é pago pelo sistema de missões do LifeOS ao concluir — uma única vez.</p>
     </div>
   );
 }
@@ -313,7 +313,6 @@ export function RoomContent({ room, world, children }: { room: string; world: Wo
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/saude" className="rpg-btn rpg-btn-pink text-xs">Registrar bem-estar</Link>
-          <Link to="/taverna" className="rpg-btn rpg-btn-secondary text-xs">Taverna</Link>
         </div>
       </div>
     );
@@ -321,7 +320,7 @@ export function RoomContent({ room, world, children }: { room: string; world: Wo
     return (
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         <Stat label="Nível" value={world.profile.level} />
-        <Stat label="Moedas" value={world.profile.coins.toLocaleString("pt-BR")} />
+        <Stat label="Dias seguidos" value={world.profile.streakDays} />
         <Stat label="Missões abertas" value={world.missions.open.length} />
         <Stat label="Hábitos hoje" value={`${world.habits.filter((h) => h.doneToday).length}/${world.habits.length}`} />
       </div>
@@ -352,7 +351,7 @@ export function SlotContent({ world, slotKey, busy, onPlace, onRemove }: { world
       ) : inv.isError ? (
         <p className="text-sm text-rpg-red">Não foi possível carregar o inventário.</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-rpg-muted">Seu inventário está vazio. Itens da Loja Arcana, do Tesouro e do Códex aparecem aqui.</p>
+        <p className="text-sm text-rpg-muted">Seu inventário está vazio. Itens do Códex e das Aventuras aparecem aqui.</p>
       ) : (
         <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {items.map((i) => {

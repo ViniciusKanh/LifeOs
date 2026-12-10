@@ -2,30 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import {
-  AlertTriangle,
-  BarChart3,
-  CalendarClock,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  Filter,
-  Flame,
-  Gauge,
-  Hourglass,
-  LayoutGrid,
-  List,
-  Percent,
-  Plus,
-  Scale,
-  Search,
-  Sparkles,
-  Target,
-  Upload,
-  Workflow,
-  X,
-  Zap,
-} from "lucide-react";
+import { AlertTriangle, BarChart3, CalendarClock, CalendarDays, CheckCircle2, Filter, Flame, Hourglass, LayoutGrid, List, Percent, Plus, Scale, Search, Sparkles, Target, Upload, Workflow, X, Zap } from "lucide-react";
 import { RPGButton, RPGToast } from "@/components/rpg";
 import type { RpgTone } from "@/components/rpg/rpgAssets";
 import { useUrlTab } from "@/components/hero/HeroShared";
@@ -44,10 +21,8 @@ import { useMissionsHub } from "@/hooks/usePlanningHub";
 import { useAutomations } from "@/hooks/useAutomations";
 import { useDifficultySettings, useGamificationRules } from "@/hooks/useGamification";
 import { useMissionsBoardActions, useMissionsOverview } from "@/hooks/useMissions3";
-import { TODAY_HUB_KEY } from "@/hooks/useDayHero";
-import { dayHeroService } from "@/services/dayHeroService";
 import { triggerAchievementsCheck } from "@/services/achievementsService";
-import { fmtMin, type MissionsOverview } from "@/services/missions3Service";
+import { type MissionsOverview } from "@/services/missions3Service";
 import type { MissionsHub } from "@/services/planningHubService";
 import { TASK_STATUSES } from "@/utils/taskStatus";
 import { previewTaskReward } from "@/utils/gamification";
@@ -433,7 +408,7 @@ function Banner({ onNew, onAi, onImport, onRewards }: { onNew: () => void; onAi:
             <RPGButton variant="secondary" onClick={onImport} title="Importar do Todoist, Notion ou Google Tasks">
               <Upload size={15} aria-hidden /> Importar
             </RPGButton>
-            <RPGButton variant="secondary" onClick={onRewards} title="Valor de XP e moedas por prioridade e dificuldade">
+            <RPGButton variant="secondary" onClick={onRewards} title="Valor de XP por prioridade e dificuldade">
               <Scale size={15} aria-hidden /> Recompensas
             </RPGButton>
           </div>

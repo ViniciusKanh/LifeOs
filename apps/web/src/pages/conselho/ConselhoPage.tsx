@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CalendarDays, Coins, Flag, Map as MapIcon, RefreshCw, ScrollText, Shield, Sparkles, Swords } from "lucide-react";
-import { RPGBadge, RPGButton, RPGPageHeader, RPGPanel, RPGProgressBar, RPGToast } from "@/components/rpg";
+import { RPGBadge, RPGButton, RPGPanel, RPGProgressBar, RPGToast } from "@/components/rpg";
 import { RPGHowItWorks } from "@/components/rpg/RPGHowItWorks";
-import { TavernStepper, type TavernStepDef } from "@/components/taverna/TavernStepper";
+import { type TavernStepDef } from "@/components/taverna/TavernStepper";
 import { fmtDay } from "@/components/taverna/tavernFormat";
 import { CouncilFocusStep, CouncilReportStep, MAX_FOCUS } from "@/components/conselho/CouncilSteps";
 import { blockError, CouncilAgendaStep, CouncilDistributionStep, SealSummaryBadges, type Assignments, type BlockDraft } from "@/components/conselho/CouncilPlanSteps";
@@ -168,7 +168,7 @@ export function ConselhoPage() {
         events: activeBlocks.map(([taskId, b]) => ({ taskId, date: String(assignments[taskId]), startTime: b.startTime, durationMinutes: b.durationMinutes })),
       });
       setSealedNow({ xp: r.xpAwarded, planned: r.plannedCount, events: r.eventsCreated });
-      setToast({ text: r.xpAwarded ? `Plano selado! +${data.reward.xp} XP e +${data.reward.coins} moedas.` : "Plano selado e atualizado.", tone: "success" });
+      setToast({ text: r.xpAwarded ? `Plano selado! +${data.reward.xp} XP.` : "Plano selado e atualizado.", tone: "success" });
     } catch (err) {
       setToast({ text: err instanceof Error ? err.message : "Não foi possível selar o plano.", tone: "error" });
     }

@@ -185,7 +185,6 @@ export function MeuMundoPage() {
     else if (a === "plan") navigate("/conselho");
     else if (a === "new") setNewMission(true);
     else if (a === "habit") setDrawer({ kind: "room", key: "jardim" });
-    else if (a === "review") navigate("/revisoes");
     else setDrawer({ kind: "agent", key: w?.agents[0]?.key ?? "planejador" });
   };
 
@@ -237,7 +236,7 @@ export function MeuMundoPage() {
           Acompanhando {selectedChar.id === "avatar" ? w?.avatar.name : (() => { const ag = w?.agents.find((a) => a.key === selectedChar.id); return ag?.nickname ?? ag?.name; })()} — parar
         </button>
       )}
-      {/* Cabeçalho (nível/moedas já estão na barra global; aqui só o selo de nível sobre o mapa) */}
+      {/* Cabeçalho (nível já está na barra global; aqui só o selo de nível sobre o mapa) */}
       <header className="flex flex-wrap items-center gap-3">
         <span className="flex h-12 w-12 items-center justify-center border-2 border-rpg-gold/80 bg-gradient-to-b from-rpg-purple/40 to-rpg-bg text-rpg-gold-light shadow-[0_0_14px_rgba(241,198,106,0.35)]" style={{ borderRadius: 4 }} aria-hidden>
           <Castle size={24} />

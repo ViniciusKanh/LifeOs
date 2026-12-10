@@ -6,7 +6,6 @@ import { EFFECT_RULES, FRAME_ITEMS, INVENTORY_RULES, ITEM_CATALOG, ITEM_SETS, it
 import { isTitleUnlocked, syncCodexUnlocks } from "./codexService.js";
 import { getLevelHistory } from "./gamificationService.js";
 import { SEASON_TIERS, parseSeasonRewardKey, seasonRewardName, seasonTheme } from "./seasonRules.js";
-import { useRedemption } from "./rewardsService.js";
 import { listActiveEffects, sqlTime, sqlToIso, type ActiveEffectView } from "./itemEffectService.js";
 
 /**
@@ -444,23 +443,6 @@ export async function useItem(db: Client, ownerId: string, itemKey: string, requ
     args: [ownerId, itemKey, requestId],
   });
   if (done.rows.length) return { ok: true, replayed: true, message: "Item já usado." };
-
-  // Cupom do Tesouro: a fonte é o resgate (mesmo dado do Tesouro).
-  if (itemKey.startsWith("voucher:")) {
-    const rewardId = itemKey.slice(8);
-    const next = await db.execute({
-      sql: "SELECT id, reward_name FROM reward_redemptions WHERE owner_id = ? AND reward_id = ? AND status = 'available' ORDER BY redeemed_at ASC LIMIT 1",
-      args: [ownerId, rewardId],
-    });
-    const row = next.rows[0];
-    if (!row) return { ok: false, status: 409, message: "Nenhuma unidade disponível." };
-    if (!(await useRedemption(db, ownerId, String(row.id)))) return { ok: false, status: 409, message: "Esta unidade acabou de ser usada." };
-    await db.execute({
-      sql: "INSERT OR IGNORE INTO inventory_transactions (id, owner_id, item_key, type, quantity, source_type, source_id, label) VALUES (?, ?, ?, 'use', 1, 'request', ?, ?)",
-      args: [nanoid(), ownerId, itemKey, requestId, `Recompensa utilizada: ${String(row.reward_name)}`],
-    });
-    return { ok: true, message: `Recompensa utilizada: ${String(row.reward_name)}.` };
-  }
 
   const def = itemDef(itemKey);
   if (!def || def.type !== "consumable" || !def.effect || def.effect.passive) return { ok: false, status: 400, message: "Este item não pode ser usado." };

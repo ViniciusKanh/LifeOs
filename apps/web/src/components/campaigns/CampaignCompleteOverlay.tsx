@@ -37,7 +37,7 @@ export function CampaignCompleteOverlay({ data, onClose }: { data: { title: stri
             <p className="mt-2 rpg-title text-2xl font-bold">{data.title}</p>
             <p className="mt-1 font-pixel text-3xl text-rpg-green">100%</p>
             {data.reward ? (
-              <p className="mt-3 font-pixel text-lg text-rpg-gold-light">+{data.reward.xp} XP · +{data.reward.coins} 🪙</p>
+              <p className="mt-3 font-pixel text-lg text-rpg-gold-light">+{data.reward.xp} XP</p>
             ) : (
               <p className="mt-3 text-xs text-rpg-muted">A recompensa de conclusão exige alguns dias de jornada desde o início — esta campanha foi encerrada sem baú.</p>
             )}

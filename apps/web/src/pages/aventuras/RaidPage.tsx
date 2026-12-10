@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import clsx from "clsx";
-import { BookOpen, CalendarDays, Code2, Dumbbell, Footprints, Gem, Hourglass, Leaf, ListChecks, Repeat, Settings2, Shield, Sparkles, Swords, Trophy, Coins, Moon, GraduationCap } from "lucide-react";
+import { BookOpen, CalendarDays, Code2, Dumbbell, Footprints, Gem, Hourglass, Leaf, ListChecks, Repeat, Settings2, Shield, Sparkles, Swords, Trophy, Moon, GraduationCap } from "lucide-react";
 import { RPGButton, RPGSwitch, RPGToast } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
 import { PixelScene } from "@/components/living-world/PixelScene";
@@ -71,7 +70,7 @@ export function RaidPage() {
   const ws = new Date(`${o.raid.weekStart}T12:00:00Z`);
   const we = new Date(`${o.raid.weekEnd}T12:00:00Z`);
   const weekLabel = `${ws.getUTCDate()} – ${we.getUTCDate()} de ${MONTHS[we.getUTCMonth()]}.`;
-  const families = (Object.keys(FAMILY) as RaidFamily[]).filter((f) => (o.damage.byFamily[f] ?? 0) > 0 || ["tarefas", "treinos", "leitura", "codigo", "habitos"].includes(f));
+  const families = (Object.keys(FAMILY) as RaidFamily[]).filter((f) => (o.damage.byFamily[f] ?? 0) > 0 || ["tarefas", "treinos", "estudo", "codigo", "habitos"].includes(f));
   const contributionPct = Math.min(100, Math.round((o.damage.total / o.raid.maxHp) * 1000) / 10);
 
   return (
@@ -127,7 +126,7 @@ export function RaidPage() {
               <div className="absolute inset-x-0 bottom-3 mx-auto w-fit border-2 border-rpg-gold bg-rpg-bg/90 px-4 py-2 text-center motion-safe:animate-bounce" style={R} role="status">
                 <p className="font-rpg text-lg font-bold text-rpg-gold-light">Vitória! {o.boss.name} derrotado</p>
                 <p className="text-xs text-rpg-text">
-                  +{nf(o.rewards.xp)} XP · +{nf(o.rewards.coins)} moedas · troféu na Coleção
+                  +{nf(o.rewards.xp)} XP · troféu na Vila
                 </p>
               </div>
             )}
@@ -298,20 +297,15 @@ export function RaidPage() {
                 <p className="text-[10px] text-rpg-muted">XP</p>
               </div>
               <div className="rpg-tile p-2">
-                <Coins size={20} className="mx-auto text-rpg-gold-light" aria-hidden />
-                <p className="text-sm font-bold text-rpg-text">+{nf(o.rewards.coins)}</p>
-                <p className="text-[10px] text-rpg-muted">Moedas</p>
-              </div>
-              <div className="rpg-tile p-2">
                 <Trophy size={20} className="mx-auto text-rpg-gold" aria-hidden />
                 <p className="text-sm font-bold text-rpg-text">Troféu</p>
-                <p className="text-[10px] text-rpg-muted">Coleção + Vila</p>
+                <p className="text-[10px] text-rpg-muted">Monumento na Vila</p>
               </div>
             </div>
             <p className="mt-2 text-[11px] text-rpg-muted">{o.raid.rewarded ? "Recompensa desta Raid já entregue." : "Entregue uma única vez ao derrotar o chefe."}</p>
           </Panel>
 
-          <Panel title="Troféus na Vila" icon={<Trophy size={17} className="text-rpg-gold" aria-hidden />} action={<Link to="/inventario" className="text-xs text-rpg-blue hover:underline">Ver Coleção →</Link>}>
+          <Panel title="Troféus na Vila" icon={<Trophy size={17} className="text-rpg-gold" aria-hidden />}>
             {o.history.filter((h) => h.status === "derrotado").length === 0 && o.state !== "derrotado" ? (
               <EmptyNote>Derrote seu primeiro chefe para erguer um monumento na Arena.</EmptyNote>
             ) : (

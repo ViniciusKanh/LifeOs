@@ -9,7 +9,6 @@ export const TREASURE_HUB_KEY = ["gamification", "hero-treasure"] as const;
 export const SNAPSHOTS_KEY = ["build", "snapshots"] as const;
 
 export const useAchievementsHub = () => useQuery({ queryKey: ACH_HUB_KEY, queryFn: heroService.achievements, staleTime: 30_000 });
-export const useTreasureHub = () => useQuery({ queryKey: TREASURE_HUB_KEY, queryFn: heroService.treasure, staleTime: 15_000 });
 export const useBuildSnapshots = () => useQuery({ queryKey: SNAPSHOTS_KEY, queryFn: heroService.snapshots, staleTime: 60_000 });
 
 /** Indicadores do período + eventos canônicos da Timeline (mesmo endpoint de sempre). */
@@ -22,11 +21,8 @@ export function useJourney(from: string, to: string) {
 
 export function useHeroActions() {
   const qc = useQueryClient();
-  const refreshTreasure = () => void qc.invalidateQueries({ queryKey: ["gamification"] });
   const refreshJourney = () => void qc.invalidateQueries({ queryKey: ["analytics", "journey"] });
   return {
-    addGoal: useMutation({ mutationFn: ({ kind, targetId }: { kind: GoalKind; targetId: string }) => heroService.addGoal(kind, targetId), onSuccess: refreshTreasure }),
-    removeGoal: useMutation({ mutationFn: heroService.removeGoal, onSuccess: refreshTreasure }),
     recordSnapshot: useMutation({ mutationFn: heroService.recordSnapshot, onSuccess: () => void qc.invalidateQueries({ queryKey: SNAPSHOTS_KEY }) }),
     toggleMark: useMutation({ mutationFn: heroService.toggleMark, onSuccess: refreshJourney }),
     narrate: useMutation({ mutationFn: (input: { from: string; to: string; mode: NarratorMode; useAi: boolean }) => heroService.narrate(input) }),

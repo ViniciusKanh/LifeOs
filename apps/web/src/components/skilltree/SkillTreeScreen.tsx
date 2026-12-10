@@ -294,7 +294,7 @@ function RulesCard({ v }: { v: SkillTreeView }) {
           <Hourglass size={13} className="mt-px shrink-0 text-rpg-orange" aria-hidden /> Reprovou? Nova tentativa do mesmo nível em {v.rules.retryCooldownHours} h. Até {v.rules.maxPerDay} provas por dia.
         </li>
         <li className="flex gap-2">
-          <Coins size={13} className="mt-px shrink-0 text-rpg-gold-light" aria-hidden /> Cada nível comprovado rende XP e moedas, marca a Crônica e conta para conquistas e títulos do Códex.
+          <Coins size={13} className="mt-px shrink-0 text-rpg-gold-light" aria-hidden /> Cada nível comprovado rende XP, marca a Crônica e conta para conquistas e títulos do Códex.
         </li>
       </ul>
       {!v.ai.available && <p className="mt-2 border-t border-rpg-border pt-2 text-[11px] text-rpg-orange">{v.ai.message}</p>}

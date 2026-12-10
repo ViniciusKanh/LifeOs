@@ -1,28 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  CheckCircle2,
-  Circle,
-  Plus,
-  Droplets,
-  Moon,
-  Target,
-  Star,
-  Sparkles,
-  Repeat,
-  Dumbbell,
-  BookOpen,
-  Briefcase,
-  FlaskConical,
-  NotebookPen,
-  Brain,
-  GraduationCap,
-  Wand2,
-  Flame,
-  Smile,
-  CalendarClock,
-  TimerReset,
-} from "lucide-react";
+import { CheckCircle2, Circle, Plus, Droplets, Moon, Target, Star, Sparkles, Wand2, Flame, CalendarClock } from "lucide-react";
 import { useTasks, useFocusTasks } from "@/hooks/useTasks";
 import { useHabits } from "@/hooks/useHabits";
 import { useAddWater, useHealthSummary } from "@/hooks/useHealth";
@@ -33,11 +11,8 @@ import { TaskModal } from "@/components/tasks/TaskModal";
 import { TodayCockpit } from "@/components/today/TodayCockpit";
 import { RpgNextAction, RpgTodayHero, RpgTodayMissions, RpgTodaySignals } from "@/components/today/RpgTodaySections";
 import { RPG_SECTION_TITLE } from "@/components/rpg/rpgAssets";
-import { ProtocolSuggestionBanner } from "@/components/protocols/ProtocolSuggestionBanner";
-import { useProtocolSuggestions } from "@/hooks/useProtocols";
 import { useQueryClient } from "@tanstack/react-query";
 import { useProjects } from "@/hooks/useProjects";
-import { taskService } from "@/services/taskService";
 import { RpgCopilotPanel } from "@/components/dashboard/RpgDashboardSections";
 import { DEFAULT_QUOTE, findNavItem } from "@/components/layout/navConfig";
 import { useTheme } from "@/hooks/useTheme";
@@ -86,8 +61,6 @@ function ClassicHojePage() {
   const { items: calendarItems } = useEvents(today, today);
   const copilot = useDailyInsight();
   const { isRpg } = useTheme();
-  // Missão principal definida por um protocolo (daily_priorities) tem precedência sobre a sugestão automática.
-  const protocolDaily = useProtocolSuggestions(isRpg).data?.daily;
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const queryClient = useQueryClient();
   const { projects } = useProjects();
@@ -128,7 +101,6 @@ function ClassicHojePage() {
           <RpgTodaySignals />
         </div>
       ) : null}
-      {isRpg && <ProtocolSuggestionBanner />}
       {isRpg ? null : (
         <>
         <p className="font-display font-bold text-2xl">Hoje</p>
@@ -201,7 +173,7 @@ function ClassicHojePage() {
           {isRpg ? (
             <RpgTodayMissions
               tasks={priorities}
-              mainTaskId={protocolDaily?.taskId ?? focusTasks[0]?.id ?? null}
+              mainTaskId={focusTasks[0]?.id ?? null}
               projectNames={projectNames}
               today={today}
               onComplete={(id) => void moveTask({ id, status: "Concluído" })}

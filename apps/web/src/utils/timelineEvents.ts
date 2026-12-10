@@ -6,7 +6,7 @@ import type { TimelineEvent } from "@/types";
  * poucos que carregam o id real da entidade (projeto, campanha, experimento)
  * usam uma função que monta o link com esse id.
  */
-const TYPE_ROUTE: Record<TimelineEvent["type"], string | ((e: TimelineEvent) => string)> = {
+const TYPE_ROUTE: Partial<Record<TimelineEvent["type"], string | ((e: TimelineEvent) => string)>> = {
   task: "/tarefas",
   habit: "/habitos",
   workout: "/saude",
@@ -18,24 +18,19 @@ const TYPE_ROUTE: Record<TimelineEvent["type"], string | ((e: TimelineEvent) => 
   work_note: "/profissional",
   experiment: (e) => (e.id ? `/experimentos/${e.id}` : "/experimentos"),
   life_admin: "/administracao",
-  review: "/revisoes",
   focus: "/tarefas",
   project: (e) => (e.id ? `/projetos/${e.id}` : "/projetos"),
   contract: "/contratos",
   campaign: (e) => (typeof e.campaign_id === "string" && e.campaign_id ? `/forja-campanhas/${e.campaign_id}` : "/forja-campanhas"),
   codex: "/codex",
   achievement: "/conquistas",
-  reward: "/tesouro",
   level_up: "/perfil",
   skill: (e) => `/arvore-habilidades?habilidade=${String(e.skill_id ?? "")}`,
-  inventory: "/inventario",
-  protocol: "/protocolos",
   recovery: "/saude",
   season: "/quests",
   grimoire: "/grimorio",
   guild: "/metas",
   war_council: "/conselho",
-  bank: "/banco",
   archetype: "/build?aba=marcos",
 };
 

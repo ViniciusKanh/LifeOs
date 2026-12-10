@@ -30,12 +30,8 @@ describe("Valor das missões por prioridade", () => {
     await agent.patch(`/api/tasks/${t.body.id}`).send({ status: "Concluído" });
     const p = await profile(agent);
     expect(p.totalXp).toBe(120 + R.task.firstOfDayXp);
-    expect(p.coins).toBe(25);
-
-    const wallet = (await agent.get("/api/gamification/wallet")).body;
-    expect(wallet.balance).toBe(25);
-    expect(wallet.earned30).toBe(25);
-    expect(wallet.spent30).toBe(0);
+    // Moedas retiradas do LifeOS: a prioridade só define o XP.
+    expect(p.coins).toBe(0);
 
     const other = await createAuthenticatedAgent();
     const otherSettings = (await other.agent.get("/api/gamification/settings")).body;

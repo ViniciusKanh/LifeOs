@@ -223,13 +223,10 @@ export interface TreasureSummary {
   gemsEarned: number;
   streak: { days: number; bonusPct: number; campaignTitle: string | null };
   availableCount: number;
-  wallet: { earned30: number; spent30: number; earned: number; spent: number };
 }
 
 export interface TreasureData {
   summary: TreasureSummary;
-  rewards: Reward[];
-  inventory: InventoryItem[];
   history: Redemption[];
   goals: RareGoal[];
   config: { cost: Record<RewardCurrency, { min: number; max: number }>; priceBands: Record<"pequena" | "media" | "grande" | "premium", [number, number]> };
@@ -274,23 +271,8 @@ export const gamificationService = {
   history: (days = 30) => api.get<{ days: XpHistoryDay[] }>(`/gamification/history?days=${days}`),
   projects: () => api.get<Record<string, { earnedXp: number; availableXp: number }>>("/gamification/projects"),
   rules: () => api.get<GamificationRules>("/gamification/rules"),
-  rewards: (all = false) => api.get<Reward[]>(`/gamification/rewards${all ? "?all=1" : ""}`),
-  createReward: (input: RewardInput) => api.post<Reward>("/gamification/rewards", input),
-  updateReward: (id: string, input: Partial<RewardInput>) => api.patch<Reward>(`/gamification/rewards/${id}`, input),
-  removeReward: (id: string) => api.delete<void>(`/gamification/rewards/${id}`),
-  /** `requestId` torna o resgate idempotente (clique duplo/refresh não gasta duas vezes). */
-  redeem: (id: string, requestId?: string) => api.post<RedeemResponse>(`/gamification/rewards/${id}/redeem`, { requestId }),
-  redemptions: (status?: RedemptionStatus, limit = 30) => api.get<Redemption[]>(`/gamification/redemptions?limit=${limit}${status ? `&status=${status}` : ""}`),
-  treasure: () => api.get<TreasureData>("/gamification/treasure"),
-  inventory: () => api.get<InventoryItem[]>("/gamification/inventory"),
-  useRedemption: (id: string) => api.post<{ ok: true }>(`/gamification/redemptions/${id}/use`),
-  cancelRedemption: (id: string) => api.post<{ ok: true; balance: number; gems: number }>(`/gamification/redemptions/${id}/cancel`),
-  createRewardsBatch: (rewards: RewardInput[]) => api.post<{ created: number; skipped: string[] }>("/gamification/rewards/batch", { rewards }),
   settings: () => api.get<XpSettings>("/gamification/settings"),
   saveSettings: (input: Partial<XpSettings>) => api.put<XpSettings>("/gamification/settings", input),
-  wallet: () => api.get<WalletSummary>("/gamification/wallet"),
-  starterRewards: () => api.post<{ created: number }>("/gamification/rewards/starter"),
-  suggestRewards: (input: SuggestInput) => api.post<SuggestResult>("/gamification/rewards/ai/suggest", input),
   levels: () => api.get<{ levels: Array<{ level: number; reachedAt: string; dayKey: string; totalXp: number }> }>("/gamification/levels"),
 };
 

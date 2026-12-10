@@ -2,37 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
 import { Bar, CartesianGrid, ComposedChart, Line, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import {
-  Activity,
-  BarChart3,
-  Bot,
-  BookOpen,
-  CheckSquare,
-  Code2,
-  Coins,
-  Compass,
-  Crown,
-  Flame,
-  Gem,
-  GitBranch,
-  GraduationCap,
-  Hammer,
-  Heart,
-  LayoutGrid,
-  Lock,
-  Map as MapIcon,
-  Pencil,
-  Play,
-  Repeat,
-  Sparkles,
-  Swords,
-  Target,
-  TrendingDown,
-  TrendingUp,
-  Trophy,
-  Wand2,
-  Zap,
-} from "lucide-react";
+import { Activity, BarChart3, Bot, BookOpen, CheckSquare, Code2, Compass, Crown, Flame, GitBranch, GraduationCap, Hammer, Heart, LayoutGrid, Lock, Map as MapIcon, Pencil, Play, Repeat, Sparkles, Swords, Target, TrendingDown, TrendingUp, Trophy, Wand2, Zap } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { RPGBadge, RPGButton, RPGPortrait, RPGProgressBar, RPGToast } from "@/components/rpg";
 import { RPGProgressRing } from "@/components/rpg/RPGProgressRing";
@@ -47,7 +17,6 @@ import { useHeroDashboard } from "@/hooks/useDayHero";
 import type { HeroDashboard as Hub } from "@/services/dayHeroService";
 import type { LifeDim } from "@/types";
 import { LIFE_DIM_LINK, LIFE_DIM_TONE } from "@/utils/lifeDims";
-import { itemArtUrl, artFit } from "@/utils/inventoryDisplay";
 
 const ART = `${MODULE_ART}/herodash`;
 const R = { borderRadius: 4 } as const;
@@ -187,14 +156,12 @@ export function HeroStatus({ hub }: { hub: Hub }) {
   const s = hub.status;
   const cards: Array<{ to: string; icon: JSX.Element; label: string; value: string | number; tone: RpgTone }> = [
     { to: "/timeline", icon: <Zap size={20} />, label: "XP hoje", value: `+${nf(s.xpToday)}`, tone: "purple" },
-    { to: "/tesouro", icon: <Coins size={20} />, label: "Moedas", value: nf(s.coins), tone: "gold" },
-    { to: "/tesouro?aba=bau", icon: <Gem size={20} />, label: "Gemas", value: nf(s.gems), tone: "pink" },
     { to: "/timeline", icon: <Flame size={20} />, label: "Sequência", value: `${s.streakDays} dias`, tone: "red" },
     { to: "/conquistas", icon: <Trophy size={20} />, label: "Conquistas", value: `${s.achievements.unlocked}/${s.achievements.total}`, tone: "orange" },
     { to: "/tarefas", icon: <Swords size={20} />, label: "Missões abertas", value: s.missionsOpen, tone: "blue" },
   ];
   return (
-    <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-label="Status do herói">
+    <section className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Status do herói">
       {cards.map((c) => (
         <Link
           key={c.label}
@@ -533,29 +500,6 @@ export function RecentAchievements({ hub }: { hub: Hub }) {
   );
 }
 
-export function TreasureSummary({ hub }: { hub: Hub }) {
-  const t = hub.treasure;
-  return (
-    <KitSection title="Tesouro e coleção" icon={<Gem size={16} />} action={<span className="flex gap-2 text-xs"><Link to="/tesouro" className="text-rpg-blue hover:underline">Tesouro</Link><Link to="/inventario" className="text-rpg-blue hover:underline">Coleção</Link></span>}>
-      <div className="grid grid-cols-3 gap-1.5 text-center">
-        <p className="border border-rpg-border p-1.5" style={R}><span className="block font-rpg text-lg font-bold text-rpg-gold-light">{nf(t.coins)}</span><span className="text-[10px] text-rpg-muted">moedas</span></p>
-        <p className="border border-rpg-border p-1.5" style={R}><span className="block font-rpg text-lg font-bold text-rpg-pink">{nf(t.gems)}</span><span className="text-[10px] text-rpg-muted">gemas</span></p>
-        <p className="border border-rpg-border p-1.5" style={R}><span className="block font-rpg text-lg font-bold text-rpg-green">{t.available}</span><span className="text-[10px] text-rpg-muted">recompensas</span></p>
-      </div>
-      <p className="mt-2 text-[11px] text-rpg-muted">{t.titlesUnlocked} título(s) · {t.relics} relíquia(s) · título equipado: {t.equipped.title ?? "nenhum"}</p>
-      {t.recentItems.length > 0 && (
-        <ul className="mt-2 flex gap-1.5">
-          {t.recentItems.map((i) => (
-            <li key={i.key} title={i.name} className="h-12 w-12 overflow-hidden border-2 border-rpg-border bg-rpg-bg-2" style={R}>
-              <img src={itemArtUrl(i.art, i.artSet)} alt={i.name} className={clsx("pixelated h-full w-full", artFit(i.artSet))} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </KitSection>
-  );
-}
-
 /* ═══════════════════════════════ Evolução temporal e árvore ═══════════════════════════════ */
 
 export function EvolutionPanel({ hub, period, onPeriod, range, onRange }: { hub: Hub; period: string; onPeriod: (p: string) => void; range: { from: string; to: string } | null; onRange: (r: { from: string; to: string } | null) => void }) {
@@ -770,10 +714,9 @@ export function HeroDashboardScreen() {
             <NextEvolutions hub={hub} />
           </div>
           <JourneyTrail hub={hub} />
-          <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid items-start gap-3 md:grid-cols-2">
             <CampaignsPanel hub={hub} compact />
             <RecentAchievements hub={hub} />
-            <TreasureSummary hub={hub} />
           </div>
         </>
       )}
@@ -791,10 +734,7 @@ export function HeroDashboardScreen() {
       {tab === "campanhas" && (
         <div className="grid items-start gap-3 lg:grid-cols-2">
           <CampaignsPanel hub={hub} />
-          <div className="space-y-3">
-            <TreasureSummary hub={hub} />
-            <RecentAchievements hub={hub} />
-          </div>
+          <RecentAchievements hub={hub} />
         </div>
       )}
       {tab === "relatorios" && (

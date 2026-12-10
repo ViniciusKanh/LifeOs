@@ -26,7 +26,7 @@ describe("Recompensas por dificuldade (Meu Perfil)", () => {
     await agent.patch(`/api/tasks/${t.body.id}`).send({ status: "Concluído" });
     const p = await profile(agent);
     expect(p.totalXp).toBe(77 + R.task.firstOfDayXp);
-    expect(p.coins).toBe(9);
+    expect(p.coins).toBe(0); // moedas retiradas: só XP
   });
 });
 

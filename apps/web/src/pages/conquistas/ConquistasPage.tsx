@@ -280,7 +280,7 @@ export function ConquistasPage() {
         <div className="flex items-center justify-between mb-3">
           <div>
             <p className="font-display font-semibold text-lg rpg:font-rpg rpg:text-rpg-text">Meus troféus</p>
-            {isRpg && <p className="text-[11px] text-rpg-muted">Troféus criados por você não rendem XP nem moedas — só as conquistas oficiais.</p>}
+            {isRpg && <p className="text-[11px] text-rpg-muted">Troféus criados por você não rendem XP — só as conquistas oficiais.</p>}
             <p className="text-xs text-slate mt-0.5">
               {trophies.length > 0
                 ? `${unlockedCount} de ${trophies.length} destravados — desafios que você mesmo criou.`

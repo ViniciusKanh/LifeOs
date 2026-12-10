@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { CheckCircle2, Circle, Coins, Flame, MoreHorizontal, ScrollText, Search, Sparkles } from "lucide-react";
+import { CheckCircle2, Circle, Flame, MoreHorizontal, ScrollText, Search, Sparkles } from "lucide-react";
 import { RPGBadge, RPGPanel, RPGTabs } from "@/components/rpg";
 import { useGamificationRules } from "@/hooks/useGamification";
 import type { Habit, HabitSummary } from "@/types";
@@ -125,7 +125,6 @@ export function RpgHabitsPanel({
                 {rules && (
                   <>
                     <RPGBadge tone="purple" icon={<Sparkles size={10} aria-hidden />}>+{rules.habit.xp} XP</RPGBadge>
-                    <RPGBadge tone="gold" icon={<Coins size={10} aria-hidden />}>+{rules.habit.coins}</RPGBadge>
                   </>
                 )}
                 <span className="ml-auto">

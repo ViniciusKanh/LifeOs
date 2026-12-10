@@ -5,20 +5,6 @@ import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { AdvisorError, apply, discard, getSession, listSessions, propose, recalc, type MissionProposal } from "../services/missionAdvisorService.js";
 import { BoardError, getMissionsLoad, getMissionsOverview, reorderTask, setTaskArchived } from "../services/missionsBoardService.js";
-import {
-  REVIEW_KINDS,
-  ReviewError,
-  applyPlan,
-  claimReward,
-  getReview,
-  listHistory,
-  reviewAdvisor,
-  saveReview,
-  saveReviewSettings,
-  sealReview,
-  suggestBlocks,
-  type ReviewKind,
-} from "../services/journeyReviewService.js";
 
 /**
  * Missões 3.0 (/api/missions3), Conselheiro de Missões (/api/mission-advisor)
@@ -35,7 +21,7 @@ function parse<T>(schema: z.ZodType<T>, body: unknown, res: Response): T | null 
   return r.data;
 }
 function fail(res: Response, err: unknown) {
-  if (err instanceof AdvisorError || err instanceof BoardError || err instanceof ReviewError) return res.status(err.status).json({ error: err.message });
+  if (err instanceof AdvisorError || err instanceof BoardError) return res.status(err.status).json({ error: err.message });
   // Erros de serviços reaproveitados (ex.: Conselho de Guerra) também trazem status.
   const s = (err as { status?: unknown })?.status;
   if (typeof s === "number" && s >= 400 && s < 500 && err instanceof Error) return res.status(s).json({ error: err.message });
@@ -181,92 +167,3 @@ missionAdvisorRouter.get("/sessions/:id", async (req, res) => {
     return fail(res, e);
   }
 });
-
-/* ═════════════ Revisões da Jornada ═════════════ */
-
-export const journeyReviewsRouter = Router();
-journeyReviewsRouter.use(requireAuth);
-
-const kindOf = (raw: string, res: Response): ReviewKind | null => {
-  if ((REVIEW_KINDS as string[]).includes(raw)) return raw as ReviewKind;
-  res.status(400).json({ error: "Tipo de revisão inválido." });
-  return null;
-};
-const keyRe = /^(\d{4}-\d{2}-\d{2}|\d{4}-\d{2}|\d{4}-Q[1-4]|\d{4})$/;
-
-journeyReviewsRouter.get("/history", async (req, res) => res.json(await listHistory(getDb(), req.user!.id, 60)));
-journeyReviewsRouter.put("/settings", async (req, res) => {
-  const d = parse(z.object({ weekly: z.number().int().min(1).max(4).optional(), monthly: z.number().int().min(1).max(8).optional(), quarterly: z.number().int().min(1).max(6).optional(), annual: z.number().int().min(1).max(9).optional() }), req.body, res);
-  if (!d) return;
-  return res.json(await saveReviewSettings(getDb(), req.user!.id, d));
-});
-
-journeyReviewsRouter.get("/:kind", async (req, res) => {
-  const kind = kindOf(req.params.kind, res);
-  if (!kind) return;
-  const key = typeof req.query.key === "string" && keyRe.test(req.query.key) ? req.query.key : null;
-  try {
-    return res.json(await getReview(getDb(), req.user!.id, kind, key));
-  } catch (e) {
-    return fail(res, e);
-  }
-});
-
-const action = z.object({ id: z.string().max(40), text: z.string().trim().min(1).max(300), convertedTo: z.enum(["missao", "habito", "meta", "experimento", "protocolo"]).nullable(), refId: z.string().max(64).nullable() });
-journeyReviewsRouter.put("/:kind/:key", async (req, res) => {
-  const kind = kindOf(req.params.kind, res);
-  if (!kind) return;
-  if (!keyRe.test(req.params.key)) return res.status(400).json({ error: "Período inválido." });
-  const d = parse(
-    z.object({
-      steps: z.array(z.string().max(30)).max(10).optional(),
-      answers: z.record(z.string().max(30), z.string().max(8000)).optional(),
-      reflection: z.string().max(40_000).optional(),
-      actions: z.array(action).max(15).optional(),
-      plan: z
-        .object({
-          objective: z.string().max(500).optional(),
-          priorities: z.array(z.string().max(200)).max(5).optional(),
-          focus: z.array(z.object({ type: z.enum(["campaign", "project", "goal"]), id })).max(3).optional(),
-          goalIds: z.array(id).max(10).optional(),
-          missionIds: z.array(id).max(20).optional(),
-          habitIds: z.array(id).max(10).optional(),
-          notes: z.string().max(2000).optional(),
-        })
-        .optional(),
-      baseUpdatedAt: z.string().max(40).nullable().optional(),
-    }),
-    req.body,
-    res,
-  );
-  if (!d) return;
-  try {
-    return res.json(await saveReview(getDb(), req.user!.id, kind, req.params.key, d));
-  } catch (e) {
-    return fail(res, e);
-  }
-});
-
-const kk = (fn: (kind: ReviewKind, key: string, userId: string, body: unknown) => Promise<unknown>) => async (req: import("express").Request, res: Response) => {
-  const kind = kindOf(req.params.kind ?? "", res);
-  if (!kind) return;
-  if (!keyRe.test(req.params.key ?? "")) return res.status(400).json({ error: "Período inválido." });
-  try {
-    return res.json(await fn(kind, req.params.key!, req.user!.id, req.body));
-  } catch (e) {
-    return fail(res, e);
-  }
-};
-journeyReviewsRouter.post("/:kind/:key/seal", kk((kind, key, u) => sealReview(getDb(), u, kind, key)));
-journeyReviewsRouter.post("/:kind/:key/claim", kk((kind, key, u) => claimReward(getDb(), u, kind, key)));
-journeyReviewsRouter.post("/:kind/:key/apply-plan", kk((kind, key, u) => applyPlan(getDb(), u, kind, key)));
-journeyReviewsRouter.get("/:kind/:key/blocks", kk((kind, key, u) => suggestBlocks(getDb(), u, kind, key)));
-journeyReviewsRouter.post(
-  "/:kind/:key/advisor",
-  rateLimit({ windowMs: 10 * 60 * 1000, max: 30 }),
-  kk(async (kind, key, u, body) => {
-    const r = z.object({ mode: z.enum(["analyze", "reflection", "bottlenecks", "plan", "missions", "compare"]), question: z.string().max(500).nullable().optional() }).safeParse(body ?? {});
-    if (!r.success) throw new ReviewError("Modo inválido.");
-    return reviewAdvisor(getDb(), u, kind, key, r.data.mode, r.data.question);
-  }),
-);

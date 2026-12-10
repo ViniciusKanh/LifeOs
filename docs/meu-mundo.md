@@ -164,8 +164,8 @@ originais — slots de decoração e a posição do avatar no servidor continuam
 válidos. Em volta fica a Vila:
 
 - **Construções fechadas com telhado** (`BUILDINGS` em `engine/worldMap.ts`):
-  Banco do Reino (`/banco`), Loja Arcana (`/loja-arcana`), Torre do Grimório
-  (`/grimorio`), Taverna (`/taverna`), Salão dos Contratos (`/contratos`) e o
+  Banco do Reino e Loja Arcana (só cenário desde 0.5.44), Torre do Grimório
+  (`/grimorio`), Taverna (só cenário desde 0.5.44), Salão dos Contratos (`/contratos`) e o
   Moinho (cenário). Arte em `engine/drawVillage.ts`, desenhada uma vez em cache
   por construção; fumaça, pás do moinho e brilho da torre são animados por quadro.
   Pegadas quadradas (ou quase) para a ordenação por profundidade funcionar.

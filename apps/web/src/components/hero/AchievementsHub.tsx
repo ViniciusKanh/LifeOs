@@ -2,34 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import clsx from "clsx";
-import {
-  BookOpen,
-  CalendarRange,
-  ClipboardList,
-  Coins,
-  Crown,
-  Droplets,
-  Dumbbell,
-  Flame,
-  FlaskConical,
-  GitCommitHorizontal,
-  GraduationCap,
-  HandCoins,
-  HelpCircle,
-  Hourglass,
-  Library,
-  ListChecks,
-  Lock,
-  PiggyBank,
-  Rocket,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Target,
-  Timer,
-  Trophy,
-} from "lucide-react";
+import { BookOpen, CalendarRange, ClipboardList, Crown, Droplets, Dumbbell, Flame, FlaskConical, GitCommitHorizontal, GraduationCap, HandCoins, HelpCircle, Hourglass, Library, ListChecks, Lock, PiggyBank, Rocket, Search, ShieldCheck, Sparkles, Star, Target, Timer, Trophy } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { RPGBadge, RPGProgressBar } from "@/components/rpg";
 import { IndicatorCard, KitSection } from "@/components/rpg-modules/ModuleKit";
@@ -51,7 +24,6 @@ export function MasteryPanel({ hub }: { hub: AchievementsHub }) {
         <IndicatorCard icon={<Hourglass size={22} />} label="Em progresso" value={m.inProgress} tone="purple" />
         <IndicatorCard icon={<Lock size={22} />} label="Não iniciadas" value={m.notStarted} hint={m.locked ? `${m.locked} bloqueada(s) na cadeia` : undefined} tone="blue" />
         <IndicatorCard icon={<Sparkles size={22} />} label="XP de conquistas" value={nf(m.xp)} hint="pago pelo ledger" tone="purple" />
-        <IndicatorCard icon={<Coins size={22} />} label="Moedas" value={nf(m.coins)} hint="de conquistas" />
         <IndicatorCard icon={<Flame size={22} />} label="Sequência" value={`${m.streak.current}d`} hint="dias seguidos com XP" tone="orange" />
         <IndicatorCard icon={<Star size={22} />} label="Melhor sequência" value={`${m.streak.best}d`} tone="orange" />
       </div>
@@ -96,7 +68,7 @@ function RarityRulesButton({ hub }: { hub: AchievementsHub }) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-[11px] text-rpg-muted">A recompensa (XP e moedas) segue o tier oficial e é paga uma única vez, no desbloqueio.</p>
+        <p className="mt-3 text-[11px] text-rpg-muted">A recompensa em XP segue o tier oficial e é paga uma única vez, no desbloqueio.</p>
       </Modal>
     </>
   );
@@ -142,7 +114,6 @@ export function AchievementCard({ a, onOpen }: { a: HeroAchievement; onOpen: () 
       {a.reward && (
         <p className="flex items-center gap-2 font-pixel text-[11px]">
           <span className="text-rpg-purple">+{a.reward.xp} XP</span>
-          <span className="text-rpg-gold-light">+{a.reward.coins} 🪙</span>
           <span className="font-sans text-rpg-muted">{a.state === "resgatada" ? "recebidos" : done ? "a pagar" : "ao desbloquear"}</span>
         </p>
       )}
@@ -173,7 +144,7 @@ export function AchievementDetail({ a, onClose }: { a: HeroAchievement | null; o
             <div className="flex justify-between gap-2"><dt className="text-rpg-muted">Eventos contados</dt><dd className="text-right text-rpg-text">{a.info.events}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-rpg-muted">Origem</dt><dd className="text-right text-rpg-text">{a.info.module}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-rpg-muted">Valor atual</dt><dd className="text-right text-rpg-text tabular-nums">{nf(a.currentValue ?? 0)}{a.remaining > 0 ? ` (faltam ${nf(a.remaining)})` : ""}</dd></div>
-            {a.reward && <div className="flex justify-between gap-2"><dt className="text-rpg-muted">Recompensa</dt><dd className="text-right text-rpg-text">+{a.reward.xp} XP · +{a.reward.coins} moedas {a.paidAt ? `(paga em ${fmtDate(a.paidAt)})` : ""}</dd></div>}
+            {a.reward && <div className="flex justify-between gap-2"><dt className="text-rpg-muted">Recompensa</dt><dd className="text-right text-rpg-text">+{a.reward.xp} XP {a.paidAt ? `(paga em ${fmtDate(a.paidAt)})` : ""}</dd></div>}
             {a.unlockedAt && <div className="flex justify-between gap-2"><dt className="text-rpg-muted">Desbloqueio</dt><dd className="text-right text-rpg-text">{fmtDate(a.unlockedAt)}</dd></div>}
           </dl>
           {a.state === "bloqueada" && <p className="text-xs text-rpg-orange">Desbloqueie antes o elo anterior desta cadeia. O progresso já está sendo contado.</p>}

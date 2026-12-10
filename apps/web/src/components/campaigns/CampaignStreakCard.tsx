@@ -29,7 +29,7 @@ export function CampaignStreakCard({ campaign: c }: { campaign: Campaign | null 
           </div>
           {c.streak.nextTier && (
             <p className="mt-2 text-[11px] text-rpg-muted">
-              {c.streak.nextTier.weeks} semanas seguidas: +{c.streak.nextTier.xpPct}% XP · +{c.streak.nextTier.coinsPct}% moedas
+              {c.streak.nextTier.weeks} semanas seguidas: +{c.streak.nextTier.xpPct}% XP
             </p>
           )}
         </>

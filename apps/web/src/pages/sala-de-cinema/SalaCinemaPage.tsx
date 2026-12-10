@@ -342,10 +342,10 @@ export function SalaCinemaPage() {
             <div className="space-y-2 border border-dashed border-rpg-pink/50 p-3 text-xs text-rpg-muted" style={R}>
               <p className="font-rpg text-sm font-bold text-rpg-pink">Como a Sala paga</p>
               <p>
-                <b className="text-rpg-text">+{o.rules.watched} XP e {o.rules.coins} moeda</b> por título visto (até {o.rules.dailyCap} por dia).
+                <b className="text-rpg-text">+{o.rules.watched} XP</b> por título visto (até {o.rules.dailyCap} por dia).
               </p>
               <p>
-                <b className="text-rpg-text">+{o.rules.monthGoal} XP e {o.rules.monthGoalCoins} moedas</b> ao bater a meta do mês.
+                <b className="text-rpg-text">+{o.rules.monthGoal} XP</b> ao bater a meta do mês.
               </p>
               <p>Conquistas: Crítico da Taverna (10 títulos com nota) e Explorador de Gêneros (5 gêneros).</p>
             </div>

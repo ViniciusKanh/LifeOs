@@ -178,7 +178,7 @@ export function XadrezPage() {
           <div className="space-y-3">
             <Panel title="Como a Arena paga">
               <ul className="space-y-1.5 text-xs text-rpg-muted">
-                <li><b className="text-rpg-text">+{o.rules.win} XP e {o.rules.winCoins} moeda</b> por vitória ranqueada (até {o.rules.winCap} por dia); empate +{o.rules.draw}.</li>
+                <li><b className="text-rpg-text">+{o.rules.win} XP</b> por vitória ranqueada (até {o.rules.winCap} por dia); empate +{o.rules.draw}.</li>
                 <li><b className="text-rpg-text">+{o.rules.puzzle} XP</b> por puzzle resolvido (até {o.rules.puzzleCap} por dia) e <b className="text-rpg-text">+{o.rules.daily}</b> pelo puzzle do dia.</li>
                 <li><b className="text-rpg-text">+{o.rules.record} XP</b> a cada nova centena de rating (recorde pessoal).</li>
                 <li>Só conta o que você jogar depois de conectar. Conquistas: Peão Promovido, Tático Afiado, Cavaleiro de 1500 e mais.</li>

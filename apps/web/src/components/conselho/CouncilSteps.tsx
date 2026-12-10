@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { BookOpen, CheckCircle2, Dumbbell, Flag, Repeat, Swords, Target } from "lucide-react";
 import clsx from "clsx";
 import { RPGBadge, RPGPanel, RPGProgressBar } from "@/components/rpg";
@@ -63,10 +62,7 @@ export function CouncilReportStep({
               ))}
             </ul>
             <p className="mt-3 text-xs text-rpg-muted">
-              Life Score no fim da semana: <span className="font-pixel text-rpg-text">{summary.lifeScore.overall}</span>.{" "}
-              <Link to="/revisoes?ciclo=weekly" className="underline text-rpg-gold-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-rpg-gold">
-                Ver a revisão completa
-              </Link>
+              Life Score no fim da semana: <span className="font-pixel text-rpg-text">{summary.lifeScore.overall}</span>.
             </p>
           </>
         )}

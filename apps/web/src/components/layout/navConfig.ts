@@ -1,54 +1,4 @@
-import {
-  BusFront,
-  Clapperboard,
-  Castle,
-  Boxes,
-  Store,
-  Map as MapIcon,
-  Sunset,
-  BrainCircuit,
-  Dna,
-  Scroll,
-  BookOpen,
-  Briefcase,
-  CalendarRange,
-  ClipboardList,
-  Compass,
-  Hammer,
-  FlaskConical,
-  GanttChartSquare,
-  GraduationCap,
-  HeartPulse,
-  Inbox,
-  LayoutGrid,
-  ListChecks,
-  TreeDeciduous,
-  FolderLock,
-  Radar,
-  Repeat,
-  ScrollText,
-  BookMarked,
-  Coins,
-  Landmark,
-  Backpack,
-  Settings,
-  Sun,
-  Trophy,
-  Users,
-  Swords,
-  BookOpenText,
-  History,
-  Globe2,
-  type LucideIcon,
-  Github,
-  LibraryBig,
-  Building2,
-  Newspaper,
-  School,
-  Vote,
-  MapPinned,
-  PiggyBank,
-} from "lucide-react";
+import { Clapperboard, Castle, Map as MapIcon, Scroll, BookOpen, Briefcase, CalendarRange, Compass, Hammer, FlaskConical, GanttChartSquare, GraduationCap, HeartPulse, Inbox, LayoutGrid, ListChecks, TreeDeciduous, FolderLock, Repeat, ScrollText, BookMarked, Settings, Sun, Trophy, Users, Swords, BookOpenText, History, Globe2, Github, LibraryBig, type LucideIcon } from "lucide-react";
 
 /**
  * Navegação do LifeOS organizada pelo ciclo do produto
@@ -155,14 +105,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/projetos", label: "Projetos", icon: GanttChartSquare, quote: "Projetos claros avançam mais rápido." },
       { to: "/profissional", label: "Profissional", icon: Briefcase, quote: "Foco no que move os ponteiros." },
       { to: "/forja-codigo", label: "Forja do Código", icon: Github, quote: "Cada commit real tempera a lâmina." },
-      { to: "/estacao", label: "Transporte", rpgLabel: "Estação das Carruagens", icon: BusFront, quote: "Quem sabe a hora de partir nunca chega atrasado." },
     ],
   },
   {
     id: "registrar",
     label: "Registrar",
     items: [
-      { to: "/taverna", label: "Taverna (fim do dia)", icon: Sunset, quote: "Todo herói descansa para lutar amanhã." },
       { to: "/habitos", label: "Hábitos", icon: Repeat, quote: "Disciplina é a ponte entre seus objetivos e seus sonhos." },
       { to: "/saude", label: "Saúde", icon: HeartPulse, quote: "Corpo saudável, mente mais forte." },
       { to: "/biblioteca", label: "Biblioteca", icon: BookOpen, quote: "Livros constroem a melhor versão de nós." },
@@ -171,38 +119,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/biblioteca-mestrado", label: "Biblioteca do Mestrado", icon: LibraryBig, quote: "Quem ficha, escreve." },
       { to: "/grimorio", label: "Memorização", rpgLabel: "Grimório", icon: BookOpenText, quote: "O que se revisa, não se esquece." },
       { to: "/administracao", label: "Administração", icon: FolderLock, quote: "O que é lembrado a tempo não vira problema." },
-    ],
-  },
-  {
-    // Cidade Inteligente — São Paulo: fontes oficiais ativas da Prefeitura (APILIB), em grupos com abas.
-    id: "cidade",
-    label: "Cidade Inteligente",
-    items: [
-      { to: "/cidade", label: "Visão Geral da Cidade", icon: Building2, quote: "Conhecer a cidade é parte da jornada." },
-      { to: "/cidade/licitacoes", label: "Licitações e contratos", icon: Newspaper, quote: "Quem acompanha os contratos conhece a cidade." },
-      {
-        to: "/cidade/escola-aberta",
-        label: "Educação",
-        icon: School,
-        quote: "Serviço público bom é serviço público encontrado.",
-        tabs: [
-          { to: "/cidade/escola-aberta", label: "Escola Aberta" },
-          { to: "/cidade/prato-aberto", label: "Prato Aberto" },
-        ],
-      },
-      {
-        to: "/cidade/procon",
-        label: "Cidadania e Consumo",
-        icon: Vote,
-        quote: "Informação pública é um direito seu.",
-        tabs: [
-          { to: "/cidade/procon", label: "PROCON" },
-          { to: "/cidade/sp156", label: "SP156" },
-          { to: "/cidade/e-sic", label: "e-SIC" },
-        ],
-      },
-      { to: "/cidade/lentidao", label: "Trânsito (histórico)", icon: MapPinned, quote: "Cada território conta uma história." },
-      { to: "/cidade/sof", label: "Finanças Públicas", icon: PiggyBank, quote: "O orçamento da cidade também é assunto seu." },
     ],
   },
   {
@@ -218,62 +134,20 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "melhorar",
     label: "Melhorar",
     items: [
-      {
-        to: "/revisoes",
-        label: "Revisões",
-        icon: ClipboardList,
-        quote: "Pequenos ajustes hoje, grandes resultados amanhã.",
-        tabs: [
-          { to: "/revisoes?ciclo=weekly", label: "Semanal" },
-          { to: "/revisoes?ciclo=monthly", label: "Mês, trimestre e ano" },
-        ],
-      },
       { to: "/experimentos", label: "Experimentos", icon: FlaskConical, quote: "Teste pequeno, aprenda grande." },
       {
         // Hub do personagem: telas de recompensa viraram abas (menos menu, mesmas rotas).
         to: "/conquistas",
-        label: "Conquistas e Coleção",
+        label: "Conquistas e Build",
         rpgLabel: "Perfil do Herói",
         icon: Trophy,
         quote: "Cada conquista começou com um hábito repetido.",
         tabs: [
           { to: "/conquistas", label: "Conquistas" },
-          { to: "/tesouro", label: "Tesouro" },
-          { to: "/inventario", label: "Coleção" },
           { to: "/build", label: "Build" },
         ],
       },
       { to: "/arvore-habilidades", label: "Árvore de Habilidades", icon: TreeDeciduous, quote: "Plante o que quer aprender e comprove cada nível.", searchPlaceholder: "Buscar habilidades, troncos, provas…" },
-      {
-        // Hub da economia de itens: separado do Perfil do Herói para não ficar escondido numa aba.
-        to: "/loja-arcana",
-        label: "Loja Arcana",
-        icon: Store,
-        quote: "Toda moeda bem gasta vira uma vantagem de verdade.",
-        tabs: [
-          { to: "/loja-arcana", label: "Loja" },
-          { to: "/inventario-heroi", label: "Inventário do Herói" },
-        ],
-      },
-      {
-        to: "/banco",
-        label: "Banco",
-        icon: Landmark,
-        quote: "Quem administra bem o pouco aprende a administrar bem o muito.",
-      },
-      {
-        // Hub analítico: Inteligência, Protocolos e Gargalos.
-        to: "/forja-inteligencia",
-        label: "Forja da Inteligência",
-        icon: BrainCircuit,
-        quote: "Quem aprende com o próprio passado enxerga melhor o futuro.",
-        searchPlaceholder: "Buscar projetos, missões, hábitos ou problemas…",
-        tabs: [
-          { to: "/forja-inteligencia", label: "Inteligência" },
-          { to: "/protocolos", label: "Protocolos" },
-          { to: "/detector-gargalos", label: "Gargalos" },
-        ],
-      },
     ],
   },
   {
@@ -283,7 +157,6 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/configuracoes", label: "Configurações", icon: Settings },
       { to: "/admin/usuarios", label: "Usuários", icon: Users },
-      { to: "/admin/loja", label: "Produtos da Loja", icon: Store },
     ],
   },
 ];

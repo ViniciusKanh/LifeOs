@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { Award, CheckCircle2, ChevronDown, Coins, Loader2, ScrollText, Sparkles, XCircle } from "lucide-react";
+import { Award, CheckCircle2, ChevronDown, Loader2, ScrollText, Sparkles, XCircle } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { RPGButton } from "@/components/rpg";
 import { SKILLS_KEY, useSkillActions } from "@/hooks/usePersonalSkills";
@@ -166,7 +166,7 @@ function ResultHeader({ proof }: { proof: Proof }) {
         <p className="text-xs text-rpg-text">{proof.result.summary}</p>
         {proof.result.reward && (
           <p className="mt-1 flex items-center gap-2 text-xs font-semibold text-rpg-gold-light">
-            <Sparkles size={12} aria-hidden /> +{proof.result.reward.xp} XP <Coins size={12} aria-hidden /> +{proof.result.reward.coins} moedas
+            <Sparkles size={12} aria-hidden /> +{proof.result.reward.xp} XP
           </p>
         )}
       </div>

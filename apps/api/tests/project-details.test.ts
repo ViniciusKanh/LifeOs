@@ -38,6 +38,29 @@ describe("Projetos — cadastro completo, visão geral e documentos", () => {
     expect(res.status).toBe(400);
   });
 
+  it("aceita CSV, XLSX, Markdown e Jupyter como documentos do projeto e recusa HTML/SVG", async () => {
+    const { agent } = await createAuthenticatedAgent();
+    const project = await agent.post("/api/projects").send({ name: "Dados" });
+    const task = await agent.post("/api/tasks").send({ title: "Análise", projectId: project.body.id });
+    const b64 = (t: string) => Buffer.from(t).toString("base64");
+    const files = [
+      [`data:text/csv;base64,${b64("a,b\n1,2")}`, "base.csv"],
+      [`data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${b64("PK")}`, "planilha.xlsx"],
+      [`data:text/markdown;base64,${b64("# Notas")}`, "notas.md"],
+      [`data:application/x-ipynb+json;base64,${b64('{"cells":[]}')}`, "modelo.ipynb"],
+    ];
+    for (const [dataUri, fileName] of files) {
+      const r = await agent.post(`/api/tasks/${task.body.id}/attachments`).send({ dataUri, fileName });
+      expect(r.status).toBe(201);
+      expect(r.body.kind).toBe("document");
+    }
+    for (const bad of [`data:image/svg+xml;base64,${b64("<svg/>")}`, `data:text/html;base64,${b64("<b>")}`, `data:application/javascript;base64,${b64("x")}`]) {
+      expect((await agent.post(`/api/tasks/${task.body.id}/attachments`).send({ dataUri: bad, fileName: "x" })).status).toBe(400);
+    }
+    const docs = await agent.get(`/api/projects/${project.body.id}/documents`);
+    expect(docs.body.map((d: { mimeType: string }) => d.mimeType).sort()).toEqual(["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/x-ipynb+json", "text/csv", "text/markdown"]);
+  });
+
   it("deriva documentos do projeto a partir dos anexos das tarefas e isola por usuário", async () => {
     const { agent } = await createAuthenticatedAgent();
     const other = await createAuthenticatedAgent();

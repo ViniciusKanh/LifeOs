@@ -7,12 +7,11 @@ import { useGamificationProfile } from "@/hooks/useGamification";
 import { useRpgPreferences } from "@/hooks/useRpgPreferences";
 import { RPGCharacterCard } from "./RPGCharacterCard";
 import { RPGProgressBar } from "./RPGProgressBar";
-import { RPGWallet } from "./RPGWallet";
 
 /**
  * HUD do jogador: retrato, nome, classe cosmética, nível e XP reais
- * (derivados do ledger no backend), moedas e sequência de dias com XP.
- * `compact` é a versão de cabeçalho (só nível, barra e moedas).
+ * (derivados do ledger no backend) e sequência de dias com XP.
+ * `compact` é a versão de cabeçalho (só nível e barra de XP).
  */
 export function RPGPlayerHUD({ compact = false, actions, className }: { compact?: boolean; actions?: ReactNode; className?: string }) {
   const { user } = useAuth();
@@ -25,15 +24,14 @@ export function RPGPlayerHUD({ compact = false, actions, className }: { compact?
     if (!p || !prefs.gamification) return null;
     return (
       <Link
-        to="/tesouro"
+        to="/conquistas"
         className={clsx("hidden lg:flex items-center gap-2.5 px-2 py-1 border border-rpg-border hover:border-rpg-gold/70 bg-rpg-panel/70 transition-colors", className)}
         style={{ borderRadius: 3 }}
-        aria-label={`Nível ${p.level}, ${p.xpIntoLevel} de ${p.xpForNextLevel} XP, ${p.coins} moedas. Abrir loja`}
-        title="Abrir loja de recompensas"
+        aria-label={`Nível ${p.level}, ${p.xpIntoLevel} de ${p.xpForNextLevel} XP. Abrir conquistas`}
+        title="Abrir conquistas"
       >
         <span className="font-pixel text-xs text-rpg-gold-light">Nv. {p.level}</span>
         {prefs.showXp && <RPGProgressBar className="w-24" tone="purple" label="Experiência" value={p.xpIntoLevel} max={p.xpForNextLevel} showLabel={false} />}
-        {prefs.showCoins && <RPGWallet coins={p.coins} size="sm" />}
       </Link>
     );
   }
@@ -54,7 +52,6 @@ export function RPGPlayerHUD({ compact = false, actions, className }: { compact?
               valueLabel={`${p.xpIntoLevel} / ${p.xpForNextLevel} XP`}
             />
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-              <RPGWallet coins={p.coins} size="sm" />
               <span className="inline-flex items-center gap-1 text-rpg-orange font-pixel" title="Dias seguidos com XP">
                 <Flame size={13} aria-hidden /> {p.streakDays} {p.streakDays === 1 ? "dia" : "dias"}
               </span>

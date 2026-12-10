@@ -12,13 +12,6 @@ type Agent = Awaited<ReturnType<typeof createAuthenticatedAgent>>["agent"];
 const profile = async (agent: Agent) => (await agent.get("/api/gamification/profile")).body as { totalXp: number; coins: number; level: number };
 
 /** Dá moedas reais a um usuário de teste concluindo tarefas de prioridade Alta. */
-async function earnCoins(agent: Agent, tasks: number) {
-  for (let i = 0; i < tasks; i++) {
-    const t = await agent.post("/api/tasks").send({ title: `Alta ${i}`, priority: "Alta" });
-    await agent.patch(`/api/tasks/${t.body.id}`).send({ status: "Concluído" });
-  }
-}
-
 describe("Curva de nível (função pura)", () => {
   it("nível 1 começa em 0 XP e a curva é progressiva", () => {
     expect(levelForXp(0).level).toBe(1);
@@ -55,7 +48,7 @@ describe("XP de tarefas", () => {
     const first = await profile(agent);
     const expected = R.task.xpByPriority["Média"] + R.task.firstOfDayXp;
     expect(first.totalXp).toBe(expected);
-    expect(first.coins).toBe(R.task.coinsByPriority["Média"]);
+    expect(first.coins).toBe(0); // moedas retiradas: só XP
 
     // Desfaz (volta para A Fazer) e conclui de novo — via PATCH e via move.
     await agent.patch(`/api/tasks/${t.body.id}`).send({ status: "A Fazer" });
@@ -99,7 +92,7 @@ describe("XP de hábitos", () => {
     await agent.post(`/api/habits/${h.body.id}/check-in`).send({ entryDate: today(), count: 1 });
     const p = await profile(agent);
     expect(p.totalXp).toBe(R.habit.xp);
-    expect(p.coins).toBe(R.habit.coins);
+    expect(p.coins).toBe(0);
   });
 
   it("não concede XP para check-in retroativo antigo", async () => {
@@ -119,101 +112,22 @@ describe("Projetos", () => {
     await agent.patch(`/api/projects/${p.body.id}`).send({ status: "completed" });
     const prof = await profile(agent);
     expect(prof.totalXp).toBe(R.project.xp);
-    expect(prof.coins).toBe(R.project.coins);
-  });
-});
-
-describe("Moedas e loja de recompensas", () => {
-  it("resgata com saldo suficiente, debita no ledger e bloqueia saldo insuficiente", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    await earnCoins(agent, 2); // 2 × Alta
-    const balance = (await profile(agent)).coins;
-    expect(balance).toBe(R.task.coinsByPriority.Alta * 2);
-
-    const cheap = await agent.post("/api/gamification/rewards").send({ name: "Café especial", cost: balance - 1 });
-    expect(cheap.status).toBe(201);
-    const redeemed = await agent.post(`/api/gamification/rewards/${cheap.body.id}/redeem`);
-    expect(redeemed.status).toBe(201);
-    expect(redeemed.body.balance).toBe(1);
-    expect((await profile(agent)).coins).toBe(1);
-
-    const pricey = await agent.post("/api/gamification/rewards").send({ name: "Viagem", cost: 500 });
-    const denied = await agent.post(`/api/gamification/rewards/${pricey.body.id}/redeem`);
-    expect(denied.status).toBe(409);
-    expect(denied.body.code).toBe("insufficient");
-    expect((await profile(agent)).coins).toBe(1);
-
-    const history = await agent.get("/api/gamification/redemptions");
-    expect(history.body).toHaveLength(1);
-  });
-
-  it("respeita cooldown e limite de resgates", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    await earnCoins(agent, 3);
-    const cd = await agent.post("/api/gamification/rewards").send({ name: "Episódio", cost: 1, cooldownHours: 24 });
-    expect((await agent.post(`/api/gamification/rewards/${cd.body.id}/redeem`)).status).toBe(201);
-    const blocked = await agent.post(`/api/gamification/rewards/${cd.body.id}/redeem`);
-    expect(blocked.status).toBe(409);
-    expect(blocked.body.code).toBe("cooldown");
-
-    const lim = await agent.post("/api/gamification/rewards").send({ name: "Sobremesa", cost: 1, redemptionLimit: 1 });
-    expect((await agent.post(`/api/gamification/rewards/${lim.body.id}/redeem`)).status).toBe(201);
-    const limited = await agent.post(`/api/gamification/rewards/${lim.body.id}/redeem`);
-    expect(limited.body.code).toBe("limit");
-  });
-
-  it("valida dados da recompensa", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    expect((await agent.post("/api/gamification/rewards").send({ name: "", cost: 10 })).status).toBe(400);
-    expect((await agent.post("/api/gamification/rewards").send({ name: "Grátis", cost: 0 })).status).toBe(400);
+    expect(prof.coins).toBe(0);
   });
 });
 
 describe("Isolamento multiusuário", () => {
-  it("um usuário não vê, edita nem resgata recompensas de outro, e XP não vaza", async () => {
+  it("XP de um usuário não vaza para outro", async () => {
     const a = await createAuthenticatedAgent();
     const b = await createAuthenticatedAgent();
-    await earnCoins(a.agent, 1);
-    await earnCoins(b.agent, 1);
-    const reward = await a.agent.post("/api/gamification/rewards").send({ name: "Privada", cost: 1 });
-
-    expect((await b.agent.get("/api/gamification/rewards")).body).toEqual([]);
-    expect((await b.agent.patch(`/api/gamification/rewards/${reward.body.id}`).send({ cost: 2 })).status).toBe(404);
-    expect((await b.agent.post(`/api/gamification/rewards/${reward.body.id}/redeem`)).status).toBe(404);
-    expect((await b.agent.delete(`/api/gamification/rewards/${reward.body.id}`)).status).toBe(404);
-
     const t = await a.agent.post("/api/tasks").send({ title: "Só minha", priority: "Alta" });
     await b.agent.patch(`/api/tasks/${t.body.id}`).send({ status: "Concluído" });
     const bProfile = await profile(b.agent);
-    expect(bProfile.totalXp).toBe(R.task.xpByPriority.Alta + R.task.firstOfDayXp);
+    expect(bProfile.totalXp).toBe(0);
 
     const db = getDb();
     const rows = await db.execute({ sql: "SELECT COUNT(*) AS n FROM xp_events WHERE owner_id = ? AND source_id = ?", args: [b.userId, t.body.id] });
     expect(Number(rows.rows[0].n)).toBe(0);
-  });
-});
-
-describe("Revisões (fechamento de ciclo)", () => {
-  it("concede XP uma vez por período, só com reflexão e só no período atual/anterior", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    const month = today().slice(0, 7);
-    // Salvar sem reflexão não fecha o ciclo.
-    await agent.put(`/api/direction/reviews/monthly/${month}`).send({ wins: "", energyScore: 6 });
-    expect((await profile(agent)).totalXp).toBe(0);
-
-    const first = await agent.put(`/api/direction/reviews/monthly/${month}`).send({ wins: "Mantive os treinos." });
-    expect(first.status).toBe(200);
-    expect(first.body.reward.awarded).toBe(true);
-    await agent.put(`/api/direction/reviews/monthly/${month}`).send({ wins: "Mantive os treinos (editado)." });
-    expect((await profile(agent)).totalXp).toBe(R.review.monthly.xp);
-    expect((await profile(agent)).coins).toBe(R.review.monthly.coins);
-
-    // Período antigo: salva normalmente, mas não rende XP.
-    const old = await agent.put("/api/direction/reviews/monthly/2020-01").send({ wins: "Antigo" });
-    expect(old.status).toBe(200);
-    expect(old.body.reward.eligible).toBe(false);
-    expect((await profile(agent)).totalXp).toBe(R.review.monthly.xp);
-    expect(old.body.previousMetrics).toBeTruthy();
   });
 });
 

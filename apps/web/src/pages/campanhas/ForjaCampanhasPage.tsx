@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowDownUp, ChevronRight, Coins, Flag, Hammer, LayoutGrid, Map as MapIcon, ScrollText, Search, Swords } from "lucide-react";
+import { ArrowDownUp, ChevronRight, Coins, Flag, Hammer, LayoutGrid, ScrollText, Search, Swords } from "lucide-react";
 import { RPGButton, RPGPanel, RPGStatCard, RPGToast } from "@/components/rpg";
 import { CampaignForgeHero } from "@/components/campaigns/CampaignForgeHero";
 import { CampaignCard } from "@/components/campaigns/CampaignCard";
@@ -91,9 +91,9 @@ export function ForjaCampanhasPage() {
           layout="wide"
           icon={<Coins size={26} />}
           tone="gold"
-          value={(kpis.earnedXp + kpis.earnedCoins).toLocaleString("pt-BR")}
-          label="Recompensas conquistadas"
-          caption={`${kpis.earnedXp.toLocaleString("pt-BR")} XP + ${kpis.earnedCoins.toLocaleString("pt-BR")} 🪙`}
+          value={`${kpis.earnedXp.toLocaleString("pt-BR")} XP`}
+          label="XP conquistado"
+          caption="em campanhas"
         />
         <RPGStatCard
           layout="wide"

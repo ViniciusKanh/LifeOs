@@ -2,12 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { moduleHubService, type AdvisorModule, type EducationStage } from "@/services/moduleHubService";
 
 // As chaves ficam sob o prefixo de cada módulo: as mutações já existentes
-// (useBank, useHealth, useEducations) invalidam o prefixo e o hub recalcula junto.
-export const HUB_KEYS = { bank: ["bank", "hub"], education: ["educations", "hub"], health: ["health", "hub"] } as const;
-
-export function useBankHub() {
-  return useQuery({ queryKey: HUB_KEYS.bank, queryFn: moduleHubService.bank, staleTime: 15_000 });
-}
+// (useHealth, useEducations) invalidam o prefixo e o hub recalcula junto.
+export const HUB_KEYS = { education: ["educations", "hub"], health: ["health", "hub"] } as const;
 
 export function useEducationHub() {
   return useQuery({ queryKey: HUB_KEYS.education, queryFn: moduleHubService.education, staleTime: 10_000 });

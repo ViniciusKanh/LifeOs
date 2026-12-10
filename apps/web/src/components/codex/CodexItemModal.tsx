@@ -46,7 +46,7 @@ export function CodexItemModal({ selection, onClose, onToast }: { selection: Cod
             <p className="text-rpg-text">{s.item.description}</p>
             <p className="text-xs text-rpg-muted">Como obter: {s.item.obtainedBy}</p>
             {s.item.unlocked ? <p className="text-xs text-rpg-green">Obtida em {fmt(s.item.unlockedAt)}</p> : <RPGProgressBar tone="purple" label="Progresso" value={Math.round(s.item.progress * 100)} />}
-            <p className="text-[11px] text-rpg-muted">Relíquias são colecionáveis: não dão XP, moedas nem bônus.</p>
+            <p className="text-[11px] text-rpg-muted">Relíquias são colecionáveis: não dão XP nem bônus.</p>
           </div>
         </div>
       )}

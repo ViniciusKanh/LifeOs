@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Activity, BarChart3, BookOpen, CalendarDays, ChevronDown, Coins, Crown, Flame, Scroll, Search, Sparkles, Star, Target, Trophy, Wand2 } from "lucide-react";
+import { Activity, BarChart3, BookOpen, CalendarDays, ChevronDown, Crown, Flame, Scroll, Search, Sparkles, Star, Target, Trophy, Wand2 } from "lucide-react";
 import { RPGBadge, RPGButton } from "@/components/rpg";
 import { IndicatorCard, KitSection } from "@/components/rpg-modules/ModuleKit";
 import { useHeroActions } from "@/hooks/useHero";
@@ -21,7 +21,6 @@ export function JourneyIndicators({ hub }: { hub: JourneyHub }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
       <IndicatorCard icon={<Sparkles size={22} />} label="XP no período" value={nf(i.xp)} hint={`nível ${i.level} · ${nf(i.totalXp)} XP total`} tone="purple" />
-      <IndicatorCard icon={<Coins size={22} />} label="Moedas ganhas" value={`+${nf(i.coinsEarned)}`} hint={`saldo atual ${nf(i.balance)}`} />
       <IndicatorCard icon={<Activity size={22} />} label="Atividades" value={nf(i.activities)} hint="eventos com XP" tone="blue" />
       <IndicatorCard icon={<Trophy size={22} />} label="Conquistas" value={i.achievements} tone="orange" />
       <IndicatorCard icon={<Target size={22} />} label="Missões" value={i.missions} hint={`${i.quests} quest(s)`} tone="green" />
@@ -84,15 +83,9 @@ export function JourneyFilterBar({ filters, onChange, events, days, onDays }: { 
   );
 }
 
-function Reward({ xp, coins }: { xp?: number; coins?: number }) {
-  if (!xp && !coins) return null;
-  return (
-    <span className="shrink-0 font-pixel text-[10px] whitespace-nowrap">
-      {xp ? <span className="text-rpg-purple">+{xp} XP</span> : null}
-      {xp && coins ? " " : ""}
-      {coins ? <span className="text-rpg-gold-light">+{coins} 🪙</span> : null}
-    </span>
-  );
+function Reward({ xp }: { xp?: number; coins?: number }) {
+  if (!xp) return null;
+  return <span className="shrink-0 font-pixel text-[10px] whitespace-nowrap text-rpg-purple">+{xp} XP</span>;
 }
 
 function EventRow({ e, fav, onFav }: { e: TimelineEvent; fav: boolean; onFav: (e: TimelineEvent) => void }) {

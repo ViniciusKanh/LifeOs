@@ -26,7 +26,7 @@ const PAUSE_AFTER_CLICK_MS = 12000;
 const MODULES = [
   { icon: CalendarCheck2, label: "Hoje e Agenda" },
   { icon: FolderKanban, label: "Projetos e documentos" },
-  { icon: NotebookPen, label: "Taverna e revisões" },
+  { icon: NotebookPen, label: "Projetos e documentos" },
   { icon: HeartPulse, label: "Saúde e hábitos" },
 ];
 

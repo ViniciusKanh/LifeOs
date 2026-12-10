@@ -1,6 +1,6 @@
 /**
  * Aparência dos personagens do Meu Mundo (avatar, agentes e aldeões).
- * Tudo é cosmético: nenhuma opção concede XP, moedas ou vantagem.
+ * Tudo é cosmético: nenhuma opção concede XP ou vantagem.
  * As listas abaixo espelham as do backend (apps/api/src/config/livingWorld.ts)
  * — ao criar uma opção nova, adicione nos dois lados.
  */

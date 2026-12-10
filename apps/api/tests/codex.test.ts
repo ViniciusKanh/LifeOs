@@ -83,23 +83,6 @@ describe("Códex (API)", () => {
     expect(oc.relics.find((r: { id: string }) => r.id === "ampulheta").unlocked).toBe(false);
   });
 
-  it("conhecimento por moedas: recusa sem saldo, cobra uma vez e nunca reduz XP", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    const user = { id: userId };
-    expect((await agent.post("/api/codex/knowledge/revisao-semanal/unlock")).status).toBe(409);
-    expect((await agent.post("/api/codex/knowledge/foco-profundo/unlock")).status).toBe(400);
-    await getDb().execute({ sql: "INSERT INTO coin_ledger (id, owner_id, amount, source_type, source_id, event_type, label) VALUES (?, ?, 80, 'test', ?, 'grant', 'teste')", args: [nanoid(), user.id, nanoid()] });
-    const before = (await agent.get("/api/gamification/profile")).body;
-    expect((await agent.post("/api/codex/knowledge/revisao-semanal/unlock")).status).toBe(200);
-    expect((await agent.post("/api/codex/knowledge/revisao-semanal/unlock")).body.already).toBe(true);
-    const after = (await agent.get("/api/gamification/profile")).body;
-    expect(after.coins).toBe(before.coins - 50);
-    expect(after.totalXp).toBe(before.totalXp);
-    const k = (await codex(agent)).knowledge.find((x: { id: string }) => x.id === "revisao-semanal");
-    expect(k.unlocked).toBe(true);
-    expect(k.content.length).toBeGreaterThan(0);
-  });
-
   it("descoberta só com evidência mínima e isolada por usuário", async () => {
     const { agent, userId } = await createAuthenticatedAgent();
     const user = { id: userId };

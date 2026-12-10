@@ -85,7 +85,7 @@ export function RitualPanel({ hub, onCheck, busyId }: { hub: HabitsHub; onCheck:
               {r.nextReward.days} dias de “{r.nextReward.habitName}”
             </p>
             <p className="text-[11px] text-rpg-muted">
-              faltam {r.nextReward.missing} · <span className="text-rpg-purple">+{r.nextReward.xp} XP</span> <span className="text-rpg-gold-light">+{r.nextReward.coins} 🪙</span>
+              faltam {r.nextReward.missing} · <span className="text-rpg-purple">+{r.nextReward.xp} XP</span>
             </p>
           </div>
         ) : (

@@ -36,19 +36,19 @@ export function RpgLabHUD({ experiments }: { experiments: Experiment[] }) {
             <li className="border border-rpg-border/60 bg-rpg-bg-2/60 p-2.5" style={{ borderRadius: 3 }}>
               <p className="font-semibold text-rpg-text">⚡ Dar vida</p>
               <p className="text-xs text-rpg-muted">Iniciar um experimento</p>
-              <p className="mt-1 font-pixel text-xs text-rpg-gold-light">+{E.started.xp} XP · +{E.started.coins} 🪙</p>
+              <p className="mt-1 font-pixel text-xs text-rpg-gold-light">+{E.started.xp} XP</p>
             </li>
             <li className="border border-rpg-border/60 bg-rpg-bg-2/60 p-2.5" style={{ borderRadius: 3 }}>
               <p className="font-semibold text-rpg-text">🧪 Alimentar a criatura</p>
               <p className="text-xs text-rpg-muted">Check-in feito hoje ou ontem (1 por dia)</p>
-              <p className="mt-1 font-pixel text-xs text-rpg-gold-light">+{E.checkin.xp} XP · +{E.checkin.coins} 🪙</p>
+              <p className="mt-1 font-pixel text-xs text-rpg-gold-light">+{E.checkin.xp} XP</p>
             </li>
             <li className="border border-rpg-border/60 bg-rpg-bg-2/60 p-2.5" style={{ borderRadius: 3 }}>
               <p className="font-semibold text-rpg-text">🌩️ Despertar</p>
               <p className="text-xs text-rpg-muted">
                 Concluir após {E.concludeMinDays} dias, com {E.concludeMinLogs}+ registros e conclusão escrita
               </p>
-              <p className="mt-1 font-pixel text-xs text-rpg-gold-light">+{E.concluded.xp} XP · +{E.concluded.coins} 🪙</p>
+              <p className="mt-1 font-pixel text-xs text-rpg-gold-light">+{E.concluded.xp} XP</p>
             </li>
           </ul>
         </RPGPanel>

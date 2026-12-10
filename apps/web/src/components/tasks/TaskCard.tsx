@@ -136,7 +136,7 @@ export function TaskCard({
               </span>
             )}
             {diffLabel && (
-              <span className="inline-flex items-center text-[10px] font-semibold text-slate rpg:text-rpg-gold-light" title="Dificuldade (define XP e moedas)">
+              <span className="inline-flex items-center text-[10px] font-semibold text-slate rpg:text-rpg-gold-light" title="Dificuldade (define o XP)">
                 {diffLabel}
               </span>
             )}
@@ -162,9 +162,6 @@ export function TaskCard({
                 <>
                   <span className={`font-pixel text-[10px] px-1.5 py-0.5 border border-rpg-purple/50 bg-rpg-purple/15 text-rpg-purple ${isDone ? "opacity-60" : ""}`} style={{ borderRadius: 2 }}>
                     +{reward.xp} XP
-                  </span>
-                  <span className={`font-pixel text-[10px] px-1.5 py-0.5 border border-rpg-gold/50 bg-rpg-gold/10 text-rpg-gold-light ${isDone ? "opacity-60" : ""}`} style={{ borderRadius: 2 }}>
-                    +{reward.coins} 🪙
                   </span>
                 </>
               )}

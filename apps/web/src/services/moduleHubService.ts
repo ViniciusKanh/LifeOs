@@ -1,5 +1,4 @@
 import { api } from "./api";
-import type { BankSummary } from "./bankService";
 
 /** Espelho de /api/hub — camada RPG (derivada) de Banco, Educação e Saúde. */
 
@@ -21,24 +20,6 @@ export interface HubMission {
   target: number;
   done: boolean;
   achievementCode?: string | null;
-}
-
-export interface BankHub {
-  summary: BankSummary;
-  rank: HubRank & { xp: number };
-  indicators: {
-    balance: number;
-    creditScore: number;
-    dailyYieldEstimate: number;
-    investStreakDays: number;
-    activeInvestments: number;
-    activeInvested: number;
-    taxesPaid: number;
-    transactions: number;
-  };
-  rarity: Record<string, VaultRarity>;
-  missions: HubMission[];
-  split: { enabled: boolean; config: Record<string, number> };
 }
 
 export interface EducationStage {
@@ -143,7 +124,6 @@ export interface AdvisorAnswer {
 }
 
 export const moduleHubService = {
-  bank: () => api.get<BankHub>("/hub/bank"),
   education: () => api.get<EducationHub>("/hub/education"),
   health: () => api.get<HealthHub>("/hub/health"),
   advisor: (module: AdvisorModule, body: { useAi: boolean; question?: string; research?: boolean }) => api.post<AdvisorAnswer>(`/hub/${module}/advisor`, body),

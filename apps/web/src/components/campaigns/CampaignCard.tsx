@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Clock3, Coins, Link2, MoreVertical, Star } from "lucide-react";
+import { CalendarDays, Clock3, Link2, MoreVertical, Star } from "lucide-react";
 import { RPGBadge, RPGProgressBar } from "@/components/rpg";
 import type { Campaign, CampaignStatus } from "@/services/campaignsService";
 import { CAMPAIGN_STATUS, ICON_EMOJI, TERM_LABEL, campaignArtSrc, fmtMonthYear, lifeAreaLabel } from "@/utils/campaignDisplay";
@@ -35,7 +35,6 @@ export function CampaignCard({
   const st = CAMPAIGN_STATUS[c.status];
   const area = lifeAreaLabel(c.lifeArea);
   const totalXp = c.earned.xp + c.potential.xp;
-  const totalCoins = c.earned.coins + c.potential.coins;
   const actions: Array<{ label: string; status: Exclude<CampaignStatus, "completed"> }> = [
     ...(c.status === "planned" ? [{ label: "Iniciar campanha", status: "active" as const }] : []),
     ...(c.status === "active" ? [{ label: "Pausar", status: "paused" as const }] : []),
@@ -99,9 +98,6 @@ export function CampaignCard({
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] sm:text-xs">
           <span className="inline-flex items-center gap-1 font-pixel text-rpg-purple" title={`Previsto. Já ganho: ${c.earned.xp} XP`}>
             <Star size={13} aria-hidden /> +{totalXp.toLocaleString("pt-BR")} XP
-          </span>
-          <span className="inline-flex items-center gap-1 font-pixel text-rpg-gold-light" title={`Previsto. Já ganho: ${c.earned.coins} moedas`}>
-            <Coins size={13} aria-hidden /> +{totalCoins.toLocaleString("pt-BR")}
           </span>
           {c.endDate && <span className="inline-flex items-center gap-1 text-rpg-muted"><CalendarDays size={13} aria-hidden /> {fmtMonthYear(c.endDate)}</span>}
           <span className="inline-flex items-center gap-1 text-rpg-muted"><Link2 size={13} aria-hidden /> {c.counts.missions} missões</span>

@@ -224,7 +224,7 @@ export function TaskModal({
               </select>
             </div>
           </div>
-          <p className="-mt-2 text-[11px] text-slate">A dificuldade define o XP e as moedas pelos valores da sua Balança de recompensas (Meu Perfil).</p>
+          <p className="-mt-2 text-[11px] text-slate">A dificuldade define o XP pelos valores da sua Balança de recompensas (Meu Perfil).</p>
 
           <div>
             <label className="text-xs text-slate">Projeto (opcional)</label>
@@ -278,7 +278,7 @@ export function TaskModal({
                   <option key={c.id} value={c.id}>{c.title}</option>
                 ))}
               </select>
-              <p className="text-[11px] text-slate mt-1">Quando todas as tarefas de um contrato são concluídas, ele paga um bônus único de XP e moedas.</p>
+              <p className="text-[11px] text-slate mt-1">Quando todas as tarefas de um contrato são concluídas, ele paga um bônus único de XP.</p>
             </div>
           )}
 

@@ -565,6 +565,13 @@ function rewardFor(tier: string) {
   return GAMIFICATION_RULES.achievementByTier[tier] ?? GAMIFICATION_RULES.achievementByTier.bronze;
 }
 
+/**
+ * Conquistas de telas retiradas em 0.5.44 (Banco, Cidade Inteligente, Estação, Taverna, Forja da
+ * Inteligência, Revisões, Pergaminho): somem do catálogo e não são mais avaliadas. As linhas
+ * continuam no banco (user_achievements já desbloqueadas não são apagadas).
+ */
+export const RETIRED_METRIC = /^(bank_|city_|transit_|tavern_|forge_|journey_|weekly_reviews|lore_)/;
+
 /** Catálogo completo com o progresso real do usuário em cada conquista (destravada ou não). */
 export async function listAchievements(ownerId: string, options: { withProgress?: boolean } = {}): Promise<AchievementView[]> {
   const withProgress = options.withProgress ?? true;
@@ -573,6 +580,7 @@ export async function listAchievements(ownerId: string, options: { withProgress?
     db.execute("SELECT * FROM achievements ORDER BY threshold ASC"),
     db.execute({ sql: "SELECT achievement_id, unlocked_at FROM user_achievements WHERE owner_id = ?", args: [ownerId] }),
   ]);
+  catalog.rows = catalog.rows.filter((r) => !RETIRED_METRIC.test(String(r.metric ?? "")));
   const catalogRows = catalog.rows as unknown as Array<{
     id: string;
     code: string;
@@ -632,7 +640,7 @@ export async function evaluateAchievements(ownerId: string): Promise<Achievement
   await awardUnlockedAchievements(db, ownerId);
   const pendingRows = (catalog.rows as unknown as Array<{ id: string; metric: string | null; threshold: number | null }>).filter(
     (row): row is { id: string; metric: string; threshold: number } =>
-      !alreadySet.has(row.id) && typeof row.metric === "string" && row.metric.length > 0 && typeof row.threshold === "number"
+      !alreadySet.has(row.id) && typeof row.metric === "string" && row.metric.length > 0 && typeof row.threshold === "number" && !RETIRED_METRIC.test(row.metric)
   );
   if (pendingRows.length === 0) return [];
   const metrics = await computeMetrics(db, ownerId, pendingRows.map((row) => row.metric).filter((metric): metric is string => !!metric));

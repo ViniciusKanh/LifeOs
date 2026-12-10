@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aggregateSleep, healthRank, MAX_SLEEP_MINUTES } from "../src/services/healthHubService.js";
 import { academicPoints, academicRank } from "../src/services/educationHubService.js";
-import { investStreak, treasuryRank, treasuryXp } from "../src/services/bankHubService.js";
 
 describe("aggregateSleep (correção do '32h de sono')", () => {
   const tz = "America/Sao_Paulo";
@@ -33,15 +32,6 @@ describe("aggregateSleep (correção do '32h de sono')", () => {
 });
 
 describe("ranks derivados", () => {
-  it("rank do tesouro usa XP financeiro transparente", () => {
-    expect(treasuryXp(100, 2, 1)).toBe(200);
-    expect(treasuryRank(200).title).toBe("Cambista");
-    expect(treasuryRank(0).next?.min).toBe(200);
-  });
-  it("sequência de investimento aceita terminar ontem", () => {
-    expect(investStreak(new Set(["2026-11-01", "2026-10-31"]), "2026-11-02")).toBe(2);
-    expect(investStreak(new Set(["2026-10-30"]), "2026-11-02")).toBe(0);
-  });
   it("rank acadêmico e de saúde respeitam limiares", () => {
     expect(academicPoints({ studyMinutes: 600, subjectsDone: 1, deadlinesDone: 2, stagesDone: 1 })).toBe(100 + 30 + 30 + 40);
     expect(academicRank(300).title).toBe("Estudante Dedicado");

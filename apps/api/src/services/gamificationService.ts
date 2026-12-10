@@ -1,5 +1,4 @@
 import { applyPct, claimEffect, claimTaskBoost, focusBoostAt, releaseEffect, releaseTaskBoost } from "./itemEffectService.js";
-import { maybeAutoInvest } from "./bankService.js";
 import type { Client } from "@libsql/client";
 import { nanoid } from "nanoid";
 import { GAMIFICATION_RULES } from "../config/gamification.js";
@@ -97,11 +96,14 @@ export async function todayKeyFor(db: Client, ownerId: string, now = new Date())
 }
 
 /**
- * Grava uma concessão de XP (+ moedas) de forma atômica e idempotente.
+ * Grava uma concessão de XP de forma atômica e idempotente.
  * Devolve true só quando o XP foi de fato concedido agora.
+ *
+ * Moedas foram retiradas do LifeOS (0.5.44): `grant.coins` ainda chega dos módulos, mas é
+ * ignorado — nada mais entra no coin_ledger (o histórico antigo fica intacto no banco).
  */
 export async function award(db: Client, ownerId: string, grant: XpGrant, dayKey: string): Promise<boolean> {
-  if (grant.xp <= 0 && grant.coins <= 0) return false;
+  if (grant.xp <= 0) return false;
   const statements = [
     {
       sql: `INSERT INTO xp_events (id, owner_id, source_type, source_id, event_type, xp, project_id, label, day_key, base_xp, multiplier)
@@ -122,23 +124,8 @@ export async function award(db: Client, ownerId: string, grant: XpGrant, dayKey:
       ],
     },
   ];
-  if (grant.coins > 0) {
-    // Mesma chave de origem do XP: o UNIQUE do ledger garante idempotência.
-    statements.push({
-      sql: `INSERT INTO coin_ledger (id, owner_id, amount, source_type, source_id, event_type, label)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (owner_id, source_type, source_id, event_type) DO NOTHING`,
-      args: [nanoid(), ownerId, grant.coins, grant.sourceType, grant.sourceId, grant.eventType, grant.label],
-    });
-  }
   const results = await db.batch(statements, "write");
   const granted = results[0].rowsAffected > 0;
-  // Investimento automático (opcional, desligado por padrão): só dispara pra moeda
-  // de verdade ganha agora (nunca numa concessão duplicada/idempotente ignorada) e
-  // nunca pro próprio Banco, que credita moedas direto no ledger sem passar por award().
-  if (granted && grant.coins > 0) {
-    await safely("investimento automático", () => maybeAutoInvest(db, ownerId, grant.coins));
-  }
   return granted;
 }
 

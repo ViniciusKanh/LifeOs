@@ -38,7 +38,7 @@ import { GanttDatesModal } from "@/components/projects/GanttDatesModal";
 import { TaskModal } from "@/components/tasks/TaskModal";
 import { MediaLightbox, type CarouselItem } from "@/components/media/MediaCarousel";
 import { TASK_STATUSES, DONE_STATUS } from "@/utils/taskStatus";
-import { formatBytes } from "@/utils/files";
+import { formatBytes, docTypeLabel } from "@/utils/files";
 import type { GanttTask, Project, ProjectDocument, ProjectOverview, ProjectStatus, Task } from "@/types";
 import { useTheme } from "@/hooks/useTheme";
 import { useProjectsXp } from "@/hooks/useGamification";
@@ -304,16 +304,26 @@ function TasksTab({ tasks, isLoading, onOpen, onNew }: { tasks: Array<Task & { a
   );
 }
 
+type DocFilter = "all" | "image" | "pdf" | "sheet" | "markdown" | "notebook";
+const DOC_FILTERS: Array<[DocFilter, string]> = [["all", "Todos"], ["image", "Imagens"], ["pdf", "PDFs"], ["sheet", "Planilhas"], ["markdown", "Markdown"], ["notebook", "Notebooks"]];
+/** Categoria do documento pelo tipo publicado (MIME) ou extensão do nome. */
+function docFilterOf(d: ProjectDocument): DocFilter {
+  if (d.kind === "image") return "image";
+  const label = docTypeLabel(d.mimeType, d.fileName);
+  return label === "Excel" || label === "CSV" ? "sheet" : label === "Markdown" ? "markdown" : label === "Jupyter" ? "notebook" : "pdf";
+}
+
 function DocumentsTab({ documents, isLoading, onOpenTask }: { documents: ProjectDocument[]; isLoading: boolean; onOpenTask: (taskId: string) => void }) {
-  const [kind, setKind] = useState<"all" | "image" | "document">("all");
+  const [kind, setKind] = useState<DocFilter>("all");
   const [lightbox, setLightbox] = useState<number | null>(null);
-  const visible = documents.filter((d) => kind === "all" || d.kind === kind);
-  const items: CarouselItem[] = visible.map((d) => ({ id: d.id, kind: d.kind === "document" ? "document" : "image", src: d.dataUri, title: d.caption ?? d.fileName, badge: d.taskTitle }));
+  const visible = documents.filter((d) => kind === "all" || docFilterOf(d) === kind);
+  const counts = documents.reduce<Partial<Record<DocFilter, number>>>((m, d) => ({ ...m, [docFilterOf(d)]: (m[docFilterOf(d)] ?? 0) + 1 }), {});
+  const items: CarouselItem[] = visible.map((d) => ({ id: d.id, kind: d.kind === "document" ? "document" : "image", src: d.dataUri, title: d.caption ?? d.fileName, badge: d.taskTitle, fileName: d.fileName }));
 
   return (
     <Card className="p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        {([["all", "Todos"], ["image", "Imagens"], ["document", "PDFs"]] as const).map(([v, label]) => (
+        {DOC_FILTERS.filter(([v]) => v === "all" || counts[v]).map(([v, label]) => (
           <button
             key={v}
             onClick={() => setKind(v)}
@@ -321,6 +331,7 @@ function DocumentsTab({ documents, isLoading, onOpenTask }: { documents: Project
             className={`rounded-full px-3 py-1 text-xs border transition-colors ${kind === v ? "border-brand-500/50 bg-brand-500/10 text-brand-700 dark:text-brand-100 font-semibold" : "border-paper-border dark:border-ink-border text-slate"}`}
           >
             {label}
+            {v !== "all" && <span className="ml-1 text-[10px] opacity-70">{counts[v]}</span>}
           </button>
         ))}
         <p className="text-[11px] text-slate ml-auto">Documentos = anexos das tarefas deste projeto.</p>
@@ -332,7 +343,7 @@ function DocumentsTab({ documents, isLoading, onOpenTask }: { documents: Project
         <div className="text-center py-10">
           <Paperclip size={22} className="mx-auto text-slate mb-2" />
           <p className="text-sm font-semibold">Nenhum documento ainda</p>
-          <p className="text-xs text-slate mt-1">Abra uma tarefa deste projeto e adicione imagens ou PDFs em “Anexos”.</p>
+          <p className="text-xs text-slate mt-1">Abra uma tarefa deste projeto e adicione imagens, PDFs, planilhas, Markdown ou notebooks em “Anexos”.</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-3">
@@ -344,14 +355,15 @@ function DocumentsTab({ documents, isLoading, onOpenTask }: { documents: Project
                 ) : (
                   <span className="flex flex-col items-center gap-1.5 p-3 text-center">
                     <FileText size={28} className="text-cat-pink" />
-                    <span className="text-[10px] font-medium line-clamp-2">{d.fileName ?? "PDF"}</span>
+                    <span className="text-[9px] font-bold uppercase tracking-wide text-slate">{docTypeLabel(d.mimeType, d.fileName)}</span>
+                    <span className="text-[10px] font-medium line-clamp-2">{d.fileName ?? "Documento"}</span>
                   </span>
                 )}
               </button>
               <div className="mt-1.5 px-0.5">
                 <p className="text-[11px] font-medium truncate flex items-center gap-1">
                   {d.kind === "image" ? <ImageIcon size={10} className="text-slate shrink-0" /> : <FileText size={10} className="text-slate shrink-0" />}
-                  {d.caption ?? d.fileName ?? (d.kind === "image" ? "Imagem" : "PDF")}
+                  {d.caption ?? d.fileName ?? (d.kind === "image" ? "Imagem" : docTypeLabel(d.mimeType, d.fileName))}
                 </p>
                 <button onClick={() => onOpenTask(d.taskId)} className="text-[10px] text-brand-600 dark:text-brand-100 hover:underline truncate block max-w-full text-left">
                   {d.taskTitle}

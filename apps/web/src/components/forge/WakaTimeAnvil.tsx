@@ -97,7 +97,7 @@ export function WakaTimeAnvil({ notify }: { notify: (msg: string, tone?: "succes
           <div className="space-y-2 border border-dashed border-rpg-orange/50 p-3 text-xs text-rpg-muted" style={R}>
             <p className="font-rpg text-sm font-bold text-rpg-orange">Como a bigorna paga</p>
             <p>
-              <b className="text-rpg-text">+10 XP e 1 moeda</b> por bloco de 30 min programando, até 12 blocos (6 h) por dia.
+              <b className="text-rpg-text">+10 XP</b> por bloco de 30 min programando, até 12 blocos (6 h) por dia.
             </p>
             <p>O XP entra como XP de código: sobe o nível da oficina da Forja junto com commits e PRs.</p>
             <p>Cada dia com 15 min ou mais vira um golpe no Chefe da Semana, maior quanto mais tempo.</p>

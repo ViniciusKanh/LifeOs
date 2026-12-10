@@ -17,13 +17,10 @@ export const KEYS_KEY = ["public-keys"] as const;
 export const VIDEO_KEY = ["video-courses"] as const;
 export const AIR_KEY = ["air"] as const;
 export const HF_KEY = ["hf-trends"] as const;
-export const TRANSIT_KEY = ["transit"] as const;
-export const LORE_KEY = ["lore"] as const;
 export const SKY_KEY = ["sky"] as const;
 export const CINEMA_KEY = ["cinema"] as const;
-export const THERMO_KEY = ["thermometer"] as const;
 
-const PROVIDER_KEYS: Record<PublicApiProvider, readonly unknown[]> = { youtube: VIDEO_KEY, nasa: SKY_KEY, tmdb: CINEMA_KEY, sptrans: TRANSIT_KEY };
+const PROVIDER_KEYS: Record<PublicApiProvider, readonly unknown[]> = { youtube: VIDEO_KEY, nasa: SKY_KEY, tmdb: CINEMA_KEY };
 
 export const usePublicKeys = () => useQuery({ queryKey: KEYS_KEY, queryFn: svc.keys.status, staleTime: 5 * 60_000 });
 export function usePublicKeyActions(provider: PublicApiProvider) {
@@ -55,11 +52,6 @@ export function useHfActions() {
 }
 
 
-export const useLore = () => useQuery({ queryKey: LORE_KEY, queryFn: svc.lore.overview, staleTime: 10 * 60_000 });
-export function useLoreActions() {
-  const refresh = useRefresh(LORE_KEY);
-  return { read: useMutation({ mutationFn: svc.lore.read, onSettled: refresh }) };
-}
 
 export const useSky = () => useQuery({ queryKey: SKY_KEY, queryFn: svc.sky.overview, staleTime: 30 * 60_000 });
 export function useSkyActions() {
@@ -80,4 +72,3 @@ export function useCinemaActions() {
   };
 }
 
-export const useThermometer = () => useQuery({ queryKey: THERMO_KEY, queryFn: svc.thermometer.get, staleTime: 60 * 60_000 });

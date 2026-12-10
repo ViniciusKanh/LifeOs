@@ -15,20 +15,16 @@ import {
 import { studyReminderPayload } from "./grimoireHubService.js";
 import { runDeadlineAlerts, runProgressSync, runSmartReplan, runWeeklyPlan } from "./goalsHubService.js";
 import { syncDeckGoalAfterStudy } from "./grimoireService.js";
-import { runGuildReport, runLoanAlerts, runVaultGoals } from "./bankHubService.js";
 import { runAutoProgress, runGrimoireLink, runSmartDeadlines, runWeeklyStudyPlan } from "./educationHubService.js";
 import { runAgendaDigest, runAutoPlan, runConflictAlerts, runDueAlerts, runQuestReminder, runReplan } from "./planningHubService.js";
 import { runLabCheckin, runLabCycleEnd, runLabMissingData } from "./chronicleLabService.js";
-import { runBuildSnapshot, runJourneyBigMoments, runJourneyWeeklyRetro, runNearAchievements, runRewardGoalReady, runUnlockPipeline, runWeeklyRewardSuggestion } from "./heroHubService.js";
+import { runBuildSnapshot, runJourneyBigMoments, runJourneyWeeklyRetro, runNearAchievements, runUnlockPipeline } from "./heroHubService.js";
 import { runHabitReminders, runHabitWeeklyReview, runStreakAnalysis } from "./habitsHubService.js";
 import { runReadingReminder, runReadingSummary } from "./libraryHubService.js";
 import { runAdminSummary, runDocumentCheck, runMissingFiles, runRiskAlerts, runSubscriptionDigest } from "./lifeAdminHubService.js";
 import { runMorningPlan, runSmartAlerts } from "./todayHubService.js";
 import { runPactReminders, runPactReplan, runPactSealReady } from "./contractGuildService.js";
-import { runTavernReminder, runTomorrowPrep } from "./tavern3Service.js";
-import { runBacktests, runForgeAlerts, runInference, runMonitoring, runQualityCheck, runScheduledTraining } from "./forgeService.js";
 import { runReplanOverdue, runReviewCheck } from "./missionsBoardService.js";
-import { runPreAnalysis, runReviewReminder } from "./journeyReviewService.js";
 import { runPerformanceAlerts, runWeeklyEvolution } from "./heroDashboardService.js";
 import { runConsistencyHistory, runDailySummary, runHydration, runMoodCheckin, runSleepRoutine } from "./healthHubService.js";
 
@@ -74,16 +70,6 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
       return runWeeklyPlan(db, ownerId, config);
     case "goals:smart_replan":
       return runSmartReplan(db, ownerId);
-    case "bank:loan_alerts":
-      return runLoanAlerts(db, ownerId, config);
-    case "bank:vault_goals":
-      return runVaultGoals(db, ownerId, config);
-    case "bank:guild_report":
-      return runGuildReport(db, ownerId, config);
-    case "bank:vault_split": {
-      const total = Object.values(config).reduce<number>((a, v) => a + (typeof v === "number" ? v : 0), 0);
-      return { status: "ok", summary: `Ativa a cada moeda ganha (com a reserva automática ligada). Divisão atual soma ${total}%.` };
-    }
     case "education:smart_deadlines":
       return runSmartDeadlines(db, ownerId, config);
     case "education:weekly_study_plan":
@@ -112,10 +98,6 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
       return runUnlockPipeline(db, ownerId, config);
     case "hero:near_achievements":
       return runNearAchievements(db, ownerId, config);
-    case "hero:reward_goal_ready":
-      return runRewardGoalReady(db, ownerId, config);
-    case "hero:weekly_reward_tip":
-      return runWeeklyRewardSuggestion(db, ownerId, config);
     case "hero:build_snapshot":
       return runBuildSnapshot(db, ownerId, config);
     case "journey:big_moments":
@@ -160,34 +142,6 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
     case "admin:recurrence":
     case "admin:agenda_sync":
       return { status: "ok", summary: "Ativa: roda junto da ação correspondente na tela." };
-    case "tavern:reminder":
-      return runTavernReminder(db, ownerId, config);
-    case "tavern:prepare_tomorrow":
-      return runTomorrowPrep(db, ownerId, config);
-    case "forge:quality_check":
-      return runQualityCheck(db, ownerId, config);
-    case "forge:scheduled_training":
-      return runScheduledTraining(db, ownerId);
-    case "forge:backtest":
-      return runBacktests(db, ownerId);
-    case "forge:scheduled_inference":
-      return runInference(db, ownerId);
-    case "forge:monitoring":
-      return runMonitoring(db, ownerId, config);
-    case "forge:alerts":
-      return runForgeAlerts(db, ownerId, config);
-    case "tavern:balance":
-    case "tavern:ai_summary":
-    case "tavern:grimoire":
-    case "tavern:forge_predictions":
-    case "tavern:chronicle":
-    case "tavern:rewards":
-    case "forge:dataset_refresh":
-    case "forge:drift":
-    case "forge:artifact_update":
-    case "forge:recommendations":
-    case "forge:tavern_integration":
-      return { status: "ok", summary: "Ativa: roda junto da ação correspondente na tela." };
     case "contracts:reminders":
       return runPactReminders(db, ownerId, config);
     case "contracts:replan":
@@ -230,10 +184,6 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
       return runReplanOverdue(db, ownerId, config);
     case "missions:review_check":
       return runReviewCheck(db, ownerId, config);
-    case "reviews:reminder":
-      return runReviewReminder(db, ownerId, config);
-    case "reviews:pre_analysis":
-      return runPreAnalysis(db, ownerId);
     case "skills:proof_ready":
       return runProofReady(db, ownerId, config);
     case "skills:stale":
@@ -247,17 +197,6 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
     case "missions:breakdown_offer":
     case "missions:chronicle_marks":
     case "missions:reviews_feed":
-    case "reviews:ai_draft":
-    case "reviews:comparison":
-    case "reviews:bottlenecks":
-    case "reviews:suggestions":
-    case "reviews:mission_seeds":
-    case "reviews:next_plan":
-    case "reviews:achievements":
-    case "reviews:chronicle":
-    case "reviews:war_council":
-    case "reviews:agenda_blocks":
-      return { status: "ok", summary: "Ativa: roda junto da ação correspondente na tela." };
     case "missions:due_alerts":
       return runDueAlerts(db, ownerId, config);
     case "quests:quest_reminder":

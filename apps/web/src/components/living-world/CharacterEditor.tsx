@@ -180,7 +180,7 @@ export function CharacterEditor({ value, onChange, defaultLook }: { value: Chara
           <OptionGrid label="Item na mão" field="prop" options={PROPS} look={value} onPick={(v) => set("prop", v)} crop="full" />
         </div>
       )}
-      <p className="text-[10px] text-rpg-muted">A aparência é só visual: não muda XP, moedas nem atributos.</p>
+      <p className="text-[10px] text-rpg-muted">A aparência é só visual: não muda XP nem atributos.</p>
     </div>
   );
 }

@@ -58,9 +58,6 @@ const ConfiguracoesPage = lazy(() =>
 const AdminUsuariosPage = lazy(() =>
   import("@/pages/admin/AdminUsuariosPage").then((m) => ({ default: m.AdminUsuariosPage }))
 );
-const AdminLojaPage = lazy(() =>
-  import("@/pages/admin/AdminLojaPage").then((m) => ({ default: m.AdminLojaPage }))
-);
 const SaudePage = lazy(() => import("@/pages/saude/SaudePage").then((m) => ({ default: m.SaudePage })));
 const HabitosPage = lazy(() => import("@/pages/habitos/HabitosPage").then((m) => ({ default: m.HabitosPage })));
 const MetasPage = lazy(() => import("@/pages/metas/MetasHubPage").then((m) => ({ default: m.MetasHubPage })));
@@ -72,40 +69,15 @@ const ConquistasPage = lazy(() =>
 const DeadlineRadarPage = lazy(() =>
   import("@/pages/deadline-radar/DeadlineRadarPage").then((m) => ({ default: m.DeadlineRadarPage }))
 );
-const WeeklyReviewPage = lazy(() =>
-  import("@/pages/weekly-review/WeeklyReviewPage").then((m) => ({ default: m.WeeklyReviewPage }))
-);
-const InventarioPage = lazy(() => import("@/pages/inventario/InventarioPage").then((m) => ({ default: m.InventarioPage })));
-const LojaArcanaPage = lazy(() => import("@/pages/loja-arcana/LojaArcanaPage").then((m) => ({ default: m.LojaArcanaPage })));
-const InventarioHeroiPage = lazy(() => import("@/pages/inventario-heroi/InventarioHeroiPage").then((m) => ({ default: m.InventarioHeroiPage })));
 const BuildPage = lazy(() => import("@/pages/character-build/BuildPage").then((m) => ({ default: m.BuildPage })));
-const ProtocolosPage = lazy(() => import("@/pages/protocolos/ProtocolosPage").then((m) => ({ default: m.ProtocolosPage })));
-const DetectorGargalosPage = lazy(() => import("@/pages/detector-gargalos/DetectorGargalosPage").then((m) => ({ default: m.DetectorGargalosPage })));
-const TavernaPage = lazy(() => import("@/pages/taverna/TavernaPage").then((m) => ({ default: m.TavernaPage })));
 const MapaMundoPage = lazy(() => import("@/pages/mapa/MapaMundoPage").then((m) => ({ default: m.MapaMundoPage })));
 const TimelinePage = lazy(() => import("@/pages/timeline/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const QuestsPage = lazy(() => import("@/pages/quests/QuestsPage").then((m) => ({ default: m.QuestsPage })));
 const GrimorioPage = lazy(() => import("@/pages/grimorio/GrimorioPage").then((m) => ({ default: m.GrimorioPage })));
 const ConselhoPage = lazy(() => import("@/pages/conselho/ConselhoPage").then((m) => ({ default: m.ConselhoPage })));
-const ForjaInteligenciaPage = lazy(() => import("@/pages/forja-inteligencia/ForjaInteligenciaPage").then((m) => ({ default: m.ForjaInteligenciaPage })));
 const ArvoreHabilidadesPage = lazy(() => import("@/pages/arvore/ArvoreHabilidadesPage").then((m) => ({ default: m.ArvoreHabilidadesPage })));
-const TesouroPage = lazy(() => import("@/pages/tesouro/TesouroPage").then((m) => ({ default: m.TesouroPage })));
-const BancoPage = lazy(() => import("@/pages/banco/BancoPage").then((m) => ({ default: m.BancoPage })));
 const MeuMundoPage = lazy(() => import("@/pages/meu-mundo/MeuMundoPage").then((m) => ({ default: m.MeuMundoPage })));
 const ClimaPage = lazy(() => import("@/pages/meu-mundo/ClimaPage").then((m) => ({ default: m.ClimaPage })));
-const EstacaoPage = lazy(() => import("@/pages/estacao/EstacaoPage").then((m) => ({ default: m.EstacaoPage })));
-// Cidade Inteligente — São Paulo (APILIB).
-const CidadePage = lazy(() => import("@/pages/cidade/CidadePage").then((m) => ({ default: m.CidadePage })));
-const LicitacoesPage = lazy(() => import("@/pages/cidade/LicitacoesPage").then((m) => ({ default: m.LicitacoesPage })));
-const EscolaAbertaPage = lazy(() => import("@/pages/cidade/EscolaAbertaPage").then((m) => ({ default: m.EscolaAbertaPage })));
-const cityDataset = (name: "PratoAbertoPage" | "LentidaoPage") =>
-  lazy(() => import("@/pages/cidade/DatasetPages").then((m) => ({ default: m[name] })));
-const PratoAbertoPage = cityDataset("PratoAbertoPage");
-const ProconPage = lazy(() => import("@/pages/cidade/ProconPage").then((m) => ({ default: m.ProconPage })));
-const Sp156Page = lazy(() => import("@/pages/cidade/Sp156Page").then((m) => ({ default: m.Sp156Page })));
-const EsicPage = lazy(() => import("@/pages/cidade/EsicPage").then((m) => ({ default: m.EsicPage })));
-const LentidaoPage = cityDataset("LentidaoPage");
-const SofPage = lazy(() => import("@/pages/cidade/SofPage").then((m) => ({ default: m.SofPage })));
 const SalaCinemaPage = lazy(() => import("@/pages/sala-de-cinema/SalaCinemaPage").then((m) => ({ default: m.SalaCinemaPage })));
 const ForjaCodigoPage = lazy(() => import("@/pages/forja-codigo/ForjaCodigoPage").then((m) => ({ default: m.ForjaCodigoPage })));
 const RaidPage = lazy(() => import("@/pages/aventuras/RaidPage").then((m) => ({ default: m.RaidPage })));
@@ -116,7 +88,6 @@ const BestiarioPage = lazy(() => import("@/pages/aventuras/BestiarioPage").then(
 const TempoDeJogoPage = lazy(() => import("@/pages/aventuras/TempoDeJogoPage").then((m) => ({ default: m.TempoDeJogoPage })));
 const BibliotecaMestradoPage = lazy(() => import("@/pages/biblioteca-mestrado/BibliotecaMestradoPage").then((m) => ({ default: m.BibliotecaMestradoPage })));
 const AdministracaoPage = lazy(() => import("@/pages/administracao/AdministracaoPage").then((m) => ({ default: m.AdministracaoPage })));
-const RevisoesPage = lazy(() => import("@/pages/revisoes/RevisoesPage").then((m) => ({ default: m.RevisoesPage })));
 const CompartilharPage = lazy(() => import("@/pages/compartilhar/CompartilharPage").then((m) => ({ default: m.CompartilharPage })));
 
 function PageFallback() {
@@ -195,18 +166,8 @@ export default function App() {
           <Route path="/signals" element={<Navigate to="/hoje" replace />} />
           <Route path="/contexto-do-dia" element={<Navigate to="/hoje" replace />} />
           <Route path="/conquistas" element={<ConquistasPage />} />
-          <Route path="/tesouro" element={<TesouroPage />} />
-          <Route path="/banco" element={<BancoPage />} />
-          <Route path="/inventario" element={<InventarioPage />} />
-          <Route path="/loja-arcana" element={<LojaArcanaPage />} />
-          <Route path="/inventario-heroi" element={<InventarioHeroiPage />} />
           <Route path="/build" element={<BuildPage />} />
-          <Route path="/protocolos" element={<ProtocolosPage />} />
-          <Route path="/detector-gargalos" element={<DetectorGargalosPage />} />
-          <Route path="/forja-inteligencia" element={<ForjaInteligenciaPage />} />
           <Route path="/arvore-habilidades" element={<ArvoreHabilidadesPage />} />
-          {/* A antiga Loja virou o Tesouro & Recompensas. */}
-          <Route path="/loja" element={<Navigate to="/tesouro" replace />} />
           <Route path="/analytics" element={<Navigate to="/dashboard" replace />} />
           {/* Capacity Planner (carga) removido: o endereço antigo volta para Tarefas. */}
           <Route path="/capacity-planner" element={<Navigate to="/tarefas" replace />} />
@@ -215,13 +176,11 @@ export default function App() {
           <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/codex" element={<CodexPage />} />
           <Route path="/mapa" element={<MapaMundoPage />} />
-          <Route path="/taverna" element={<TavernaPage />} />
           <Route path="/quests" element={<QuestsPage />} />
           {/* Salão da Guilda removido da navegação: parceiros de compromisso seguem dentro de Metas e Contratos. */}
           <Route path="/guilda" element={<Navigate to="/metas" replace />} />
           <Route path="/grimorio" element={<GrimorioPage />} />
           <Route path="/conselho" element={<ConselhoPage />} />
-          <Route path="/weekly-review" element={<WeeklyReviewPage />} />
           <Route path="/life-map" element={<Navigate to="/metas" replace />} />
           <Route path="/data-health" element={<Navigate to="/dashboard" replace />} />
           {/* Lembretes/notificações removidos: o endereço antigo volta para Hoje. */}
@@ -230,21 +189,6 @@ export default function App() {
           <Route path="/meu-mundo/clima" element={<ClimaPage />} />
           <Route path="/forja-codigo" element={<ForjaCodigoPage />} />
           <Route path="/sala-de-cinema" element={<SalaCinemaPage />} />
-          <Route path="/estacao" element={<EstacaoPage />} />
-          <Route path="/cidade" element={<CidadePage />} />
-          {/* Fontes retiradas (fora do ar na Prefeitura): o endereço antigo volta para a Visão Geral. */}
-          <Route path="/cidade/diario-oficial" element={<Navigate to="/cidade" replace />} />
-          <Route path="/cidade/licitacoes" element={<LicitacoesPage />} />
-          <Route path="/cidade/de-olho-na-fila" element={<Navigate to="/cidade" replace />} />
-          <Route path="/cidade/escola-aberta" element={<EscolaAbertaPage />} />
-          <Route path="/cidade/prato-aberto" element={<PratoAbertoPage />} />
-          <Route path="/cidade/procon" element={<ProconPage />} />
-          <Route path="/cidade/sp156" element={<Sp156Page />} />
-          <Route path="/cidade/e-sic" element={<EsicPage />} />
-          <Route path="/cidade/idhm" element={<Navigate to="/cidade" replace />} />
-          <Route path="/cidade/censo" element={<Navigate to="/cidade" replace />} />
-          <Route path="/cidade/lentidao" element={<LentidaoPage />} />
-          <Route path="/cidade/sof" element={<SofPage />} />
           <Route path="/biblioteca-mestrado" element={<BibliotecaMestradoPage />} />
           <Route path="/raid" element={<RaidPage />} />
           <Route path="/companheiro" element={<CompanheiroPage />} />
@@ -258,7 +202,6 @@ export default function App() {
           <Route path="/diario" element={<Navigate to="/hoje" replace />} />
           <Route path="/administracao" element={<AdministracaoPage />} />
           <Route path="/direcao" element={<Navigate to="/metas" replace />} />
-          <Route path="/revisoes" element={<RevisoesPage />} />
           <Route path="/notas" element={<Navigate to="/hoje" replace />} />
           <Route path="/compartilhar" element={<CompartilharPage />} />
           <Route path="/perfil" element={<PerfilPage />} />
@@ -278,16 +221,10 @@ export default function App() {
               </AdminRoute>
             }
           />
-          <Route
-            path="/admin/loja"
-            element={
-              <AdminRoute>
-                <AdminLojaPage />
-              </AdminRoute>
-            }
-          />
         </Route>
 
+        {/* Telas retiradas em 0.5.44 (Revisões, Taverna, Banco, Loja/Tesouro/Coleção/Inventário, Cidade
+            Inteligente, Estação das Carruagens e Forja da Inteligência): links antigos caem no Painel. */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>

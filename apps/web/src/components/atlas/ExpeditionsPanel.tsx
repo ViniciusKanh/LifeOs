@@ -189,7 +189,7 @@ export function ExpeditionsPanel({ notify }: { notify: Notify }) {
           )}
           <RPGProgressBar value={done} max={o.rules.perWeek} tone="green" label={`Todas da semana: +${o.rules.week} XP`} valueLabel={`${done}/${o.rules.perWeek}`} />
           <p className="text-[10px] text-rpg-muted">
-            Cada missão: +{o.rules.mission} XP e {o.rules.missionCoins} moedas, além do XP de descoberta do Atlas. {o.swapsLeft > 0 ? "Você pode trocar 1 missão nesta semana." : "Troca da semana já usada."} {o.completedTotal} expedição(ões) concluída(s) no total. Dados © colaboradores do OpenStreetMap.
+            Cada missão: +{o.rules.mission} XP, além do XP de descoberta do Atlas. {o.swapsLeft > 0 ? "Você pode trocar 1 missão nesta semana." : "Troca da semana já usada."} {o.completedTotal} expedição(ões) concluída(s) no total. Dados © colaboradores do OpenStreetMap.
           </p>
           {q.isFetching && <Spinner />}
         </div>

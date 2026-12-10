@@ -1,9 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertTriangle, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, Gauge, Hourglass, Loader2, Target, TrendingUp } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, Target, TrendingUp } from "lucide-react";
 import { Empty, Section, Tag } from "@/components/forge3/ForgeShared";
-import { useMissionsLoad } from "@/hooks/useMissions3";
 import { BOARD_COLUMNS, fmtMin, type MissionsOverview } from "@/services/missions3Service";
 import { DONE, PRIORITY_TONE, addDaysIso, dayOf, difficultyLabel, fmtDay, fmtWeekday, isOverdue, type BoardTask } from "./MissionsShared";
 
@@ -98,7 +97,7 @@ export function MissionList({
                     </span>
                     <span className={clsx(isOverdue(t, today) && "font-semibold text-rpg-red")}>{fmtDay(t.due_date)}</span>
                     <span>{fmtMin(t.estimate_minutes)}</span>
-                    <span>{r ? <Tag tone="purple">+{r.xp} XP · {r.coins} 🪙</Tag> : done ? "paga" : "—"}</span>
+                    <span>{r ? <Tag tone="purple">+{r.xp} XP</Tag> : done ? "paga" : "—"}</span>
                     <select
                       value={t.status}
                       onChange={(e) => onMove(t, e.target.value)}

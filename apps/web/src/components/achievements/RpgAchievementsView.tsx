@@ -1,30 +1,6 @@
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import {
-  BookOpen,
-  ClipboardList,
-  Coins,
-  Crown,
-  Droplets,
-  Dumbbell,
-  Flame,
-  FlaskConical,
-  GraduationCap,
-  HandCoins,
-  Hourglass,
-  Library,
-  ListChecks,
-  Lock,
-  PiggyBank,
-  Rocket,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Target,
-  Timer,
-  Trophy,
-} from "lucide-react";
+import { BookOpen, ClipboardList, Crown, Droplets, Dumbbell, Flame, FlaskConical, GraduationCap, HandCoins, Hourglass, Library, ListChecks, Lock, PiggyBank, Rocket, Search, ShieldCheck, Sparkles, Star, Target, Timer, Trophy } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { RPGBadge, RPGButton, RPGPageHeader, RPGPanel, RPGProgressBar, RPGTabs, RPG_TONE_SOFT, RPG_TONE_TEXT } from "@/components/rpg";
 import { TIER_LABEL, TIER_ORDER, TIER_RPG_TONE } from "./tierDisplay";
@@ -110,7 +86,6 @@ function AchievementTile({ a, onOpen, featured = false }: { a: Achievement; onOp
         {a.reward && (
           <span className={`ml-auto inline-flex items-center gap-1.5 font-pixel ${unlocked ? "" : "opacity-70"}`}>
             <span className="text-rpg-purple">+{a.reward.xp} XP</span>
-            <span className="text-rpg-gold-light">+{a.reward.coins} 🪙</span>
           </span>
         )}
       </div>
@@ -153,7 +128,6 @@ export function RpgAchievementsView({
   const pct = total ? Math.round((counts.unlocked / total) * 100) : 0;
   // Recompensas efetivamente pagas = soma das recompensas das desbloqueadas (pagamento idempotente no backend).
   const earnedXp = unlocked.reduce((s, a) => s + (a.reward?.xp ?? 0), 0);
-  const earnedCoins = unlocked.reduce((s, a) => s + (a.reward?.coins ?? 0), 0);
   const byTier = TIER_ORDER.map((t) => ({ t, total: achievements.filter((a) => a.tier === t).length, got: unlocked.filter((a) => a.tier === t).length }));
   const categories = useMemo(() => [...new Set(achievements.map((a) => a.category).filter((c): c is AchievementCategory => !!c))], [achievements]);
 
@@ -220,7 +194,6 @@ export function RpgAchievementsView({
               <RPGProgressBar className="mt-2" tone="purple" label="Conquistas desbloqueadas" value={counts.unlocked} max={Math.max(total, 1)} valueLabel={`${pct}%`} />
               <p className="mt-2 flex flex-wrap gap-3 text-xs">
                 <span className="inline-flex items-center gap-1 font-pixel text-rpg-purple"><Sparkles size={12} aria-hidden /> +{earnedXp.toLocaleString("pt-BR")} XP obtidos</span>
-                <span className="inline-flex items-center gap-1 font-pixel text-rpg-gold-light"><Coins size={12} aria-hidden /> +{earnedCoins} moedas</span>
               </p>
             </div>
             <dl className="grid grid-cols-3 sm:grid-cols-7 lg:grid-cols-7 gap-2">
@@ -344,7 +317,6 @@ export function RpgAchievementsView({
             {open.reward && (
               <p className="flex gap-3 font-pixel text-xs">
                 <span className="text-rpg-purple">+{open.reward.xp} XP</span>
-                <span className="text-rpg-gold-light">+{open.reward.coins} moedas</span>
                 <span className="text-rpg-muted font-sans">{open.unlockedAt ? "recebidos" : "ao desbloquear"}</span>
               </p>
             )}

@@ -8,7 +8,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { JOURNEY_TABS, JourneyShell } from "@/components/hero/HeroShells";
 import { useUrlTab } from "@/components/hero/HeroShared";
 
-/** Linha de um evento: ícone (emoji real vindo do backend), rótulo, horário e XP/moedas quando houve. */
+/** Linha de um evento: ícone (emoji real vindo do backend), rótulo, horário e XP quando houve. */
 function TimelineRow({ event }: { event: TimelineEvent }) {
   const route = timelineEventRoute(event);
   const time = new Date(event.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -24,8 +24,6 @@ function TimelineRow({ event }: { event: TimelineEvent }) {
         {reward && (
           <span className="text-[11px] font-semibold text-signal-deep dark:text-signal whitespace-nowrap rpg:text-rpg-gold-light">
             {event.xp ? `+${event.xp} XP` : ""}
-            {event.xp && event.coins ? " · " : ""}
-            {event.coins ? `+${event.coins} moedas` : ""}
           </span>
         )}
         <span className="text-xs text-slate whitespace-nowrap">{time}</span>
