@@ -160,7 +160,6 @@ export interface EducationHubSubject {
   status: string;
   progressPct: number;
   professor: string | null;
-  decks: Array<{ id: string; name: string }>;
   studyMinutesWeek: number;
 }
 
@@ -168,14 +167,13 @@ export async function getEducationHub(db: Client, ownerId: string) {
   const { today } = await userDayContext(db, ownerId);
   const weekStart = mondayKey(today);
   const in14 = shiftDayKey(today, 14);
-  const [eduR, subjR, deckR, sessR, sessWeekR, dlR, projR, counts, stages, plan] = await Promise.all([
+  const [eduR, subjR, sessR, sessWeekR, dlR, projR, counts, stages, plan] = await Promise.all([
     db.execute({ sql: "SELECT id, kind, institution, course_name, started_at, expected_end_at, progress_pct, weekly_study_goal_minutes FROM educations WHERE owner_id = ? ORDER BY created_at DESC", args: [ownerId] }),
     db.execute({
       sql: `SELECT s.id, s.name, s.status, s.progress_pct, s.professor, c.education_id FROM subjects s JOIN courses c ON c.id = s.course_id AND c.owner_id = s.owner_id
             WHERE s.owner_id = ? ORDER BY CASE s.status WHEN 'Em andamento' THEN 0 WHEN 'Planejada' THEN 1 ELSE 2 END, s.name`,
       args: [ownerId],
     }),
-    db.execute({ sql: "SELECT id, name, subject_id FROM flashcard_decks WHERE owner_id = ? AND subject_id IS NOT NULL AND archived_at IS NULL", args: [ownerId] }),
     db.execute({ sql: "SELECT COALESCE(SUM(duration_minutes), 0) AS v FROM study_sessions WHERE owner_id = ?", args: [ownerId] }),
     db.execute({ sql: "SELECT education_id, subject_id, COALESCE(SUM(duration_minutes), 0) AS v FROM study_sessions WHERE owner_id = ? AND occurred_at >= ? GROUP BY education_id, subject_id", args: [ownerId, weekStart] }),
     db.execute({
@@ -194,11 +192,6 @@ export async function getEducationHub(db: Client, ownerId: string) {
     db.execute({ sql: "SELECT id, payload_json, period_key, created_at FROM module_plan_suggestions WHERE owner_id = ? AND module = 'education' AND kind = 'weekly_study' AND status = 'pending' ORDER BY created_at DESC LIMIT 1", args: [ownerId] }),
   ]);
 
-  const decksBySubject = new Map<string, Array<{ id: string; name: string }>>();
-  for (const d of deckR.rows as unknown as Row[]) {
-    const k = String(d.subject_id);
-    decksBySubject.set(k, [...(decksBySubject.get(k) ?? []), { id: String(d.id), name: String(d.name) }]);
-  }
   const weekBySubject = new Map<string, number>();
   const weekByEdu = new Map<string, number>();
   for (const s of sessWeekR.rows as unknown as Row[]) {
@@ -213,7 +206,6 @@ export async function getEducationHub(db: Client, ownerId: string) {
     status: String(s.status),
     progressPct: Number(s.progress_pct ?? 0),
     professor: s.professor ? String(s.professor) : null,
-    decks: decksBySubject.get(String(s.id)) ?? [],
     studyMinutesWeek: weekBySubject.get(String(s.id)) ?? 0,
   }));
 
@@ -384,28 +376,6 @@ export async function decideStudyPlan(
     created++;
   }
   return { ok: true, created };
-}
-
-export async function runGrimoireLink(db: Client, ownerId: string, config: Record<string, unknown>): Promise<Outcome> {
-  const r = await db.execute({
-    sql: `SELECT s.name, (SELECT COUNT(*) FROM flashcard_decks d WHERE d.owner_id = s.owner_id AND d.subject_id = s.id AND d.archived_at IS NULL) AS decks
-          FROM subjects s WHERE s.owner_id = ? AND s.status = 'Em andamento'`,
-    args: [ownerId],
-  });
-  const rows = r.rows as unknown as Row[];
-  if (rows.length === 0) return { status: "skipped", summary: "Nenhuma disciplina em andamento." };
-  const missing = rows.filter((x) => Number(x.decks) === 0).map((x) => String(x.name));
-  if (missing.length > 0 && config.inApp !== false) {
-    await notifyFromAutomation(db, ownerId, {
-      eventType: "education_grimoire",
-      title: "Disciplinas sem tomo no Grimório",
-      body: `${missing.slice(0, 3).join(", ")}${missing.length > 3 ? ` e mais ${missing.length - 3}` : ""} ainda não têm baralho. Criar um ajuda a revisar.`,
-      url: "/grimorio",
-      inApp: true,
-      push: false,
-    });
-  }
-  return { status: "ok", summary: `${rows.length - missing.length}/${rows.length} disciplina(s) em andamento com baralho no Grimório.` };
 }
 
 /** Progresso automático (D): média das partes disponíveis (disciplinas, etapas, projetos). Só grava se mudou. */

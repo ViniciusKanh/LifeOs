@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
-import { Plus, CalendarDays, Target, Gauge } from "lucide-react";
+import { Plus, Target, Gauge } from "lucide-react";
 import { Card } from "@/components/ui/primitives";
 
 const ACTIONS = [
   { to: "/tarefas", label: "Adicionar nova tarefa", icon: Plus },
-  { to: "/calendario", label: "Ver no Calendário", icon: CalendarDays },
   { to: "/metas", label: "Revisar metas relacionadas", icon: Target },
 ];
 

@@ -4,12 +4,10 @@ import { GAMIFICATION_RULES } from "../config/gamification.js";
 import { getDifficultyRewards, getPlayerProfile, getPriorityRewards, isDifficulty } from "./gamificationService.js";
 import { localDayRangeUtc, shiftDayKey, userDayContext } from "./localDayService.js";
 import { getFocusTasks } from "./priorityService.js";
-import { getCalendarItems } from "./calendarAggregationService.js";
 import { getHabitsHub } from "./habitsHubService.js";
 import { getQuestBoard } from "./questsService.js";
 import { computeLifeScore } from "./metricsService.js";
 import { LIFE_DIMS, type LifeDim } from "../config/lifeScore.js";
-import { findConflicts, type TimedBlock } from "./planningHubService.js";
 import { notifyFromAutomation } from "./automationService.js";
 import { utcRangeFilter } from "./healthService.js";
 import { getFocusTaskIds, setFocusTaskIds } from "./dayFocusService.js";
@@ -18,7 +16,7 @@ import { getFocusTaskIds, setFocusTaskIds } from "./dayFocusService.js";
  * Hoje 3.0 — Central da Jornada Diária (camada de execução).
  *
  * Fontes oficiais: tasks/subtasks (missões), habit_entries (hábitos),
- * events + agregador de calendário (agenda), módulos de
+ * módulos de
  * saúde/biblioteca (sinais) e xp_events/coin_ledger (economia). As únicas
  * tabelas próprias são o ritual configurável e o estado do cronômetro.
  * A missão principal é o foco do dia (day_focus.focus_task_ids) — a mesma
@@ -108,13 +106,12 @@ export async function setMainMission(db: Client, ownerId: string, taskId: string
 
 /* ─────────────────────────────── Hub ─────────────────────────────── */
 
-const minutesOf = (iso: string) => (iso.length > 10 ? Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16)) : null);
 
 export async function getTodayHub(db: Client, ownerId: string) {
   const { tz, today } = await userDayContext(db, ownerId);
   const { start, end } = localDayRangeUtc(today, tz);
   const f = (col: string) => utcRangeFilter(col, start, end);
-  const [profile, life, lifeWeek, tasks, focusIds, calendar, habits, done, water, workouts, mood, sleep, pages, ritual, quests, achToday, prio, diff, study] = await Promise.all([
+  const [profile, life, lifeWeek, tasks, focusIds, habits, done, water, workouts, mood, sleep, pages, ritual, quests, achToday, prio, diff, study] = await Promise.all([
     getPlayerProfile(db, ownerId),
     computeLifeScore(ownerId, today),
     db.execute({ sql: "SELECT overall_score FROM life_scores WHERE owner_id = ? AND score_date = ?", args: [ownerId, shiftDayKey(today, -7)] }),
@@ -129,7 +126,6 @@ export async function getTodayHub(db: Client, ownerId: string) {
       args: [ownerId, today, today, today],
     }),
     getFocusTaskIds(db, ownerId, today),
-    getCalendarItems(db, ownerId, today, today),
     getHabitsHub(db, ownerId),
     db.execute({ sql: `SELECT id, title FROM tasks WHERE owner_id = ? AND status = 'Concluído' AND completed_at IS NOT NULL AND ${f("completed_at").sql}`, args: [ownerId, ...f("completed_at").args] }),
     db.execute({ sql: `SELECT COALESCE(SUM(amount_ml), 0) AS v FROM water_entries WHERE owner_id = ? AND ${f("recorded_at").sql}`, args: [ownerId, ...f("recorded_at").args] }),
@@ -191,12 +187,6 @@ export async function getTodayHub(db: Client, ownerId: string) {
     ? (await db.execute({ sql: "SELECT id, title, done FROM subtasks WHERE task_id = ? AND owner_id = ? ORDER BY position, created_at", args: [main.id, ownerId] })).rows.map((s) => ({ id: String(s.id), title: String(s.title), done: Number(s.done) === 1 }))
     : [];
 
-  // Agenda: itens do dia + conflitos e janelas livres (só sugestão).
-  const timed: TimedBlock[] = calendar
-    .filter((c) => !c.allDay && c.startsAt.length > 10)
-    .map((c) => ({ id: c.id, title: c.title, day: today, start: minutesOf(c.startsAt)!, end: c.endsAt && c.endsAt.length > 10 ? minutesOf(c.endsAt)! : minutesOf(c.startsAt)! + 60 }));
-  const conflicts = findConflicts(timed).map((c) => ({ a: c.a.title, b: c.b.title, minutes: c.overlapMinutes }));
-
   // Ritual: etapas automáticas são detectadas por eventos reais e registradas (idempotente) no histórico.
   const detect = (s: RitualStep): boolean | null => {
     switch (s.kind) {
@@ -252,8 +242,6 @@ export async function getTodayHub(db: Client, ownerId: string) {
     doneToday: done.rows.slice(0, 20).map((d) => ({ id: String(d.id), title: String(d.title) })),
     missions,
     habits: { items: habits.ritual.items.map((i) => ({ ...i, streak: habits.habits.find((h) => h.id === i.id)?.streak ?? 0, frequency: habits.habits.find((h) => h.id === i.id)?.frequency ?? "daily" })), done: habits.ritual.done, total: habits.ritual.total },
-    agenda: calendar.map((c) => ({ id: c.id, title: c.title, startsAt: c.startsAt, endsAt: c.endsAt, allDay: c.allDay, sourceType: c.sourceType, sourceId: c.sourceId, link: c.link, category: c.category ?? null, blockTaskId: c.blockTaskId ?? null })),
-    conflicts,
     signals: {
       sleep: sleep.rows[0] ? { minutes: Number(sleep.rows[0].duration_minutes ?? 0), quality: sleep.rows[0].quality == null ? null : Number(sleep.rows[0].quality) } : null,
       mood: mood.rows[0] ? { mood: mood.rows[0].mood == null ? null : Number(mood.rows[0].mood), energy: mood.rows[0].energy == null ? null : Number(mood.rows[0].energy) } : null,
@@ -273,9 +261,8 @@ export async function getTodayHub(db: Client, ownerId: string) {
 
 export type TodayHub = Awaited<ReturnType<typeof getTodayHub>>;
 
-/** Próxima melhor ação (determinística): conflito → atrasada → missão principal → prioridade → hábito pendente. */
-export function nextBestAction(h: Pick<TodayHub, "conflicts" | "missions" | "main" | "habits" | "indicators"> & { focusNow?: TodayHub["focusNow"] }): { kind: string; text: string; targetId: string | null } {
-  if (h.conflicts.length) return { kind: "conflict", text: `Resolva o conflito na agenda: ${h.conflicts[0]!.a} × ${h.conflicts[0]!.b}.`, targetId: null };
+/** Próxima melhor ação (determinística): atrasada → missão principal → prioridade → hábito pendente. */
+export function nextBestAction(h: Pick<TodayHub, "missions" | "main" | "habits" | "indicators"> & { focusNow?: TodayHub["focusNow"] }): { kind: string; text: string; targetId: string | null } {
   const overdue = h.missions.find((m) => m.overdue);
   if (overdue) return { kind: "overdue", text: `Conclua ou reagende a missão atrasada “${overdue.title}”.`, targetId: overdue.id };
   if (h.main && h.main.status !== "Concluído") return { kind: "main", text: `Avance na missão principal “${h.main.title}”.`, targetId: h.main.id };
@@ -283,15 +270,15 @@ export function nextBestAction(h: Pick<TodayHub, "conflicts" | "missions" | "mai
   if (lead) return { kind: "focus_now", text: `Próxima prioridade: “${lead.title}”.`, targetId: lead.id };
   const habit = h.habits.items.find((i) => !i.done);
   if (habit) return { kind: "habit", text: `Cumpra o hábito “${habit.name}”.`, targetId: habit.id };
-  return { kind: "rest", text: "Dia em ordem: revise o que fez e prepare amanhã na Taverna.", targetId: null };
+  return { kind: "rest", text: "Dia em ordem: revise o que fez e prepare amanhã.", targetId: null };
 }
 
 /* ─────────────────────────────── Automações ─────────────────────────────── */
 
 export async function runMorningPlan(db: Client, ownerId: string, config: Record<string, unknown>): Promise<Outcome> {
   const h = await getTodayHub(db, ownerId);
-  if (!h.missions.length && !h.agenda.length && !h.habits.total) return { status: "skipped", summary: "Nada planejado para hoje." };
-  const body = `${h.main ? `Missão principal: ${h.main.title}. ` : ""}${h.missions.length} missão(ões), ${h.agenda.length} compromisso(s) e ${h.habits.total} hábito(s) hoje.`;
+  if (!h.missions.length && !h.habits.total) return { status: "skipped", summary: "Nada planejado para hoje." };
+  const body = `${h.main ? `Missão principal: ${h.main.title}. ` : ""}${h.missions.length} missão(ões) e ${h.habits.total} hábito(s) hoje.`;
   await notifyFromAutomation(db, ownerId, { eventType: "today_morning", title: "☀️ Plano da jornada", body, url: "/hoje", inApp: config.inApp !== false, push: config.push === true });
   return { status: "ok", summary: body };
 }
@@ -300,8 +287,8 @@ export async function runSmartAlerts(db: Client, ownerId: string, config: Record
   const h = await getTodayHub(db, ownerId);
   const overdue = h.missions.filter((m) => m.overdue);
   const dueToday = h.missions.filter((m) => m.dueDate === h.today);
-  if (!overdue.length && !dueToday.length && !h.conflicts.length) return { status: "skipped", summary: "Sem alertas hoje." };
-  const parts = [overdue.length ? `${overdue.length} atrasada(s)` : "", dueToday.length ? `${dueToday.length} vence(m) hoje` : "", h.conflicts.length ? `${h.conflicts.length} conflito(s) na agenda` : ""].filter(Boolean);
+  if (!overdue.length && !dueToday.length) return { status: "skipped", summary: "Sem alertas hoje." };
+  const parts = [overdue.length ? `${overdue.length} atrasada(s)` : "", dueToday.length ? `${dueToday.length} vence(m) hoje` : ""].filter(Boolean);
   await notifyFromAutomation(db, ownerId, { eventType: "today_alerts", title: "⚠️ Alertas da jornada", body: parts.join(" · "), url: "/hoje", inApp: config.inApp !== false, push: config.push === true });
   return { status: "ok", summary: parts.join(" · ") };
 }

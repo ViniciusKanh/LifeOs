@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { BookOpen, Code2, Droplets, Dumbbell, Footprints, Hand, Heart, History, Lock, Moon, PawPrint, Pencil, Shirt, Smile, Sparkles, Star, Trophy, UtensilsCrossed, Zap, Dribbble, ListChecks, Repeat, GraduationCap, Battery, CalendarCheck } from "lucide-react";
+import { BookOpen, Droplets, Dumbbell, Footprints, Hand, Heart, History, Lock, Moon, PawPrint, Pencil, Shirt, Smile, Sparkles, Star, Trophy, UtensilsCrossed, Zap, Dribbble, ListChecks, Repeat, GraduationCap, Battery, CalendarCheck } from "lucide-react";
 import { RPGButton, RPGSwitch, RPGToast } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
 import { PixelScene } from "@/components/living-world/PixelScene";
@@ -38,17 +38,15 @@ const UNLOCK_HINT: Record<string, string> = {
   coleira: "Inicial",
   lenco: "Estágio Aventureiro",
   oculos: "Traço Estudioso (leitura/estudo)",
-  headset: "Traço Dev (commits)",
   faixa: "Traço Atleta (treinos)",
   mochila: "Traço Explorador (Atlas)",
   capa: "Estágio Guardião",
   coroa: "Estágio Lendário",
 };
-const TRAIT_MIN: Record<string, number> = { estudioso: 6, dev: 8, atleta: 4, explorador: 3 };
-const TRAIT_ICON: Record<string, typeof Code2> = { estudioso: GraduationCap, dev: Code2, atleta: Dumbbell, explorador: Footprints };
-const FAMILY_ICON: Record<RaidFamily, typeof Code2> = { codigo: Code2, leitura: BookOpen, estudo: GraduationCap, treinos: Dumbbell, tarefas: ListChecks, habitos: Repeat, exploracao: Footprints };
+const TRAIT_MIN: Record<string, number> = { estudioso: 6, atleta: 4, explorador: 3 };
+const TRAIT_ICON: Record<string, typeof GraduationCap> = { estudioso: GraduationCap, atleta: Dumbbell, explorador: Footprints };
+const FAMILY_ICON: Record<RaidFamily, typeof GraduationCap> = { leitura: BookOpen, estudo: GraduationCap, treinos: Dumbbell, tarefas: ListChecks, habitos: Repeat, exploracao: Footprints };
 const FAMILY_TEXT: Record<RaidFamily, string> = {
-  codigo: "ficou ao seu lado enquanto você programava",
   leitura: "leu com você",
   estudo: "acompanhou sua sessão de estudo",
   treinos: "treinou com você",

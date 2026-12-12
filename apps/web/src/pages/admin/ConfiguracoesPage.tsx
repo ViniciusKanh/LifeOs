@@ -419,7 +419,7 @@ export function ConfiguracoesPage() {
       <SectionCard
         icon={<IconBadge tone="purple" size={30} icon={<Plug size={14} />} />}
         title="Integrações pessoais"
-        description="Zotero, Radar de Artigos, WakaTime, ClickUp, Open Food Facts e feriados. Cada chave é sua, conectada na própria tela, guardada criptografada no servidor e nunca exibida de novo."
+        description="Zotero, Radar de Artigos, ClickUp, Open Food Facts e feriados. Cada chave é sua, conectada na própria tela, guardada criptografada no servidor e nunca exibida de novo."
       >
         <PersonalIntegrationsCard />
       </SectionCard>

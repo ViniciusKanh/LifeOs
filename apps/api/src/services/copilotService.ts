@@ -72,7 +72,7 @@ function buildPrompt(ctx: Awaited<ReturnType<typeof buildContext>>): string {
 
   const lines = [
     `Life Score geral: ${score.overall}/100.`,
-    `Dimensões: produtividade (missões da semana no prazo) ${score.productivity}, saúde ${score.health}, hábitos ${score.habits}, educação ${score.education}, conhecimento (livros, podcasts, aulas e papers) ${score.knowledge}, código ${score.code} (todas 0-100${score.missing.length ? `; sem dado: ${score.missing.join(", ")}` : ""}).`,
+    `Dimensões: produtividade (missões da semana no prazo) ${score.productivity}, saúde ${score.health}, hábitos ${score.habits}, educação ${score.education}, conhecimento (livros, podcasts, aulas e papers) ${score.knowledge} (todas 0-100${score.missing.length ? `; sem dado: ${score.missing.join(", ")}` : ""}).`,
     `Tarefas em aberto: ${tasksOpen} (${tasksOverdue} atrasadas).`,
     `Hábitos cumpridos hoje: ${habitsDoneToday} de ${habitsTotal}.`,
     `Água registrada hoje: ${(waterMl / 1000).toFixed(1)} L.`,
@@ -665,7 +665,6 @@ async function buildWeeklyReviewContext(ownerId: string, weekStartDate: string) 
       education: lifeScore.education - prevLifeScore.education,
       habits: lifeScore.habits - prevLifeScore.habits,
       knowledge: lifeScore.knowledge - prevLifeScore.knowledge,
-      code: lifeScore.code - prevLifeScore.code,
     },
   };
 }
@@ -688,7 +687,7 @@ function buildWeeklyReviewPrompt(ctx: Awaited<ReturnType<typeof buildWeeklyRevie
     `Tarefas atrasadas (em aberto, com prazo já vencido): ${overdueTasks}.`,
     `Páginas lidas: ${metrics.pagesRead} (${fmtPct(delta.pagesRead)}).`,
     `Consistência de hábitos na semana: ${metrics.habitsCompletionPct}% (${metrics.habitsDoneCount} de ${metrics.habitsPossibleCount} check-ins possíveis).`,
-    `Life Score ao final da semana — produtividade ${lifeScore.productivity} (${fmtPts(delta.productivity)}), saúde ${lifeScore.health} (${fmtPts(delta.health)}), educação ${lifeScore.education} (${fmtPts(delta.education)}), hábitos ${lifeScore.habits} (${fmtPts(delta.habits)}), conhecimento ${lifeScore.knowledge} (${fmtPts(delta.knowledge)}), código ${lifeScore.code} (${fmtPts(delta.code)}) — todas 0-100.`,
+    `Life Score ao final da semana — produtividade ${lifeScore.productivity} (${fmtPts(delta.productivity)}), saúde ${lifeScore.health} (${fmtPts(delta.health)}), educação ${lifeScore.education} (${fmtPts(delta.education)}), hábitos ${lifeScore.habits} (${fmtPts(delta.habits)}), conhecimento ${lifeScore.knowledge} (${fmtPts(delta.knowledge)}) — todas 0-100.`,
   ];
 
   return [

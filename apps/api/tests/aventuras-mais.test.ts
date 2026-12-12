@@ -4,7 +4,6 @@ import { createAuthenticatedAgent } from "./helpers.js";
 import { getDb } from "../src/db/client.js";
 import { setIntegrationFetchForTests } from "../src/services/integrationsCore.js";
 import { applyRecords, gameFromRaw, importGames, importPuzzles, resetChessDailyForTests } from "../src/services/chessArenaService.js";
-import { aocDays, applyStars, cleanSession, latestEventYear, parseBoard, unlockAt } from "../src/services/adventOfCodeService.js";
 import { buildOverpassQuery, kindFromNominatim, parseOverpass, pickMissions, poisFromNominatim, resetExpeditionCacheForTests } from "../src/services/expeditionService.js";
 import { importSpecies, rarityOf } from "../src/services/bestiaryService.js";
 import { podcastAuthHeaders, resetPodcastCacheForTests } from "../src/services/podcastService.js";
@@ -82,46 +81,6 @@ describe("Arena de Xadrez (Lichess)", () => {
 });
 
 /* ───────────── Advent of Code ───────────── */
-describe("Advent of Code", () => {
-  it("regras do calendário e limpeza do cookie", () => {
-    expect(aocDays(2024)).toBe(25);
-    expect(aocDays(2025)).toBe(12);
-    expect(latestEventYear(new Date("2026-11-27T12:00:00Z"))).toBe(2025);
-    expect(latestEventYear(new Date("2026-12-02T12:00:00Z"))).toBe(2026);
-    expect(unlockAt(2026, 1)).toBe("2026-12-01T05:00:00.000Z");
-    expect(cleanSession(" session=abc123; Path=/ ")).toBe("abc123");
-  });
-
-  it("estrelas novas pagam XP, chefe e evento completo dão bônus, nada em dobro", async () => {
-    const { userId } = await createAuthenticatedAgent();
-    const db = getDb();
-    const ts = Math.floor(Date.now() / 1000) - 60;
-    const days: Record<string, Record<string, { get_star_ts: number }>> = {};
-    for (let d = 1; d <= 12; d++) days[String(d)] = { "1": { get_star_ts: ts }, "2": { get_star_ts: ts } };
-    const board = parseBoard({ owner_id: 7, members: { "7": { id: 7, name: "Vini", stars: 24, local_score: 300, completion_day_level: days }, "8": { id: 8, name: null, stars: 2, local_score: 20 } } });
-    expect(board.members[0]!.name).toBe("Vini");
-    expect(board.members[1]!.name).toBe("anônimo #8");
-    const me = board.members[0];
-    const connected = new Date(Date.now() - 3600_000).toISOString();
-    const r1 = await applyStars(db, userId, 2025, me, connected, "UTC");
-    const r2 = await applyStars(db, userId, 2025, me, connected, "UTC");
-    expect(r1.newStars).toBe(24);
-    expect(r1.xp).toBe(12 * 50 + 100 + 300);
-    expect(r2).toMatchObject({ xp: 0, newStars: 0 });
-  });
-
-  it("estrelas de antes da conexão entram na coleção sem XP; sessão inválida vira mensagem clara", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    const db = getDb();
-    const old = parseBoard({ members: { "1": { id: 1, name: "V", completion_day_level: { "1": { "1": { get_star_ts: 1700000000 } } } } } });
-    expect((await applyStars(db, userId, 2023, old.members[0], new Date().toISOString(), "UTC")).xp).toBe(0);
-    setIntegrationFetchForTests(async () => new Response("<html>login</html>", { status: 200 }));
-    const r = await agent.post("/api/aoc/connect").send({ session: "a".repeat(96), leaderboardId: "123456" });
-    expect(r.status).toBe(422);
-    expect(r.body.error).toMatch(/sessão/);
-  });
-});
-
 /* ───────────── Expedições ───────────── */
 describe("Expedições da Semana (Overpass)", () => {
   it("monta a consulta, lê o resultado e escolhe missões variadas e estáveis", () => {

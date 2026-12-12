@@ -218,7 +218,7 @@ export const TERMS_OF_USE: LegalDoc = {
       id: "servico",
       title: "1. O serviço",
       paragraphs: [
-        `O ${CONTROLLER.product} é um "sistema operacional pessoal": reúne tarefas, projetos, agenda, estudos, leitura, hábitos, saúde, metas, métricas e um assistente com IA, seguindo o ciclo Planejar → Executar → Registrar → Medir → Melhorar.`,
+        `O ${CONTROLLER.product} é um "sistema operacional pessoal": reúne tarefas, projetos, estudos, leitura, hábitos, saúde, metas, métricas e um assistente com IA, seguindo o ciclo Planejar → Executar → Registrar → Medir → Melhorar.`,
         "O app é oferecido na web (PWA) e poderá ser distribuído em lojas como a Microsoft Store. Recursos podem ser adicionados, alterados ou removidos com o tempo.",
       ],
     },

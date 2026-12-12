@@ -1,4 +1,4 @@
-import { Clapperboard, Castle, Map as MapIcon, Scroll, BookOpen, Briefcase, CalendarRange, Compass, Hammer, FlaskConical, GanttChartSquare, GraduationCap, HeartPulse, Inbox, LayoutGrid, ListChecks, TreeDeciduous, FolderLock, Repeat, ScrollText, BookMarked, Settings, Sun, Trophy, Users, Swords, BookOpenText, History, Globe2, Github, LibraryBig, type LucideIcon } from "lucide-react";
+import { Clapperboard, Castle, Map as MapIcon, Scroll, BookOpen, Briefcase, Compass, Hammer, FlaskConical, GanttChartSquare, GraduationCap, HeartPulse, LayoutGrid, ListChecks, TreeDeciduous, FolderLock, Repeat, ScrollText, BookMarked, Settings, Sun, Trophy, Users, History, Globe2, LibraryBig, type LucideIcon } from "lucide-react";
 
 /**
  * Navegação do LifeOS organizada pelo ciclo do produto
@@ -78,11 +78,8 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Sun,
         quote: "Consistência hoje, resultados amanhã.",
       },
-      { to: "/inbox", label: "Inbox", icon: Inbox, quote: "Capture agora, decida depois." },
-      { to: "/calendario", label: "Agenda", icon: CalendarRange, quote: "Quem planeja o tempo, comanda o progresso." },
       { to: "/metas", label: "Metas", icon: Compass, quote: "Um objetivo sem plano é apenas um desejo." },
       { to: "/forja-campanhas", label: "Forja de Campanhas", icon: Hammer, quote: "Grandes conquistas nascem de muitas pequenas vitórias." },
-      { to: "/conselho", label: "Planejar semana", rpgLabel: "Conselho de Guerra", icon: Swords, quote: "Uma semana bem planejada vence metade das batalhas." },
     ],
   },
   {
@@ -104,7 +101,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/contratos", label: "Contratos", icon: Scroll, quote: "Um pacto cumprido vale mais que mil promessas." },
       { to: "/projetos", label: "Projetos", icon: GanttChartSquare, quote: "Projetos claros avançam mais rápido." },
       { to: "/profissional", label: "Profissional", icon: Briefcase, quote: "Foco no que move os ponteiros." },
-      { to: "/forja-codigo", label: "Forja do Código", icon: Github, quote: "Cada commit real tempera a lâmina." },
     ],
   },
   {
@@ -117,7 +113,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/sala-de-cinema", label: "Sala de Cinema", icon: Clapperboard, quote: "Toda boa história vista vira parte da sua." },
       { to: "/educacao", label: "Educação", icon: GraduationCap, quote: "Estudo hoje, liberdade amanhã." },
       { to: "/biblioteca-mestrado", label: "Biblioteca do Mestrado", icon: LibraryBig, quote: "Quem ficha, escreve." },
-      { to: "/grimorio", label: "Memorização", rpgLabel: "Grimório", icon: BookOpenText, quote: "O que se revisa, não se esquece." },
       { to: "/administracao", label: "Administração", icon: FolderLock, quote: "O que é lembrado a tempo não vira problema." },
     ],
   },
@@ -162,7 +157,7 @@ export const NAV_GROUPS: NavGroup[] = [
 ];
 
 /** Atalhos fixos da barra inferior no celular. */
-export const MOBILE_PRIMARY: string[] = ["/dashboard", "/hoje", "/tarefas", "/inbox"];
+export const MOBILE_PRIMARY: string[] = ["/dashboard", "/hoje", "/tarefas", "/metas"];
 
 export const DEFAULT_QUOTE = "Disciplina de hoje, liberdade de amanhã.";
 

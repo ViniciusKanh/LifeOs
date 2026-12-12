@@ -3,7 +3,7 @@ import { BookOpen, Check, Plus, Sparkles } from "lucide-react";
 import { Card, IconBadge } from "@/components/ui/primitives";
 import { RPG_SECTION_TITLE } from "@/components/rpg/rpgAssets";
 import { useBookRecommendations } from "@/hooks/useBooks";
-import { errorMessage, InlineToast, SkeletonBlock } from "@/components/grimorio/grimoireUi";
+import { errorMessage, InlineToast, SkeletonBlock } from "@/components/biblioteca/libraryUi";
 import type { BookCreateInput, BookRecommendation } from "@/services/libraryService";
 
 /**

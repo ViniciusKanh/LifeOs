@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
-import { BookMarked, BookOpen, CalendarDays, Clock, Flame, GraduationCap, Heart, Hourglass, Library, Map as MapIcon, Pencil, Plus, Sparkles, Target, Trash2, Wand2 } from "lucide-react";
+import { BookMarked, BookOpen, CalendarDays, Clock, Flame, GraduationCap, Heart, Hourglass, Library, Map as MapIcon, Pencil, Plus, Sparkles, Target, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { RPGBadge, RPGButton, RPGProgressBar } from "@/components/rpg";
 import { IndicatorCard, KitSection, MODULE_ART } from "@/components/rpg-modules/ModuleKit";
@@ -189,7 +189,7 @@ export function SessionModal({ open, hub, bookId, session, onClose, onToast }: {
           <input className={FIELD} style={R} maxLength={600} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         </label>
         <label className="block">
-          <span className="text-xs text-rpg-muted">Aprendizado (opcional — pode virar flashcard)</span>
+          <span className="text-xs text-rpg-muted">Aprendizado (opcional)</span>
           <textarea className={clsx(FIELD, "min-h-[64px]")} style={R} maxLength={600} value={f.learning} onChange={(e) => setF({ ...f, learning: e.target.value })} />
         </label>
         <div className="flex flex-wrap justify-end gap-2">
@@ -415,7 +415,7 @@ export function TrailsPanel({ hub, onToast }: { hub: LibraryHub; onToast: (m: st
   );
 }
 
-/** Calendário de leitura + aprendizados → flashcards (o usuário revisa antes de criar). */
+/** Calendário de leitura e aprendizados registrados nas sessões. */
 export function ReadingCalendar({ hub }: { hub: LibraryHub }) {
   const past = hub.calendar.filter((c) => !c.future);
   return (
@@ -425,13 +425,11 @@ export function ReadingCalendar({ hub }: { hub: LibraryHub }) {
   );
 }
 
-export function LearningsPanel({ hub, onToast }: { hub: LibraryHub; onToast: (m: string, tone?: "success" | "error") => void }) {
-  const { sessionCard } = useRoutineActions();
-  const [card, setCard] = useState<{ sessionId: string; front: string; back: string } | null>(null);
+export function LearningsPanel({ hub }: { hub: LibraryHub }) {
   return (
-    <KitSection title="Aprendizados → Grimório" icon={<GraduationCap size={16} />}>
+    <KitSection title="Aprendizados" icon={<GraduationCap size={16} />}>
       {hub.learnings.length === 0 ? (
-        <p className="text-sm text-rpg-muted">Registre um aprendizado ao salvar uma sessão. Ele pode virar um flashcard no Grimório.</p>
+        <p className="text-sm text-rpg-muted">Registre um aprendizado ao salvar uma sessão de leitura.</p>
       ) : (
         <ul className="space-y-1.5">
           {hub.learnings.map((l) => (
@@ -440,40 +438,10 @@ export function LearningsPanel({ hub, onToast }: { hub: LibraryHub; onToast: (m:
                 {l.title} · {fmtDay(l.day)}
               </p>
               <p className="text-rpg-text">{l.learning}</p>
-              <RPGButton variant="secondary" className="mt-1 min-h-[34px] px-2 text-xs" onClick={() => setCard({ sessionId: l.sessionId, front: "", back: l.learning })}>
-                <Wand2 size={12} aria-hidden /> Virar flashcard
-              </RPGButton>
             </li>
           ))}
         </ul>
       )}
-      <Modal open={!!card} onClose={() => setCard(null)} title="Novo flashcard (revise antes de criar)" size="sm">
-        {card && (
-          <div className="space-y-2 text-sm">
-            <label className="block">
-              <span className="text-xs text-rpg-muted">Frente (pergunta)</span>
-              <input className={FIELD} style={R} maxLength={500} value={card.front} onChange={(e) => setCard({ ...card, front: e.target.value })} />
-            </label>
-            <label className="block">
-              <span className="text-xs text-rpg-muted">Verso (resposta)</span>
-              <textarea className={clsx(FIELD, "min-h-[80px]")} style={R} maxLength={1000} value={card.back} onChange={(e) => setCard({ ...card, back: e.target.value })} />
-            </label>
-            <p className="text-[11px] text-rpg-muted">O cartão vai para o baralho deste livro no Grimório (criado se ainda não existir).</p>
-            <div className="flex justify-end gap-2">
-              <RPGButton variant="ghost" onClick={() => setCard(null)}>
-                Cancelar
-              </RPGButton>
-              <RPGButton
-                variant="gold"
-                disabled={sessionCard.isPending || card.front.trim().length < 2 || !card.back.trim()}
-                onClick={() => sessionCard.mutate({ id: card.sessionId, front: card.front.trim(), back: card.back.trim() }, { onSuccess: () => (onToast("Flashcard criado no Grimório."), setCard(null)), onError: (e) => onToast(e instanceof Error ? e.message : "Não foi possível criar.", "error") })}
-              >
-                Criar flashcard
-              </RPGButton>
-            </div>
-          </div>
-        )}
-      </Modal>
     </KitSection>
   );
 }

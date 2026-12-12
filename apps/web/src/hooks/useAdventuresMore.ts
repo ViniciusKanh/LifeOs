@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adventuresMore as svc } from "@/services/adventuresMoreService";
 
-/** Hooks de Xadrez, Advent of Code, Expedições, Bestiário e Leitura em Áudio. */
+/** Hooks de Xadrez, Expedições, Bestiário e Leitura em Áudio. */
 
 function useRefresh(...keys: ReadonlyArray<readonly unknown[]>) {
   const qc = useQueryClient();
@@ -12,7 +12,6 @@ function useRefresh(...keys: ReadonlyArray<readonly unknown[]>) {
 }
 
 export const CHESS_KEY = ["chess"] as const;
-export const AOC_KEY = ["aoc"] as const;
 export const EXPEDITIONS_KEY = ["expeditions"] as const;
 export const BESTIARY_KEY = ["bestiary"] as const;
 export const PODCASTS_KEY = ["podcasts"] as const;
@@ -25,17 +24,6 @@ export function useChessActions() {
     connect: useMutation({ mutationFn: svc.chess.connect, onSettled: refresh }),
     sync: useMutation({ mutationFn: svc.chess.sync, onSettled: refresh }),
     disconnect: useMutation({ mutationFn: svc.chess.disconnect, onSuccess: refresh }),
-  };
-}
-
-export const useAoc = (year?: number) => useQuery({ queryKey: [...AOC_KEY, year ?? "atual"], queryFn: () => svc.aoc.overview(year), staleTime: 5 * 60_000 });
-export function useAocActions() {
-  const refresh = useRefresh(AOC_KEY, ["code-forge"]);
-  return {
-    connect: useMutation({ mutationFn: svc.aoc.connect, onSettled: refresh }),
-    sync: useMutation({ mutationFn: svc.aoc.sync, onSettled: refresh }),
-    member: useMutation({ mutationFn: svc.aoc.member, onSuccess: refresh }),
-    disconnect: useMutation({ mutationFn: svc.aoc.disconnect, onSuccess: refresh }),
   };
 }
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { getDb } from "../db/client.js";
 import { HabitsHubError, getHabitsHub, habitMissions, habitsOnDay, suggestHabitSlots, updateHabitMeta } from "../services/habitsHubService.js";
-import { LibraryHubError, deleteSession, deleteTrail, getLibraryHub, learningToCard, recordSession, saveTrail, setBookFavorite, updateSession } from "../services/libraryHubService.js";
+import { LibraryHubError, deleteSession, deleteTrail, getLibraryHub, recordSession, saveTrail, setBookFavorite, updateSession } from "../services/libraryHubService.js";
 import { AdminHubError, claimChest, getAdminHub, reopenItem, updateAdminMeta } from "../services/lifeAdminHubService.js";
 
 /**
@@ -94,16 +94,6 @@ libraryHubRouter.delete("/sessions/:id", async (req, res) => {
   if (!p.success) return res.status(400).json({ error: "Sessão inválida." });
   try {
     return res.json(await deleteSession(getDb(), req.user!.id, p.data));
-  } catch (e) {
-    return fail(res, e);
-  }
-});
-libraryHubRouter.post("/sessions/:id/card", async (req, res) => {
-  const p = id.safeParse(req.params.id);
-  const body = z.object({ front: z.string().trim().min(2).max(500), back: z.string().trim().min(1).max(1000) }).safeParse(req.body ?? {});
-  if (!p.success || !body.success) return res.status(400).json({ error: "Preencha frente e verso do cartão." });
-  try {
-    return res.status(201).json(await learningToCard(getDb(), req.user!.id, p.data, body.data));
   } catch (e) {
     return fail(res, e);
   }

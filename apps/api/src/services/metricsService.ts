@@ -1,8 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "../db/client.js";
 import {
-  CODE_ACTIVE_DAYS_TARGET,
-  CODE_WEEK_TARGET_COMMITS,
   KNOWLEDGE_WEEK_TARGET_MIN,
   LIFE_DIMS,
   LIFE_WINDOW_DAYS,
@@ -190,42 +188,6 @@ export async function knowledgeScore(db: Db, ownerId: string, date: string, tz: 
 }
 
 /**
- * Código: últimos 7 dias, por VOLUME de commits (meta CODE_WEEK_TARGET_COMMITS,
- * 80% da nota) mais constância (dias com commit ou estrela do Advent of Code,
- * meta CODE_ACTIVE_DAYS_TARGET, 20%). Por dia vale o maior entre os commits
- * coletados dos repositórios e a contagem de contribuições do GitHub — assim
- * os dois modos da Forja (público e token) contam sem somar o mesmo commit duas vezes.
- * O tempo de editor do WakaTime não entra mais (a pedido do usuário: contava muito pouco).
- * Sem GitHub nem Advent of Code conectados, a dimensão fica sem dado.
- */
-export async function codeScore(db: Db, ownerId: string, date: string, tz: string): Promise<DimensionScore & { commits: number; activeDays: number }> {
-  const from = isoDate(addDays(date, -(LIFE_WINDOW_DAYS - 1)));
-  const [conn, events, contrib, stars] = await Promise.all([
-    db.execute({
-      sql: `SELECT (SELECT COUNT(*) FROM code_integrations WHERE owner_id = ?1) AS gh,
-                   (SELECT COUNT(*) FROM aoc_accounts WHERE owner_id = ?1) AS aoc`,
-      args: [ownerId],
-    }),
-    db.execute({ sql: "SELECT day_key, COUNT(*) AS n FROM code_events WHERE owner_id = ? AND kind = 'commit' AND day_key BETWEEN ? AND ? GROUP BY day_key", args: [ownerId, from, date] }),
-    db.execute({ sql: "SELECT day_key, count FROM code_contrib_days WHERE owner_id = ? AND count > 0 AND day_key BETWEEN ? AND ?", args: [ownerId, from, date] }),
-    db.execute({ sql: "SELECT earned_at FROM aoc_stars WHERE owner_id = ? AND earned_at >= ?", args: [ownerId, isoDate(addDays(from, -1))] }),
-  ]);
-  const c = conn.rows[0] as unknown as { gh: number; aoc: number } | undefined;
-  if (Number(c?.gh ?? 0) === 0 && Number(c?.aoc ?? 0) === 0) return { score: 0, hasData: false, commits: 0, activeDays: 0 };
-  const perDay = new Map<string, number>();
-  for (const r of events.rows) perDay.set(String(r.day_key), Math.max(perDay.get(String(r.day_key)) ?? 0, Number(r.n)));
-  for (const r of contrib.rows) perDay.set(String(r.day_key), Math.max(perDay.get(String(r.day_key)) ?? 0, Number(r.count)));
-  const commits = [...perDay.values()].reduce((a, b) => a + b, 0);
-  const days = new Set([...perDay.entries()].filter(([, n]) => n > 0).map(([d]) => d));
-  for (const r of stars.rows) {
-    const d = localDayOfStored(String(r.earned_at), tz);
-    if (d >= from && d <= date) days.add(d);
-  }
-  const score = clamp(0.8 * clamp((commits / CODE_WEEK_TARGET_COMMITS) * 100) + 0.2 * clamp((days.size / CODE_ACTIVE_DAYS_TARGET) * 100));
-  return { score, hasData: true, commits, activeDays: days.size };
-}
-
-/**
  * Hábitos: % dos hábitos ativos com check-in registrado hoje. É uma
  * dimensão "do dia" (diferente de profissional/educação/leitura, que
  * são acumulados de vida inteira) — 0% aqui significa "não fez os
@@ -262,7 +224,6 @@ export interface LifeScoreBreakdown {
   habits: number;
   education: number;
   knowledge: number;
-  code: number;
   /** Dimensões sem nenhum dado (fora da média do overall). */
   missing: LifeDim[];
   /** Números reais por trás das dimensões semanais (para explicar a nota na tela). */
@@ -270,8 +231,6 @@ export interface LifeScoreBreakdown {
     missionsPoints: number;
     missionsTotal: number;
     knowledgeMinutes: number;
-    codeCommits: number;
-    codeActiveDays: number;
   };
 }
 
@@ -280,20 +239,19 @@ export async function computeLifeScore(ownerId: string, dateArg?: string): Promi
   const tz = await userTimezone(db, ownerId);
   // Sem data explícita, "hoje" é o dia no fuso do usuário (nunca o dia UTC).
   const date = dateArg ?? dayKeyIn(new Date(), tz);
-  const [productivity, health, habits, education, knowledge, code] = await Promise.all([
+  const [productivity, health, habits, education, knowledge] = await Promise.all([
     productivityScore(db, ownerId, date, tz),
     healthScore(db, ownerId, date, tz).then(toHealthDimension),
     habitsScore(db, ownerId, date),
     educationScore(db, ownerId),
     knowledgeScore(db, ownerId, date, tz),
-    codeScore(db, ownerId, date, tz),
   ]);
 
   // "overall" é a média só das dimensões com dado real (hasData): módulo
-  // nunca usado (nenhuma integração de código, nenhuma formação...) não é
+  // nunca usado (nenhuma formação, nenhuma leitura...) não é
   // o mesmo que "fez 0%" e não derruba o Life Score. Saúde e Hábitos são
   // dimensões "do dia" e sempre contam quando existem.
-  const dims: Record<LifeDim, DimensionScore> = { productivity, health, habits, education, knowledge, code };
+  const dims: Record<LifeDim, DimensionScore> = { productivity, health, habits, education, knowledge };
   const withData = LIFE_DIMS.filter((d) => dims[d].hasData);
   const overall = withData.length > 0 ? clamp(withData.reduce((a, d) => a + dims[d].score, 0) / withData.length) : 0;
 
@@ -305,32 +263,29 @@ export async function computeLifeScore(ownerId: string, dateArg?: string): Promi
     habits: habits.score,
     education: education.score,
     knowledge: knowledge.score,
-    code: code.score,
     missing: LIFE_DIMS.filter((d) => !dims[d].hasData),
     details: {
       missionsPoints: productivity.points,
       missionsTotal: productivity.total,
       knowledgeMinutes: knowledge.minutes,
-      codeCommits: code.commits,
-      codeActiveDays: code.activeDays,
     },
   };
 }
 
 /**
  * Grava (ou atualiza) o snapshot do Life Score do dia em life_scores — fonte do histórico real.
- * As colunas antigas (reading, professional, goals) ficam nulas a partir daqui; dimensão
+ * As colunas antigas (reading, professional, goals) ficam nulas e a code (0.5.45) deixa de ser atualizada; dimensão
  * sem dado também é gravada como NULL, para o histórico não confundir "sem dado" com 0.
  */
 export async function saveLifeScoreSnapshot(ownerId: string, score: LifeScoreBreakdown): Promise<void> {
   const db = getDb();
   const v = (d: LifeDim) => (score.missing.includes(d) ? null : Math.round(score[d]));
   await db.execute({
-    sql: `INSERT INTO life_scores (id, owner_id, score_date, overall_score, productivity, health, habits, education, knowledge, code, reading, professional, goals)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL)
+    sql: `INSERT INTO life_scores (id, owner_id, score_date, overall_score, productivity, health, habits, education, knowledge, reading, professional, goals)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL)
           ON CONFLICT (owner_id, score_date) DO UPDATE SET
             overall_score = excluded.overall_score, productivity = excluded.productivity, health = excluded.health,
-            habits = excluded.habits, education = excluded.education, knowledge = excluded.knowledge, code = excluded.code,
+            habits = excluded.habits, education = excluded.education, knowledge = excluded.knowledge,
             reading = NULL, professional = NULL, goals = NULL`,
     args: [
       // id aleatório: o único conflito possível é (owner_id, score_date), alvo do UPSERT.
@@ -343,7 +298,6 @@ export async function saveLifeScoreSnapshot(ownerId: string, score: LifeScoreBre
       v("habits"),
       v("education"),
       v("knowledge"),
-      v("code"),
     ],
   });
 }

@@ -1,5 +1,15 @@
 import { describe, it, expect } from "vitest";
+import { nanoid } from "nanoid";
 import { createAuthenticatedAgent } from "./helpers.js";
+import { getDb } from "../src/db/client.js";
+
+/** Compromisso fixo já existente no banco (a Agenda saiu na 0.5.45, mas eventos antigos seguem ocupando a capacidade). */
+async function fixedEvent(ownerId: string, day: string) {
+  await getDb().execute({
+    sql: "INSERT INTO events (id, owner_id, title, starts_at, ends_at, all_day, source_type) VALUES (?, ?, 'Reunião', ?, ?, 0, 'manual')",
+    args: [nanoid(), ownerId, `${day}T14:00:00.000Z`, `${day}T15:00:00.000Z`],
+  });
+}
 
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -7,10 +17,10 @@ function isoDate(d: Date): string {
 
 describe("Capacity Planner", () => {
   it("calcula capacidade e sobrecarga a partir de eventos fixos e tarefas reais", async () => {
-    const { agent } = await createAuthenticatedAgent();
+    const { agent, userId } = await createAuthenticatedAgent();
     const today = isoDate(new Date());
 
-    await agent.post("/api/events").send({ title: "Reunião", startsAt: `${today}T14:00:00.000Z`, endsAt: `${today}T15:00:00.000Z` });
+    await fixedEvent(userId, today);
     await agent.post("/api/tasks").send({ title: "Tarefa A", dueDate: today, estimateMinutes: 300, priority: "Alta" });
     await agent.post("/api/tasks").send({ title: "Tarefa B", dueDate: today, estimateMinutes: 240, priority: "Média" });
 
@@ -48,9 +58,9 @@ describe("Capacity Planner", () => {
   });
 
   it("detecta conflito entre bloco planejado e evento fixo", async () => {
-    const { agent } = await createAuthenticatedAgent();
+    const { agent, userId } = await createAuthenticatedAgent();
     const today = isoDate(new Date());
-    await agent.post("/api/events").send({ title: "Reunião", startsAt: `${today}T14:00:00.000Z`, endsAt: `${today}T15:00:00.000Z` });
+    await fixedEvent(userId, today);
     const task = await agent.post("/api/tasks").send({ title: "Tarefa X", estimateMinutes: 60, priority: "Alta" });
     await agent.post("/api/capacity/blocks").send({ date: today, startTime: "14:30", endTime: "15:30", entityType: "task", entityId: task.body.id, blockType: "normal" });
 
@@ -60,9 +70,9 @@ describe("Capacity Planner", () => {
   });
 
   it("janelas livres nunca se sobrepõem a eventos fixos", async () => {
-    const { agent } = await createAuthenticatedAgent();
+    const { agent, userId } = await createAuthenticatedAgent();
     const today = isoDate(new Date());
-    await agent.post("/api/events").send({ title: "Reunião", startsAt: `${today}T14:00:00.000Z`, endsAt: `${today}T15:00:00.000Z` });
+    await fixedEvent(userId, today);
     const res = await agent.get(`/api/capacity/day?date=${today}`);
     for (const w of res.body.freeWindows) {
       const overlap = w.start < "15:00" && w.end > "14:00";

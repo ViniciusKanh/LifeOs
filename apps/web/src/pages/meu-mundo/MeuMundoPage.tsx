@@ -174,7 +174,7 @@ export function MeuMundoPage() {
       setSelectedChar({ id: s.key, follow: false });
       setDrawer({ kind: "agent", key: s.key });
     }
-    else if (s.type === "npc" && s.id === "npc-ferreiro") navigate("/forja-codigo");
+    else if (s.type === "npc" && s.id === "npc-ferreiro") navigate("/forja-campanhas");
     else if (s.type === "pet") navigate("/companheiro");
     else if (s.type === "habit") setDrawer({ kind: "habit", id: s.id });
     else if (s.type === "slot") setDrawer({ kind: "slot", key: s.key });
@@ -182,7 +182,7 @@ export function MeuMundoPage() {
 
   const onQuick = (a: QuickAction) => {
     if (a === "mission") setDrawer({ kind: "room", key: "guilda", tab: w?.activity ? "andamento" : "disponiveis" });
-    else if (a === "plan") navigate("/conselho");
+    else if (a === "plan") navigate("/metas");
     else if (a === "new") setNewMission(true);
     else if (a === "habit") setDrawer({ kind: "room", key: "jardim" });
     else setDrawer({ kind: "agent", key: w?.agents[0]?.key ?? "planejador" });

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BookOpen, CalendarClock, CalendarDays, CheckSquare, Code2, GraduationCap, Heart, ListChecks, Repeat, Target } from "lucide-react";
+import { BookOpen, CalendarClock, CalendarDays, CheckSquare, GraduationCap, Heart, ListChecks, Repeat, Target } from "lucide-react";
 import { RpgLevelSpotlight } from "@/components/dashboard/RpgHeroSpotlight";
 import { WeeklyRecordsBoard } from "@/components/dashboard/WeeklyRecordsBoard";
 import { QuestBoardWidget } from "@/components/quests/QuestBoardWidget";
@@ -21,14 +21,13 @@ import { useLifeScore, useLifeScoreHistory } from "@/hooks/useAnalytics";
 import { useTasks, useFocusTasks } from "@/hooks/useTasks";
 import { useHabits } from "@/hooks/useHabits";
 import { useDeadlineRadar } from "@/hooks/useDeadlineRadar";
-import { useEvents } from "@/hooks/useEvents";
 import { useTheme } from "@/hooks/useTheme";
 import { HeroDashboardScreen } from "@/components/herodash/HeroDashboard";
 import { DONE, buildAttentionItems, buildDayEntries, lifeScoreWeekDelta, localIsoDate } from "@/utils/dashboardMetrics";
 
 /* ============================================================
    Dashboard enxuto — só o resumo: Life Score, XP, missão principal,
-   agenda do dia e prazos. Saúde, gráficos, sinais e insights detalhados
+   missões do dia e prazos. Saúde, gráficos, sinais e insights detalhados
    ficam nas próprias telas (Hoje, Saúde, Revisões…), o que reduz as
    consultas desta página de ~23 para 5 próprias.
    Tarefas e hábitos já vêm do cache global; nada aqui é estimado.
@@ -40,7 +39,6 @@ const DIM_META: Array<{ key: keyof typeof DIM_EXPLAIN; label: string; color: str
   { key: "habits", label: "Hábitos", color: "#08B6A6", icon: <Repeat size={14} />, to: "/habitos" },
   { key: "education", label: "Educação", color: "#9550FF", icon: <GraduationCap size={14} />, to: "/educacao" },
   { key: "knowledge", label: "Conhecimento", color: "#FF3D93", icon: <BookOpen size={14} />, to: "/biblioteca" },
-  { key: "code", label: "Código", color: "#FF7A45", icon: <Code2 size={14} />, to: "/forja-codigo" },
 ];
 
 const DIM_EXPLAIN = {
@@ -49,7 +47,6 @@ const DIM_EXPLAIN = {
   habits: "% dos hábitos cumpridos hoje.",
   education: "Progresso médio das suas formações.",
   knowledge: "Minutos de livros, podcasts, aulas e papers na semana (meta: 300).",
-  code: "Commits na semana (meta 15) e dias com commit ou estrela do Advent of Code.",
 };
 
 /** Painel do Herói: no tema RPG, o centro de evolução; nos demais temas, o Dashboard clássico. */
@@ -70,7 +67,6 @@ function ClassicDashboardPage() {
   const { focusTasks } = useFocusTasks(1);
   const { habits, summaryByHabitId } = useHabits();
   const { data: deadlines } = useDeadlineRadar("7d");
-  const { items: calendarItems } = useEvents(today, today);
   const { isRpg } = useTheme();
   const [completing, setCompleting] = useState(false);
 
@@ -82,7 +78,7 @@ function ClassicDashboardPage() {
   const tasksTodayDone = tasksToday.filter((t) => t.status === DONE).length;
   const overdueCount = tasks.filter((t) => t.status !== DONE && t.due_date && t.due_date.slice(0, 10) < today).length;
   const habitsDone = habits.filter((h) => summaryByHabitId.get(h.id)?.checkedInToday).length;
-  const agendaToday = calendarItems.filter((c) => c.startsAt.slice(0, 10) === today);
+  const doneToday = tasks.filter((t) => t.status === DONE && t.completed_at && localIsoDate(new Date(t.completed_at)) === today).length;
   const ds = deadlines?.summary;
 
   const attention = useMemo(
@@ -126,13 +122,13 @@ function ClassicDashboardPage() {
       pct: habits.length > 0 ? Math.round((habitsDone / habits.length) * 100) : undefined,
     },
     {
-      key: "agenda",
-      label: "Agenda",
-      value: `${agendaToday.length} ${agendaToday.length === 1 ? "evento" : "eventos"}`,
-      caption: "no seu dia de hoje",
+      key: "done",
+      label: "Concluídas hoje",
+      value: `${doneToday} ${doneToday === 1 ? "missão" : "missões"}`,
+      caption: "registradas no seu dia",
       icon: <CalendarDays size={20} />,
       tone: "pink",
-      to: "/calendario",
+      to: "/tarefas",
     },
   ];
 
@@ -148,7 +144,7 @@ function ClassicDashboardPage() {
     }
   };
 
-  const dayEntries = useMemo(() => buildDayEntries(calendarItems, today), [calendarItems, today]);
+  const dayEntries = useMemo(() => buildDayEntries(tasks, today), [tasks, today]);
   const dimensions: DimensionItem[] = DIM_META.map((d) => ({
     ...d,
     value: Math.round((lifeScore as unknown as Record<string, number> | null)?.[d.key] ?? 0),

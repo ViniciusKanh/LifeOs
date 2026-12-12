@@ -14,7 +14,6 @@ import { useHabits } from "@/hooks/useHabits";
 import { usePlanningActions } from "@/hooks/usePlanningHub";
 import { useAdvisor } from "@/hooks/useModuleHub";
 import { useUrlTab } from "@/components/hero/HeroShared";
-import { eventsService } from "@/services/eventsService";
 import { useJourneySync, useTodayActions, useTodayHub } from "@/hooks/useDayHero";
 import type { RitualKind, TodayHub, TodayMission } from "@/services/dayHeroService";
 import { LIFE_DIM_LABEL } from "@/utils/lifeDims";
@@ -30,8 +29,6 @@ export function greetingFor(hour: number): { text: string; period: "manha" | "ta
   if (hour >= 12 && hour < 18) return { text: "Boa tarde", period: "tarde" };
   return { text: "Boa noite", period: "noite" };
 }
-const hhmm = (iso: string) => (iso.length > 10 ? new Date(iso.includes("T") ? iso : `${iso.replace(" ", "T")}`).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "Dia todo");
-const durMin = (a: string, b: string | null) => (b && a.length > 10 && b.length > 10 ? Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 60000)) : null);
 
 /* ═══════════════════════════════ Banner + indicadores ═══════════════════════════════ */
 
@@ -428,7 +425,7 @@ export function MissionsPanel({ hub, notify, limit }: { hub: TodayHub; notify: N
 }
 
 
-/* ═══════════════════════════════ Hábitos, agenda, sinais ═══════════════════════════════ */
+/* ═══════════════════════════════ Hábitos e sinais ═══════════════════════════════ */
 
 export function HabitsToday({ hub, notify }: { hub: TodayHub; notify: Notify }) {
   const { checkIn } = useHabits();
@@ -486,87 +483,6 @@ export function HabitsToday({ hub, notify }: { hub: TodayHub; notify: Notify }) 
   );
 }
 
-export function AgendaToday({ hub, notify }: { hub: TodayHub; notify: Notify }) {
-  const sync = useJourneySync();
-  const [form, setForm] = useState<{ title: string; time: string; minutes: number } | null>(null);
-  const create = async () => {
-    if (!form?.title.trim()) return;
-    const start = new Date(`${hub.today}T${form.time || "09:00"}:00`);
-    try {
-      await eventsService.create({ title: form.title.trim(), startsAt: start.toISOString(), endsAt: new Date(start.getTime() + form.minutes * 60000).toISOString(), allDay: false });
-      sync(["events"]);
-      notify("Compromisso criado na Agenda.");
-      setForm(null);
-    } catch (e) {
-      notify(e instanceof Error ? e.message : "Não foi possível criar.", "error");
-    }
-  };
-  return (
-    <KitSection
-      title="Agenda de hoje"
-      icon={<CalendarDays size={16} />}
-      action={
-        <RPGButton variant="secondary" className="min-h-[32px] px-2 text-xs" onClick={() => setForm({ title: "", time: "09:00", minutes: 60 })} aria-label="Novo compromisso">
-          <Plus size={13} aria-hidden />
-        </RPGButton>
-      }
-    >
-      {hub.conflicts.length > 0 && (
-        <p className="mb-1.5 border border-rpg-red/60 bg-rpg-red/10 px-2 py-1 text-xs text-rpg-red" style={R}>
-          ⚠ {hub.conflicts.length} conflito(s): {hub.conflicts[0]!.a} × {hub.conflicts[0]!.b}
-        </p>
-      )}
-      {hub.agenda.length === 0 ? (
-        <p className="text-sm text-rpg-muted">Nenhum compromisso hoje.</p>
-      ) : (
-        <ol className="space-y-1">
-          {hub.agenda.map((a) => {
-            const d = durMin(a.startsAt, a.endsAt);
-            const ended = a.endsAt && a.endsAt.length > 10 && Date.parse(a.endsAt) < Date.now();
-            return (
-              <li key={a.id} className="flex items-center gap-2 text-sm">
-                <span className={clsx("w-12 shrink-0 font-pixel text-[11px] tabular-nums", ended ? "text-rpg-muted" : "text-rpg-gold")}>{hhmm(a.startsAt)}</span>
-                <span className={clsx("h-2 w-2 shrink-0", a.sourceType === "task" ? "bg-rpg-orange" : a.sourceType === "life_admin" ? "bg-rpg-red" : "bg-rpg-blue")} style={{ borderRadius: 999 }} aria-hidden />
-                {a.link ? (
-                  <Link to={a.link} className={clsx("min-w-0 flex-1 truncate hover:underline", ended ? "text-rpg-muted" : "text-rpg-text")}>
-                    {a.title}
-                  </Link>
-                ) : (
-                  <span className={clsx("min-w-0 flex-1 truncate", ended ? "text-rpg-muted" : "text-rpg-text")}>{a.title}</span>
-                )}
-                {d != null && <span className="shrink-0 text-[10px] text-rpg-muted">{d} min</span>}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      <Link to="/calendario" className="mt-1 inline-flex min-h-[32px] items-center text-xs text-rpg-blue hover:underline">
-        Calendário completo · reagendar →
-      </Link>
-      <Modal open={!!form} onClose={() => setForm(null)} title="Novo compromisso hoje" size="sm">
-        {form && (
-          <div className="space-y-2 text-sm">
-            <input aria-label="Título" className={FIELD} style={R} placeholder="Compromisso" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-            <div className="grid grid-cols-2 gap-2">
-              <input aria-label="Horário" type="time" className={FIELD} style={R} value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
-              <input aria-label="Duração (min)" type="number" min={5} max={720} className={FIELD} style={R} value={form.minutes} onChange={(e) => setForm({ ...form, minutes: Math.max(5, Number(e.target.value) || 60) })} />
-            </div>
-            <div className="flex justify-end gap-2">
-              <RPGButton variant="ghost" onClick={() => setForm(null)}>
-                Cancelar
-              </RPGButton>
-              <RPGButton variant="gold" onClick={() => void create()} disabled={!form.title.trim()}>
-                Criar
-              </RPGButton>
-            </div>
-          </div>
-        )}
-      </Modal>
-    </KitSection>
-  );
-}
-
-/** Sinais do dia: valores do dia (sono = a noite que terminou hoje). Não são diagnósticos. */
 export function SignalsPanel({ hub }: { hub: TodayHub }) {
   const s = hub.signals;
   const sleepH = s.sleep ? `${Math.floor(s.sleep.minutes / 60)}h${String(s.sleep.minutes % 60).padStart(2, "0")}` : "—";
@@ -750,7 +666,6 @@ export function TodayCentral() {
             <RitualPanel hub={hub} notify={notify} compact />
             <MissionsPanel hub={hub} notify={notify} limit={3} />
             <div className="space-y-3 lg:col-span-2 2xl:col-span-1">
-              <AgendaToday hub={hub} notify={notify} />
               <SignalsPanel hub={hub} />
             </div>
           </div>
@@ -761,9 +676,8 @@ export function TodayCentral() {
         </>
       )}
       {tab === "dia" && (
-        <div className="grid items-start gap-3 lg:grid-cols-3">
+        <div className="grid items-start gap-3 lg:grid-cols-2">
           <HabitsToday hub={hub} notify={notify} />
-          <AgendaToday hub={hub} notify={notify} />
           <div className="space-y-3">
             <SignalsPanel hub={hub} />
             <RewardsPanel hub={hub} />

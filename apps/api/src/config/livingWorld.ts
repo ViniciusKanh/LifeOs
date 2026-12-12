@@ -46,7 +46,7 @@ export interface WorldAgentDef {
 }
 
 export const WORLD_AGENTS: WorldAgentDef[] = [
-  { key: "planejador", name: "Planejador", specialty: "Organiza tarefas, prazos e o plano da semana", advisor: "council", room: "escritorio", defaultQuestion: "Organize minhas prioridades desta semana considerando os prazos existentes.", color: "#59A9F8" },
+  { key: "planejador", name: "Planejador", specialty: "Organiza tarefas, prazos e o plano da semana", advisor: "missions", room: "escritorio", defaultQuestion: "Organize minhas prioridades desta semana considerando os prazos existentes.", color: "#59A9F8" },
   { key: "mentor", name: "Mentor de Estudos", specialty: "Acompanha estudos, metas acadêmicas e revisões", advisor: "education", room: "biblioteca", defaultQuestion: "Como estão meus estudos e o que devo revisar agora?", color: "#A875F5" },
   { key: "analista", name: "Analista de Produtividade", specialty: "Lê missões concluídas e padrões de execução", advisor: "missions", room: "escritorio", defaultQuestion: "Quais padrões de execução aparecem nas minhas missões recentes?", color: "#F1C66A" },
   { key: "habitos", name: "Assistente de Hábitos", specialty: "Consistência, sequências e ajustes de hábitos", advisor: "habits", room: "jardim", defaultQuestion: "Como está a consistência dos meus hábitos e o que posso simplificar?", color: "#4FD49A" },

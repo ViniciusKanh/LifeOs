@@ -21,7 +21,7 @@ Ao criar uma conta ou usar o LifeOS, você concorda com estas regras. Leia com a
 
 ## 1. O serviço
 
-O LifeOS é um "sistema operacional pessoal": reúne tarefas, projetos, agenda, diário, estudos, leitura, hábitos, saúde, metas, métricas e um assistente com IA, seguindo o ciclo Planejar → Executar → Registrar → Medir → Melhorar.
+O LifeOS é um "sistema operacional pessoal": reúne tarefas, projetos, estudos, leitura, hábitos, saúde, metas, métricas e um assistente com IA, seguindo o ciclo Planejar → Executar → Registrar → Medir → Melhorar.
 
 O app é oferecido na web (PWA) e poderá ser distribuído em lojas como a Microsoft Store. Recursos podem ser adicionados, alterados ou removidos com o tempo.
 

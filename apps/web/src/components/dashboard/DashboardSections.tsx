@@ -177,7 +177,7 @@ export function NextBestStep({
       {!task ? (
         <div className="rounded-2xl bg-growth/5 border border-growth/20 p-5 flex items-center gap-3">
           <CheckCircle2 size={22} className="text-growth shrink-0" />
-          <p className="text-sm">Nenhuma tarefa em aberto. Aproveite para planejar a semana no Conselho de Guerra.</p>
+          <p className="text-sm">Nenhuma tarefa em aberto. Aproveite para planejar a semana em Metas.</p>
         </div>
       ) : (
         <motion.div layout className="rounded-2xl bg-gradient-to-br from-brand-50 to-transparent dark:from-brand-700/15 border border-brand-500/15 p-4 sm:p-5">
@@ -336,9 +336,9 @@ export function DayTimelineCard({ entries, nowLabel }: { entries: DayEntry[]; no
   const nowIndex = entries.findIndex((e) => e.time !== null && e.time > nowLabel);
   return (
     <Card className="p-5 h-full">
-      <SectionTitle icon={<CalendarClock size={17} />} title="Seu dia" action={{ label: "Ver agenda", to: "/calendario" }} />
+      <SectionTitle icon={<CalendarClock size={17} />} title="Seu dia" action={{ label: "Ver missões", to: "/tarefas" }} />
       {entries.length === 0 ? (
-        <p className="text-sm text-slate py-6 text-center">Nada na agenda nem registrado hoje ainda.</p>
+        <p className="text-sm text-slate py-6 text-center">Nenhuma missão com prazo hoje.</p>
       ) : (
         <ol className="relative ml-2 border-l border-dashed border-paper-border dark:border-ink-border max-h-[340px] overflow-y-auto pr-1 [scrollbar-width:thin]">
           {entries.map((e, i) => (

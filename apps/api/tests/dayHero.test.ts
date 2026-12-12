@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import { nextBestAction } from "../src/services/todayHubService.js";
 import { averageDims, levelMilestones } from "../src/services/heroDashboardService.js";
 
-const base = { conflicts: [], missions: [], main: null, habits: { items: [], done: 0, total: 0 }, indicators: { prioritiesDone: 0, prioritiesTotal: 0, missionsDone: 0 } };
+const base = { missions: [], main: null, habits: { items: [], done: 0, total: 0 }, indicators: { prioritiesDone: 0, prioritiesTotal: 0, missionsDone: 0 } };
 
 describe("Hoje — próxima ação (sem Foco)", () => {
-  it("ordem da próxima ação: conflito > atrasada > principal > prioridade > hábito > descanso", () => {
-    expect(nextBestAction({ ...base, conflicts: [{ a: "A", b: "B", minutes: 10 }] } as never).kind).toBe("conflict");
+  it("ordem da próxima ação: atrasada > principal > prioridade > hábito > descanso", () => {
     expect(nextBestAction({ ...base, missions: [{ id: "t", title: "T", overdue: true }] } as never).kind).toBe("overdue");
     expect(nextBestAction({ ...base, main: { id: "m", title: "Principal", status: "A Fazer" } } as never).text).not.toMatch(/foco|pomodoro/i);
     expect(nextBestAction({ ...base, focusNow: [{ id: "p", title: "P" }] } as never).kind).toBe("focus_now");

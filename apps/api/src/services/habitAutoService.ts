@@ -44,9 +44,12 @@ async function hasTable(db: Client, name: string): Promise<boolean> {
   return r.rows.length > 0;
 }
 
-export async function listAutoSources(db: Client): Promise<AutoSourceInfo[]> {
-  const flashcards = await hasTable(db, "flashcard_reviews");
-  return AUTO_SOURCES.map((key) => ({ key, ...SOURCE_META[key], available: key !== "flashcards" || flashcards }));
+/**
+ * O Grimório saiu na 0.5.45: "flashcards" não é mais oferecida para hábitos novos. Hábitos antigos
+ * com essa fonte continuam válidos e leem o histórico de flashcard_reviews.
+ */
+export async function listAutoSources(_db: Client): Promise<AutoSourceInfo[]> {
+  return AUTO_SOURCES.map((key) => ({ key, ...SOURCE_META[key], available: key !== "flashcards" }));
 }
 
 function shiftKey(key: string, n: number): string {

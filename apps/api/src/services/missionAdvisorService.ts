@@ -376,7 +376,7 @@ const LABEL: Record<LinkType, string> = { project: "projeto", goal: "meta", cont
 /**
  * Distribui a duração nos dias livres a partir do início, respeitando a janela
  * de trabalho, eventos fixos e carga já planejada. Se o prazo pedido não couber,
- * devolve o conflito e alternativas — nunca altera a Agenda.
+ * devolve o conflito e alternativas — nunca altera compromissos.
  */
 export async function planSchedule(db: Client, ownerId: string, input: { start: string; due: string | null; minutes: number; hypothesis: boolean; today: string }): Promise<MissionProposal["schedule"]> {
   const horizon = Math.min(21, Math.max(3, input.due ? Math.round((Date.parse(input.due) - Date.parse(input.start)) / 86_400_000) + 4 : 10));
@@ -831,7 +831,6 @@ export interface ApplyInput {
   items: MissionProposal[];
   targetTaskId?: string | null;
   mode: AdvisorMode;
-  reserveBlocks?: boolean;
 }
 
 /**
@@ -843,10 +842,9 @@ export async function apply(db: Client, ownerId: string, input: ApplyInput) {
   const row = s.rows[0];
   if (!row) throw new AdvisorError("Sessão do conselheiro não encontrada.", 404);
   // Idempotência: aplicar duas vezes (clique duplo, reenvio) não duplica missões.
-  if (String(row.status) === "applied") return { taskIds: JSON.parse(String(row.task_ids_json ?? "[]")) as string[], duplicated: true, eventsCreated: 0 };
+  if (String(row.status) === "applied") return { taskIds: JSON.parse(String(row.task_ids_json ?? "[]")) as string[], duplicated: true };
   if (!input.items.length) throw new AdvisorError("Nada para aplicar.");
   const taskIds: string[] = [];
-  let eventsCreated = 0;
 
   if (input.mode === "breakdown" || input.mode === "improve") {
     if (!input.targetTaskId) throw new AdvisorError("Missão alvo ausente.");
@@ -887,18 +885,6 @@ export async function apply(db: Client, ownerId: string, input: ApplyInput) {
       if (p.subtasks.length) await insertSubtasks(db, ownerId, created.id, p.subtasks);
       if (p.links.campaign.id) await db.execute({ sql: "INSERT OR IGNORE INTO campaign_tasks (campaign_id, task_id, owner_id) VALUES (?, ?, ?)", args: [p.links.campaign.id, created.id, ownerId] });
       if (p.dependsOn != null && taskIds[p.dependsOn] && p.dependsOn < i) await db.execute({ sql: "INSERT OR IGNORE INTO task_dependencies (task_id, depends_on_id) VALUES (?, ?)", args: [created.id, taskIds[p.dependsOn]] });
-      // Blocos na Agenda só com marcação explícita na aprovação.
-      if (input.reserveBlocks) {
-        for (const b of p.schedule.blocks.slice(0, 6)) {
-          const dup = await db.execute({ sql: "SELECT 1 FROM events WHERE owner_id = ? AND source_type = 'task' AND source_id = ? AND starts_at = ?", args: [ownerId, created.id, `${b.date}T${b.start}:00`] });
-          if (dup.rows.length) continue;
-          await db.execute({
-            sql: "INSERT INTO events (id, owner_id, title, description, starts_at, ends_at, all_day, source_type, source_id, category) VALUES (?, ?, ?, ?, ?, ?, 0, 'task', ?, 'foco')",
-            args: [nanoid(), ownerId, p.title.slice(0, 200), "Bloco reservado pelo Conselheiro de Missões.", `${b.date}T${b.start}:00`, `${b.date}T${b.end}:00`, created.id],
-          });
-          eventsCreated++;
-        }
-      }
     }
   }
   // H — Crônica: missões difíceis/épicas aceitas viram marco (a conclusão já aparece na Crônica por conta própria).
@@ -914,7 +900,7 @@ export async function apply(db: Client, ownerId: string, input: ApplyInput) {
     sql: "UPDATE mission_advisor_sessions SET status = 'applied', task_ids_json = ?, proposal_json = ?, updated_at = datetime('now') WHERE id = ? AND owner_id = ?",
     args: [JSON.stringify(taskIds), JSON.stringify({ items: input.items, targetTaskId: input.targetTaskId ?? null, approved: true }), input.sessionId, ownerId],
   });
-  return { taskIds, duplicated: false, eventsCreated };
+  return { taskIds, duplicated: false };
 }
 
 export async function discard(db: Client, ownerId: string, sessionId: string) {

@@ -4,8 +4,6 @@ import { createAuthenticatedAgent } from "./helpers.js";
 import { getDb } from "../src/db/client.js";
 import { setIntegrationFetchForTests } from "../src/services/integrationsCore.js";
 import { holidaysBetween, resetHolidayCacheForTests } from "../src/services/holidayService.js";
-import { distributeTasks } from "../src/services/warCouncilService.js";
-import { importWakaSummaries } from "../src/services/wakatimeService.js";
 import { importZoteroItems, zoteroToDraft } from "../src/services/zoteroService.js";
 import { candidateKey, decideRadarItem, parseArxivAtom, storeCandidates, weekKeyOf, type RadarCandidate } from "../src/services/radarService.js";
 import { applyClickUpTasks, mapClickUpPriority, mapClickUpStatus, type CuTask } from "../src/services/clickupService.js";
@@ -21,7 +19,7 @@ const xpOf = async (owner: string, where: string) => Number((await getDb().execu
 /* ───────────── Feriados ───────────── */
 
 describe("Feriados (BrasilAPI)", () => {
-  it("busca o ano uma vez, junta feriados locais e marca a Agenda", async () => {
+  it("busca o ano uma vez, junta feriados locais e isola por usuário", async () => {
     const { agent, userId } = await createAuthenticatedAgent();
     let calls = 0;
     setIntegrationFetchForTests(async (url) => {
@@ -41,11 +39,6 @@ describe("Feriados (BrasilAPI)", () => {
     const list = await agent.get("/api/holidays?year=2031");
     expect(list.body.items).toHaveLength(3);
 
-    const cal = await agent.get("/api/events?from=2031-12-20&to=2031-12-31");
-    expect(cal.status).toBe(200);
-    const items = (cal.body.items ?? cal.body) as Array<{ sourceType: string; title: string }>;
-    expect(items.some((i) => i.sourceType === "holiday" && i.title === "Natal")).toBe(true);
-
     // Isolamento: outro usuário não vê nem apaga o feriado local.
     const other = await createAuthenticatedAgent();
     const otherList = await other.agent.get("/api/holidays?year=2031");
@@ -53,13 +46,6 @@ describe("Feriados (BrasilAPI)", () => {
     expect((await other.agent.delete(`/api/holidays/local/${local.body.id}`)).status).toBe(404);
   });
 
-  it("Conselho não distribui missões automaticamente no feriado", () => {
-    const days = ["2031-12-22", "2031-12-23", "2031-12-24", "2031-12-25", "2031-12-26"].map((date) => ({ date, capacityMinutes: 480, holiday: date === "2031-12-25" ? "Natal" : null }));
-    const tasks = Array.from({ length: 10 }, (_, i) => ({ id: `t${i}`, estimateMinutes: null, dueDate: null, priority: "Média" as const, plannedDate: null }));
-    const r = distributeTasks(tasks, days, "2031-12-22");
-    expect(r.assignments.every((a) => a.plannedDate !== "2031-12-25")).toBe(true);
-    expect(r.dayLoads.find((d) => d.date === "2031-12-25")).toMatchObject({ holiday: "Natal", capacityMinutes: 0, tasks: 0 });
-  });
 });
 
 /* ───────────── Cozinha do Herói ───────────── */
@@ -115,51 +101,6 @@ describe("Cozinha do Herói (Open Food Facts)", () => {
 });
 
 /* ───────────── WakaTime ───────────── */
-
-describe("Tempo na Bigorna (WakaTime)", () => {
-  it("paga blocos de 30 min com teto diário e não repete", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    const day = (date: string, sec: number) => ({ grand_total: { total_seconds: sec }, languages: [{ name: "TypeScript", total_seconds: sec * 0.7 }, { name: "Python", total_seconds: sec * 0.3 }], projects: [{ name: "LifeOS", total_seconds: sec }], range: { date } });
-    const { today } = await userDayContext(getDb(), userId);
-    const r1 = await importWakaSummaries(getDb(), userId, [day("2026-01-05", 95 * 60), day("2026-01-06", 10 * 3600)], today);
-    expect(r1.xp).toBe(3 * 10 + 12 * 10);
-    const r2 = await importWakaSummaries(getDb(), userId, [day("2026-01-05", 125 * 60)], today);
-    expect(r2.xp).toBe(10); // só o 4º bloco novo
-    const r3 = await importWakaSummaries(getDb(), userId, [day("2026-01-05", 125 * 60)], today);
-    expect(r3.xp).toBe(0);
-    expect(await xpOf(userId, "source_type = 'code' AND source_id LIKE 'waka:%'")).toBe(160);
-
-    const ov = await agent.get("/api/wakatime");
-    expect(ov.status).toBe(200);
-    expect(ov.body).toMatchObject({ connected: false, xpTotal: 160 });
-    expect(ov.body.totalSeconds).toBe(125 * 60 + 10 * 3600);
-  });
-
-  it("chave recusada vira mensagem clara e nada é salvo", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    setIntegrationFetchForTests(async () => new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 }));
-    const r = await agent.post("/api/wakatime/connect").send({ key: "waka_tok_00000000000000000000" });
-    expect(r.status).toBe(422);
-    expect(r.body.error).toMatch(/WakaTime recusou/);
-    const row = await getDb().execute({ sql: "SELECT 1 FROM wakatime_connections WHERE owner_id = ?", args: [userId] });
-    expect(row.rows).toHaveLength(0);
-  });
-
-  it("guarda a chave criptografada e nunca a devolve", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    setIntegrationFetchForTests(async (url) =>
-      url.includes("/summaries") ? new Response(JSON.stringify({ data: [] }), { status: 200 }) : new Response(JSON.stringify({ data: { username: "vini" } }), { status: 200 }),
-    );
-    const key = "waka_tok_1111222233334444555566";
-    const r = await agent.post("/api/wakatime/connect").send({ key });
-    expect(r.status).toBe(201);
-    const stored = await getDb().execute({ sql: "SELECT api_key_enc FROM wakatime_connections WHERE owner_id = ?", args: [userId] });
-    expect(String(stored.rows[0]?.api_key_enc)).not.toContain(key);
-    const ov = await agent.get("/api/wakatime");
-    expect(JSON.stringify(ov.body)).not.toContain(key);
-    expect(ov.body.connection.username).toBe("vini");
-  });
-});
 
 /* ───────────── Zotero ───────────── */
 

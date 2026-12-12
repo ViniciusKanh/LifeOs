@@ -11,7 +11,7 @@ import { ApiError } from "@/services/api";
  */
 
 export const R = { borderRadius: 6 } as const;
-/** Campo de formulário no tema RPG (mesmo visual da Forja do Código). */
+/** Campo de formulário no tema RPG (mesmo visual das telas de Aventuras). */
 export const INPUT = "border border-rpg-border bg-rpg-bg-2 p-2 text-sm text-rpg-text outline-none focus:border-rpg-gold";
 
 export const errMsg = (e: unknown, fb: string) => (e instanceof ApiError || e instanceof Error ? e.message || fb : fb);

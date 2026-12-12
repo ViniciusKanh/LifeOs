@@ -10,7 +10,7 @@ import { fetchJson } from "./integrationsCore.js";
  * buscado uma única vez. Se a BrasilAPI estiver fora, devolvemos o que houver
  * em cache e um aviso — nunca inventamos datas.
  *
- * Usos: Agenda (eventos de dia inteiro), Conselho de Guerra (dia sem missões
+ * Usos: capacidade da semana no Mestre de Missões (dia sem missões
  * distribuídas automaticamente) e Raid (trégua: o chefe não se cura).
  */
 

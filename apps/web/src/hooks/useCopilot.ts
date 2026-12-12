@@ -104,10 +104,8 @@ const ACTION_KEYS: Record<CopilotActionName, string[]> = {
   concluir_tarefa: ["tasks", "projects", "contracts", "goals"],
   mover_tarefa: ["tasks", "projects", "contracts"],
   marcar_habito: ["habits", "contracts"],
-  criar_evento: ["events"],
   criar_meta: ["goals", "direction"],
   criar_projeto: ["projects"],
-  capturar_inbox: ["inbox"],
   registrar_agua: ["health"],
   registrar_treino: ["health"],
   registrar_sono: ["health"],
@@ -116,7 +114,7 @@ const ACTION_KEYS: Record<CopilotActionName, string[]> = {
 };
 
 export function invalidateAfterCopilotAction(queryClient: QueryClient, action: string) {
-  const keys = ACTION_KEYS[action as CopilotActionName] ?? ["tasks", "habits", "events"];
+  const keys = ACTION_KEYS[action as CopilotActionName] ?? ["tasks", "habits"];
   for (const key of [...keys, "habits", "analytics", "gamification", "search"]) {
     queryClient.invalidateQueries({ queryKey: [key] });
   }

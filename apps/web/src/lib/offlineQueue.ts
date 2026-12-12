@@ -1,8 +1,8 @@
 import { API_URL } from "@/services/api";
 
 /**
- * Fila offline de capturas. Quando não há conexão, POSTs de captura (Inbox,
- * tarefa rápida, nota) ficam guardados neste aparelho e são enviados assim
+ * Fila offline de capturas. Quando não há conexão, POSTs de captura
+ * (tarefa rápida, nota) ficam guardados neste aparelho e são enviados assim
  * que a conexão volta. Só entram rotas de criação idempotentes o bastante
  * para reenvio — nada de exclusão ou edição.
  *
@@ -20,7 +20,7 @@ export interface QueuedRequest {
   createdAt: string;
 }
 
-const ALLOWED = [/^\/inbox$/, /^\/tasks$/, /^\/notes$/];
+const ALLOWED = [/^\/tasks$/, /^\/notes$/];
 
 function read(): QueuedRequest[] {
   try {

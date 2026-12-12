@@ -20,7 +20,7 @@ import {
   EducationRankPanel,
   EducationRewardsAndAutomations,
   StudyPlanEditor,
-  SubjectsGrimoirePanel,
+  SubjectsPanel,
 } from "@/components/education/EducationJourney";
 
 const KIND_LABEL: Record<EducationKind, string> = {
@@ -175,7 +175,7 @@ export function EducacaoPage() {
               <ActiveEducationCard hub={hub} educationId={activeEducationId} />
               <CampaignMap hub={hub} educationId={activeEducationId} onToast={notify} />
               <div className="grid items-start gap-3 lg:grid-cols-2">
-                <SubjectsGrimoirePanel hub={hub} educationId={activeEducationId} />
+                <SubjectsPanel hub={hub} educationId={activeEducationId} />
                 <DeadlinesProjectsPanel hub={hub} educationId={activeEducationId} />
               </div>
             </div>

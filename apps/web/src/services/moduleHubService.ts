@@ -67,7 +67,7 @@ export interface EducationHub {
     weeklyGoalMinutes: number;
     studyMinutesWeek: number;
   }>;
-  subjects: Array<{ id: string; educationId: string; name: string; status: string; progressPct: number; professor: string | null; decks: Array<{ id: string; name: string }>; studyMinutesWeek: number }>;
+  subjects: Array<{ id: string; educationId: string; name: string; status: string; progressPct: number; professor: string | null; studyMinutesWeek: number }>;
   stages: EducationStage[];
   deadlines: Array<{ id: string; educationId: string; subjectName: string | null; title: string; dueDate: string; overdue: boolean }>;
   projects: Array<{ id: string; educationId: string | null; kind: string; title: string; progressPct: number; defenseDate: string | null; advisor: string | null }>;
@@ -115,7 +115,7 @@ export interface HealthHub {
   consistencyHistory: Array<{ week: string; water: number; sleep: number; move: number; mood: number }>;
 }
 
-export type AdvisorModule = "bank" | "education" | "health" | "agenda" | "council" | "missions" | "quests" | "lab" | "hero" | "treasure" | "habits" | "library" | "admin" | "today" | "contracts" | "tavern" | "forge";
+export type AdvisorModule = "education" | "health" | "missions" | "quests" | "lab" | "hero" | "habits" | "library" | "admin" | "today" | "contracts";
 export interface AdvisorAnswer {
   ai: boolean;
   items: Array<{ kind: "dado" | "inferencia" | "sugestao"; text: string }>;

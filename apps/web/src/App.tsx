@@ -38,11 +38,7 @@ const ProjetosPage = lazy(() => import("@/pages/projetos/ProjetosPage").then((m)
 const ProjetoDetalhePage = lazy(() =>
   import("@/pages/projetos/ProjetoDetalhePage").then((m) => ({ default: m.ProjetoDetalhePage }))
 );
-const InboxPage = lazy(() => import("@/pages/inbox/InboxPage").then((m) => ({ default: m.InboxPage })));
 const ProfissionalPage = lazy(() => import("@/pages/profissional/ProfissionalPage").then((m) => ({ default: m.ProfissionalPage })));
-const CalendarioPage = lazy(() =>
-  import("@/pages/calendario/CalendarioPage").then((m) => ({ default: m.CalendarioPage }))
-);
 const BibliotecaPage = lazy(() => import("@/pages/biblioteca/BibliotecaPage").then((m) => ({ default: m.BibliotecaPage })));
 const LivroDetalhePage = lazy(() =>
   import("@/pages/biblioteca/LivroDetalhePage").then((m) => ({ default: m.LivroDetalhePage }))
@@ -73,13 +69,10 @@ const BuildPage = lazy(() => import("@/pages/character-build/BuildPage").then((m
 const MapaMundoPage = lazy(() => import("@/pages/mapa/MapaMundoPage").then((m) => ({ default: m.MapaMundoPage })));
 const TimelinePage = lazy(() => import("@/pages/timeline/TimelinePage").then((m) => ({ default: m.TimelinePage })));
 const QuestsPage = lazy(() => import("@/pages/quests/QuestsPage").then((m) => ({ default: m.QuestsPage })));
-const GrimorioPage = lazy(() => import("@/pages/grimorio/GrimorioPage").then((m) => ({ default: m.GrimorioPage })));
-const ConselhoPage = lazy(() => import("@/pages/conselho/ConselhoPage").then((m) => ({ default: m.ConselhoPage })));
 const ArvoreHabilidadesPage = lazy(() => import("@/pages/arvore/ArvoreHabilidadesPage").then((m) => ({ default: m.ArvoreHabilidadesPage })));
 const MeuMundoPage = lazy(() => import("@/pages/meu-mundo/MeuMundoPage").then((m) => ({ default: m.MeuMundoPage })));
 const ClimaPage = lazy(() => import("@/pages/meu-mundo/ClimaPage").then((m) => ({ default: m.ClimaPage })));
 const SalaCinemaPage = lazy(() => import("@/pages/sala-de-cinema/SalaCinemaPage").then((m) => ({ default: m.SalaCinemaPage })));
-const ForjaCodigoPage = lazy(() => import("@/pages/forja-codigo/ForjaCodigoPage").then((m) => ({ default: m.ForjaCodigoPage })));
 const RaidPage = lazy(() => import("@/pages/aventuras/RaidPage").then((m) => ({ default: m.RaidPage })));
 const CompanheiroPage = lazy(() => import("@/pages/aventuras/CompanheiroPage").then((m) => ({ default: m.CompanheiroPage })));
 const AtlasPage = lazy(() => import("@/pages/aventuras/AtlasPage").then((m) => ({ default: m.AtlasPage })));
@@ -88,7 +81,6 @@ const BestiarioPage = lazy(() => import("@/pages/aventuras/BestiarioPage").then(
 const TempoDeJogoPage = lazy(() => import("@/pages/aventuras/TempoDeJogoPage").then((m) => ({ default: m.TempoDeJogoPage })));
 const BibliotecaMestradoPage = lazy(() => import("@/pages/biblioteca-mestrado/BibliotecaMestradoPage").then((m) => ({ default: m.BibliotecaMestradoPage })));
 const AdministracaoPage = lazy(() => import("@/pages/administracao/AdministracaoPage").then((m) => ({ default: m.AdministracaoPage })));
-const CompartilharPage = lazy(() => import("@/pages/compartilhar/CompartilharPage").then((m) => ({ default: m.CompartilharPage })));
 
 function PageFallback() {
   return (
@@ -150,10 +142,7 @@ export default function App() {
           <Route path="/forja-campanhas/:id" element={<CampanhaDetalhePage />} />
           <Route path="/projetos" element={<ProjetosPage />} />
           <Route path="/projetos/:id" element={<ProjetoDetalhePage />} />
-          <Route path="/inbox" element={<InboxPage />} />
           <Route path="/profissional" element={<ProfissionalPage />} />
-          <Route path="/calendario" element={<CalendarioPage />} />
-          <Route path="/semana" element={<Navigate to="/calendario" replace />} />
           <Route path="/biblioteca" element={<BibliotecaPage />} />
           <Route path="/biblioteca/:id" element={<LivroDetalhePage />} />
           <Route path="/educacao" element={<EducacaoPage />} />
@@ -179,15 +168,12 @@ export default function App() {
           <Route path="/quests" element={<QuestsPage />} />
           {/* Salão da Guilda removido da navegação: parceiros de compromisso seguem dentro de Metas e Contratos. */}
           <Route path="/guilda" element={<Navigate to="/metas" replace />} />
-          <Route path="/grimorio" element={<GrimorioPage />} />
-          <Route path="/conselho" element={<ConselhoPage />} />
           <Route path="/life-map" element={<Navigate to="/metas" replace />} />
           <Route path="/data-health" element={<Navigate to="/dashboard" replace />} />
           {/* Lembretes/notificações removidos: o endereço antigo volta para Hoje. */}
           <Route path="/gatilhos" element={<Navigate to="/hoje" replace />} />
           <Route path="/meu-mundo" element={<MeuMundoPage />} />
           <Route path="/meu-mundo/clima" element={<ClimaPage />} />
-          <Route path="/forja-codigo" element={<ForjaCodigoPage />} />
           <Route path="/sala-de-cinema" element={<SalaCinemaPage />} />
           <Route path="/biblioteca-mestrado" element={<BibliotecaMestradoPage />} />
           <Route path="/raid" element={<RaidPage />} />
@@ -203,7 +189,6 @@ export default function App() {
           <Route path="/administracao" element={<AdministracaoPage />} />
           <Route path="/direcao" element={<Navigate to="/metas" replace />} />
           <Route path="/notas" element={<Navigate to="/hoje" replace />} />
-          <Route path="/compartilhar" element={<CompartilharPage />} />
           <Route path="/perfil" element={<PerfilPage />} />
           <Route
             path="/configuracoes"
@@ -224,7 +209,8 @@ export default function App() {
         </Route>
 
         {/* Telas retiradas em 0.5.44 (Revisões, Taverna, Banco, Loja/Tesouro/Coleção/Inventário, Cidade
-            Inteligente, Estação das Carruagens e Forja da Inteligência): links antigos caem no Painel. */}
+            Inteligente, Estação das Carruagens e Forja da Inteligência) e em 0.5.45 (Forja do Código, Inbox/Captura,
+            Agenda, Conselho de Guerra e Grimório): links antigos caem no Painel. */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>

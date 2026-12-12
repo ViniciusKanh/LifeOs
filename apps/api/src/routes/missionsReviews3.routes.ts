@@ -22,7 +22,7 @@ function parse<T>(schema: z.ZodType<T>, body: unknown, res: Response): T | null 
 }
 function fail(res: Response, err: unknown) {
   if (err instanceof AdvisorError || err instanceof BoardError) return res.status(err.status).json({ error: err.message });
-  // Erros de serviços reaproveitados (ex.: Conselho de Guerra) também trazem status.
+  // Erros de serviços reaproveitados também trazem status.
   const s = (err as { status?: unknown })?.status;
   if (typeof s === "number" && s >= 400 && s < 500 && err instanceof Error) return res.status(s).json({ error: err.message });
   console.error("[missoes/revisoes]", err instanceof Error ? err.message : "erro");
@@ -145,7 +145,7 @@ missionAdvisorRouter.post("/recalc", async (req, res) => {
   }
 });
 missionAdvisorRouter.post("/apply", async (req, res) => {
-  const d = parse(z.object({ sessionId: id, mode, items: z.array(proposalSchema).min(1).max(6), targetTaskId: id.nullable().optional(), reserveBlocks: z.boolean().optional() }), req.body, res);
+  const d = parse(z.object({ sessionId: id, mode, items: z.array(proposalSchema).min(1).max(6), targetTaskId: id.nullable().optional() }), req.body, res);
   if (!d) return;
   try {
     return res.json(await apply(getDb(), req.user!.id, { ...d, items: d.items as MissionProposal[] }));

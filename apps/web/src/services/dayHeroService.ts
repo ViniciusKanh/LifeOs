@@ -31,8 +31,6 @@ export interface TodayHub {
   doneToday: Array<{ id: string; title: string }>;
   missions: TodayMission[];
   habits: { items: Array<{ id: string; name: string; icon: string | null; done: boolean; count: number; target: number; unit: string | null; streak: number; frequency: string }>; done: number; total: number };
-  agenda: Array<{ id: string; title: string; startsAt: string; endsAt: string | null; allDay: boolean; sourceType: string; sourceId: string | null; link: string | null; category: string | null; blockTaskId: string | null }>;
-  conflicts: Array<{ a: string; b: string; minutes: number }>;
   signals: { sleep: { minutes: number; quality: number | null } | null; mood: { mood: number | null; energy: number | null } | null; workoutMinutes: number; workouts: number; waterMl: number; readingPages: number };
   ritual: { steps: Array<{ id: string; label: string; kind: RitualKind; refId: string | null; position: number; auto: boolean; done: boolean }>; custom: boolean; done: number; total: number; history: Array<{ day: string; checks: number }> };
   rewards: { nextHabit: { habitId: string; habitName: string; days: number; missing: number; xp: number; coins: number } | null; quests: { done: number; total: number; bonusXp: number; bonusClaimed: boolean; claimable: number } | null; achievementsToday: Array<{ title: string; tier: string }> };

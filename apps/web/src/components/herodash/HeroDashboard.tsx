@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
 import { Bar, CartesianGrid, ComposedChart, Line, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, BarChart3, Bot, BookOpen, CheckSquare, Code2, Compass, Crown, Flame, GitBranch, GraduationCap, Hammer, Heart, LayoutGrid, Lock, Map as MapIcon, Pencil, Play, Repeat, Sparkles, Swords, Target, TrendingDown, TrendingUp, Trophy, Wand2, Zap } from "lucide-react";
+import { Activity, BarChart3, Bot, BookOpen, CheckSquare, Compass, Crown, Flame, GitBranch, GraduationCap, Hammer, Heart, LayoutGrid, Lock, Map as MapIcon, Pencil, Play, Repeat, Sparkles, Swords, Target, TrendingDown, TrendingUp, Trophy, Wand2, Zap } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { RPGBadge, RPGButton, RPGPortrait, RPGProgressBar, RPGToast } from "@/components/rpg";
 import { RPGProgressRing } from "@/components/rpg/RPGProgressRing";
@@ -27,7 +27,6 @@ const DIM_ICON: Record<LifeDim, JSX.Element> = {
   habits: <Repeat size={16} />,
   education: <GraduationCap size={16} />,
   knowledge: <BookOpen size={16} />,
-  code: <Code2 size={16} />,
 };
 const BORDER_TOP: Record<RpgTone, string> = {
   gold: "border-t-rpg-gold",

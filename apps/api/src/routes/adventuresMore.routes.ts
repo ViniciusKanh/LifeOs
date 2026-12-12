@@ -5,7 +5,6 @@ import { requireAuth } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
 import { IntegrationError } from "../services/integrationsCore.js";
 import { ChessError, connectLichess, disconnectLichess, getChessOverview, syncLichess } from "../services/chessArenaService.js";
-import { AocError, connectAoc, disconnectAoc, getAocOverview, setAocMember, syncAoc } from "../services/adventOfCodeService.js";
 import { EXPEDITION_KINDS, ExpeditionError, getExpeditions, saveExpeditionSettings, swapMission } from "../services/expeditionService.js";
 import { BestiaryError, connectBestiary, disconnectBestiary, getBestiary, syncBestiary } from "../services/bestiaryService.js";
 import { PodcastError, followPodcast, getPodcastOverview, markListened, removePodcastKeys, savePodcastKeys, searchPodcasts, setPodcastGoal, unfollowPodcast, unmarkListened } from "../services/podcastService.js";
@@ -13,14 +12,13 @@ import { PodcastError, followPodcast, getPodcastOverview, markListened, removePo
 /**
  * Integrações de aventura e estudo:
  *   /api/chess        → Aventuras · Arena de Xadrez (Lichess)
- *   /api/aoc          → Forja do Código · Advent of Code
  *   /api/expeditions  → Atlas · Expedições da Semana (OpenStreetMap/Overpass)
  *   /api/bestiary     → Aventuras · Bestiário (iNaturalist)
  *   /api/podcasts     → Biblioteca · Leitura em Áudio (Podcast Index)
  * Todas exigem login; toda leitura e escrita é filtrada pelo usuário autenticado.
  */
 
-const KNOWN = [ChessError, AocError, ExpeditionError, BestiaryError, PodcastError, IntegrationError];
+const KNOWN = [ChessError, ExpeditionError, BestiaryError, PodcastError, IntegrationError];
 const isKnown = (e: unknown): e is Error & { status: number } => KNOWN.some((K) => e instanceof K);
 function handler(tag: string, fallback: string) {
   return (res: Response, err: unknown) => {
@@ -68,53 +66,6 @@ chessRouter.delete("/connect", async (req, res) => {
     return res.status(204).send();
   } catch (e) {
     return chFail(res, e);
-  }
-});
-
-/* ───────────── Advent of Code ───────────── */
-export const aocRouter = Router();
-aocRouter.use(requireAuth);
-const aFail = handler("advent-of-code", "Não foi possível concluir a ação no Advent of Code.");
-const YEAR = z.coerce.number().int().min(2015).max(2100);
-aocRouter.get("/", async (req, res) => {
-  try {
-    const year = YEAR.optional().catch(undefined).parse(req.query.year);
-    return res.json(await getAocOverview(getDb(), req.user!.id, year));
-  } catch (e) {
-    return aFail(res, e);
-  }
-});
-aocRouter.post("/connect", syncLimit, async (req, res) => {
-  try {
-    const p = z.object({ session: z.string().trim().min(20, "Cole o valor do cookie 'session'.").max(400), leaderboardId: z.string().trim().min(3).max(40) }).strict().parse(req.body);
-    return res.status(201).json(await connectAoc(getDb(), req.user!.id, p));
-  } catch (e) {
-    return aFail(res, e);
-  }
-});
-aocRouter.post("/sync", syncLimit, async (req, res) => {
-  try {
-    const { year } = z.object({ year: YEAR }).strict().parse(req.body);
-    return res.json(await syncAoc(getDb(), req.user!.id, year));
-  } catch (e) {
-    return aFail(res, e);
-  }
-});
-aocRouter.put("/member", async (req, res) => {
-  try {
-    const { memberId } = z.object({ memberId: z.string().regex(/^\d{1,12}$/) }).strict().parse(req.body);
-    await setAocMember(getDb(), req.user!.id, memberId);
-    return res.json({ ok: true });
-  } catch (e) {
-    return aFail(res, e);
-  }
-});
-aocRouter.delete("/connect", async (req, res) => {
-  try {
-    await disconnectAoc(getDb(), req.user!.id);
-    return res.status(204).send();
-  } catch (e) {
-    return aFail(res, e);
   }
 });
 

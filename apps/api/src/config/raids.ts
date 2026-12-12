@@ -35,22 +35,18 @@ export const RAID_DAMAGE: Record<ActivityKind, { base: number; dailyCap: number;
   leitura: { base: 120, dailyCap: 4, byDuration: 30 },
   treino: { base: 180, dailyCap: 3, byDuration: 45 },
   estudo: { base: 150, dailyCap: 4, byDuration: 45 },
-  commit: { base: 80, dailyCap: 15 },
-  pr: { base: 200, dailyCap: 5 },
-  release: { base: 250, dailyCap: 2 },
   artigo_lido: { base: 120, dailyCap: 5 },
   artigo_fichado: { base: 160, dailyCap: 3 },
   exploracao: { base: 60, dailyCap: 5 },
-  // Um golpe por dia, proporcional ao tempo real no editor (fator de duração limitado).
-  programacao: { base: 150, dailyCap: 1, byDuration: 60 },
 };
 
-export type RaidFamily = "tarefas" | "habitos" | "leitura" | "treinos" | "estudo" | "codigo" | "exploracao";
+export type RaidFamily = "tarefas" | "habitos" | "leitura" | "treinos" | "estudo" | "exploracao";
 
 /** Efeitos semanais em rodízio determinístico (índice da semana). */
 export const RAID_EFFECTS: Array<{ key: string; name: string; description: string; families: RaidFamily[]; pct: number }> = [
   { key: "foco", name: "Foco Aprimorado", description: "Leitura, estudo e artigos causam 20% mais dano nesta Raid.", families: ["leitura", "estudo"], pct: 20 },
-  { key: "forja", name: "Forja Acesa", description: "Commits, PRs, releases e tempo programando causam 20% mais dano nesta Raid.", families: ["codigo"], pct: 20 },
+  // "Forja Acesa" (código) saiu com a Forja do Código na 0.5.45; o rodízio continua com 4 efeitos.
+  { key: "trilha", name: "Trilha Aberta", description: "Explorações no Atlas causam 25% mais dano nesta Raid.", families: ["exploracao"], pct: 25 },
   { key: "ferro", name: "Corpo de Ferro", description: "Treinos causam 20% mais dano nesta Raid.", families: ["treinos"], pct: 20 },
   { key: "disciplina", name: "Disciplina", description: "Tarefas e hábitos causam 15% mais dano nesta Raid.", families: ["tarefas", "habitos"], pct: 15 },
 ];

@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import clsx from "clsx";
 
 /**
- * Peças visuais compartilhadas do Grimório e do mural de citações.
+ * Peças visuais compartilhadas da Biblioteca (mural de citações, recomendações, meta do ano).
  * Funcionam nos dois temas: classe clássica + variante `rpg:`.
  */
 

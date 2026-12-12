@@ -2,7 +2,6 @@ import { getDb } from "../db/client.js";
 import { runDueAutomationsForAll } from "../services/automationRunner.js";
 import { Router } from "express";
 import { steamDailySnapshots } from "../services/steamService.js";
-import { wakatimeDailySync } from "../services/wakatimeService.js";
 import { lichessDailySync } from "../services/chessArenaService.js";
 import { clickUpDailySync } from "../services/clickupService.js";
 import { radarWeeklyScans } from "../services/radarService.js";
@@ -40,22 +39,21 @@ cronRouter.get("/notification-triggers", async (req, res) => {
     return res.status(401).json({ error: "Não autorizado." });
   }
   // Notificações (prazos, administração da vida, banco) foram removidas: o cron diário
-  // só roda as automações agendadas que gravam dados (Grimório, Metas…), idempotentes.
-  // Automações do Grimório e de Metas agendadas (diárias/semanais), idempotentes por dia/semana.
+  // só roda as automações agendadas que gravam dados (Metas, Educação…), idempotentes.
+  // Automações agendadas dos módulos (diárias/semanais), idempotentes por dia/semana.
   const automations = await runDueAutomationsForAll(getDb()).catch((err) => {
     console.error("[cron] automações falharam:", err);
     return { ran: 0, skipped: 0, errors: 1 };
   });
   // Snapshots diários da Steam (o gráfico de tempo por dia depende deles).
   const steamSnapshots = await steamDailySnapshots(getDb()).catch(() => 0);
-  // Integrações pessoais: WakaTime (janela de 14 dias), ClickUp (incremental) e Radar (1x por semana).
+  // Integrações pessoais: ClickUp (incremental) e Radar (1x por semana).
   // Lichess entra aqui para partidas de dias sem visita à Arena (o histórico tem limite de 60 por consulta).
-  const [waka, clickup, radar, chess] = await Promise.all([
-    wakatimeDailySync(getDb()).catch(() => 0),
+  const [clickup, radar, chess] = await Promise.all([
     clickUpDailySync(getDb()).catch(() => 0),
     radarWeeklyScans(getDb()).catch(() => 0),
     lichessDailySync(getDb()).catch(() => 0),
   ]);
-  return res.json({ automations, steamSnapshots, waka, clickup, radar, chess });
+  return res.json({ automations, steamSnapshots, clickup, radar, chess });
 });
 

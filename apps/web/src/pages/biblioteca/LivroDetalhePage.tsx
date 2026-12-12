@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, BookOpenText, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Plus, Trash2 } from "lucide-react";
 import { useBook, useBooks } from "@/hooks/useBooks";
 import { Button, Card, Field } from "@/components/ui/primitives";
 import type { BookNote, BookStatus } from "@/types";
-import { QuoteToCardModal, type QuoteForCard } from "@/components/grimorio/QuoteToCardModal";
-import { InlineToast } from "@/components/grimorio/grimoireUi";
+import { InlineToast } from "@/components/biblioteca/libraryUi";
 import { todayKey, localDateKey, dateKeyToLocalDate } from "@/utils/localDate";
 
 const NOTE_KINDS: Array<{ value: BookNote["kind"]; label: string }> = [
@@ -25,7 +24,6 @@ export function LivroDetalhePage() {
   const [noteContent, setNoteContent] = useState("");
   const [noteKind, setNoteKind] = useState<BookNote["kind"]>("note");
   const [notePage, setNotePage] = useState("");
-  const [toCard, setToCard] = useState<QuoteForCard | null>(null);
   const [toast, setToast] = useState<{ text: string; tone: "success" | "error" } | null>(null);
   const [sessionPages, setSessionPages] = useState("");
   const [sessionMinutes, setSessionMinutes] = useState("");
@@ -226,21 +224,11 @@ export function LivroDetalhePage() {
                 {n.kind !== "note" && <span className="text-[10px] font-semibold uppercase tracking-wide text-slate mr-1.5">{NOTE_KINDS.find((k) => k.value === n.kind)?.label ?? n.kind}</span>}
                 {n.content}
                 {n.page && <span className="text-xs text-slate"> · p. {n.page}</span>}
-                {(n.kind === "quote" || n.kind === "insight") && (
-                  <button
-                    type="button"
-                    onClick={() => setToCard({ id: n.id, bookId: book.id, bookTitle: book.title, bookAuthor: book.author, content: n.content, page: n.page })}
-                    className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400 rpg:text-rpg-gold-light"
-                  >
-                    <BookOpenText size={12} aria-hidden /> Virar cartão
-                  </button>
-                )}
               </div>
             ))}
           </div>
         </Card>
       </div>
-      <QuoteToCardModal quote={toCard} onClose={() => setToCard(null)} onDone={(text, tone = "success") => setToast({ text, tone })} />
       <InlineToast message={toast?.text ?? null} tone={toast?.tone} onClose={() => setToast(null)} />
     </div>
   );

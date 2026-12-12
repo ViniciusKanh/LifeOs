@@ -431,7 +431,6 @@ export function MissionAdvisor({
   const [items, setItems] = useState<MissionProposal[]>([]);
   const [confirmed, setConfirmed] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
-  const [reserve, setReserve] = useState(false);
   const [source, setSource] = useState<{ source: "missions" | "review"; ref: string | null }>({ source: "missions", ref: null });
   const listRef = useRef<HTMLDivElement>(null);
   const openTasks = tasks.filter((t) => t.status !== "Concluído");
@@ -442,7 +441,6 @@ export function MissionAdvisor({
     setItems([]);
     setConfirmed([]);
     setEditing(false);
-    setReserve(false);
   };
 
   const send = (message: string, opts: { refine?: boolean; modeOverride?: AdvisorMode; taskOverride?: string } = {}) => {
@@ -497,11 +495,11 @@ export function MissionAdvisor({
   const create = () => {
     if (!result) return;
     a.apply.mutate(
-      { sessionId: result.sessionId, mode: result.mode, items, targetTaskId: result.targetTaskId, reserveBlocks: reserve },
+      { sessionId: result.sessionId, mode: result.mode, items, targetTaskId: result.targetTaskId },
       {
         onSuccess: (r) => {
           const n = r.taskIds.length;
-          notify(r.duplicated ? "Essa proposta já tinha sido aplicada." : result.mode === "breakdown" ? "Etapas adicionadas à missão." : result.mode === "improve" ? "Missão atualizada." : `${n} missão(ões) criada(s)${r.eventsCreated ? ` e ${r.eventsCreated} bloco(s) na Agenda` : ""}.`);
+          notify(r.duplicated ? "Essa proposta já tinha sido aplicada." : result.mode === "breakdown" ? "Etapas adicionadas à missão." : result.mode === "improve" ? "Missão atualizada." : `${n} missão(ões) criada(s).`);
           onCreated?.(r.taskIds);
           reset();
         },
@@ -515,7 +513,6 @@ export function MissionAdvisor({
   };
 
   const busy = a.propose.isPending;
-  const hasBlocks = items.some((p) => p.schedule.blocks.length > 0);
   const lastAi = [...msgs].reverse().find((m) => m.ai)?.ai;
   const shell = (
     <section className={clsx("rpg-panel rpg-panel-legendary flex min-h-0 flex-col", layout === "drawer" ? "h-full" : "max-h-[calc(100vh-7rem)]")} aria-label="Conselheiro de Missões">
@@ -625,11 +622,6 @@ export function MissionAdvisor({
 
       {items.length > 0 && result ? (
         <footer className="shrink-0 space-y-2 border-t border-rpg-border/70 p-3">
-          {hasBlocks && (result.mode === "create" || result.mode === "sequence") && (
-            <label className="flex items-center gap-2 text-xs text-rpg-text/90">
-              <input type="checkbox" checked={reserve} onChange={(e) => setReserve(e.target.checked)} /> Reservar os blocos sugeridos na Agenda
-            </label>
-          )}
           <div className={clsx("grid grid-cols-2 gap-2", expanded && "sm:grid-cols-4")}>
             <RPGButton variant="secondary" onClick={() => setEditing((v) => !v)}>
               <Pencil size={14} aria-hidden /> {editing ? "Concluir edição" : "Editar detalhes"}

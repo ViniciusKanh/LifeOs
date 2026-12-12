@@ -19,7 +19,7 @@ describe("Life Score (GET /api/analytics/life-score)", () => {
     expect(score.body.health).toBe(100);
   });
 
-  it("não deixa dimensões sem nenhum dado (educação, conhecimento, código, hábitos) derrubarem a nota geral", async () => {
+  it("não deixa dimensões sem nenhum dado (educação, conhecimento, hábitos) derrubarem a nota geral", async () => {
     const { agent } = await createAuthenticatedAgent();
     // Missões sem prazo concluídas dentro da janela de 7 dias contam como entregues.
     const t1 = await agent.post("/api/tasks").send({ title: "Tarefa concluída 1" });
@@ -33,7 +33,8 @@ describe("Life Score (GET /api/analytics/life-score)", () => {
     expect(res.body).not.toHaveProperty("reading");
     expect(res.body).not.toHaveProperty("goals");
     expect(res.body).not.toHaveProperty("professional");
-    expect(res.body.missing).toEqual(expect.arrayContaining(["habits", "education", "knowledge", "code"]));
+    expect(res.body.missing).toEqual(expect.arrayContaining(["habits", "education", "knowledge"]));
+    expect(res.body).not.toHaveProperty("code");
     // Só produtividade (100) e saúde (0, dimensão do dia) entram: (100 + 0) / 2.
     expect(res.body.overall).toBe(50);
   });
@@ -82,41 +83,16 @@ describe("Life Score (GET /api/analytics/life-score)", () => {
     expect(score.body.missing).not.toContain("knowledge");
   });
 
-  it("Código mede o volume de commits da semana (o WakaTime não conta) e fica sem dado sem GitHub/AoC", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    const db = getDb();
-    // Só WakaTime conectado: continua sem dado.
-    await db.execute({ sql: "INSERT INTO wakatime_connections (owner_id, api_key_enc) VALUES (?, 'x')", args: [userId] });
-    const first = await agent.get("/api/analytics/life-score");
-    expect(first.body.missing).toContain("code");
-    const today = first.body.date as string;
-    const day = (n: number) => {
-      const d = new Date(`${today}T12:00:00Z`);
-      d.setUTCDate(d.getUTCDate() + n);
-      return d.toISOString().slice(0, 10);
-    };
-    await db.execute({ sql: "INSERT INTO wakatime_days (owner_id, day_key, total_seconds) VALUES (?, ?, 36000)", args: [userId, today] });
-    await db.execute({ sql: "INSERT INTO code_integrations (owner_id, username) VALUES (?, 'vini')", args: [userId] });
-    // Calendário de contribuições: 4 + 2 commits em dois dias.
-    await db.execute({ sql: "INSERT INTO code_contrib_days (owner_id, day_key, count) VALUES (?, ?, 4), (?, ?, 2)", args: [userId, day(-1), userId, day(-4)] });
-    // Mesmo dia coletado pelos repositórios (3 commits): vale o maior (4), sem somar duas vezes.
-    for (let i = 0; i < 3; i++)
-      await db.execute({ sql: "INSERT INTO code_events (id, owner_id, kind, external_id, repo_full_name, occurred_at, day_key) VALUES (?, ?, 'commit', ?, 'vini/lifeos', ?, ?)", args: [`ev-${userId}-${i}`, userId, `sha${i}`, `${day(-1)}T15:00:00Z`, day(-1)] });
-    // 6 de 15 commits (40 → 32) + 2 de 5 dias (40 → 8) = 40; as 10 h de WakaTime não somam nada.
-    expect((await agent.get("/api/analytics/life-score")).body.code).toBe(40);
-  });
-
   it("o snapshot grava as dimensões novas e deixa NULL o que não tem dado", async () => {
     const { agent, userId } = await createAuthenticatedAgent();
     await agent.get("/api/analytics/life-score");
-    const row = (await getDb().execute({ sql: "SELECT knowledge, code, reading, goals, professional, health FROM life_scores WHERE owner_id = ?", args: [userId] })).rows[0]!;
+    const row = (await getDb().execute({ sql: "SELECT knowledge, reading, goals, professional, health FROM life_scores WHERE owner_id = ?", args: [userId] })).rows[0]!;
     expect(row.knowledge).toBeNull();
-    expect(row.code).toBeNull();
     expect(row.reading).toBeNull();
     expect(row.goals).toBeNull();
     expect(row.professional).toBeNull();
     expect(row.health).toBe(0);
     const history = await agent.get("/api/analytics/life-score/history?days=7");
-    expect(history.body[0].missing).toEqual(expect.arrayContaining(["knowledge", "code"]));
+    expect(history.body[0].missing).toEqual(expect.arrayContaining(["knowledge"]));
   });
 });

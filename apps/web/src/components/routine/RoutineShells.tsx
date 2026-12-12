@@ -233,9 +233,9 @@ export function LibraryShell({ tab, onTab, onManual, onIsbn }: { tab: LibraryTab
           </div>
         ))}
       {tab === "trilhas" && (hub ? <TrailsPanel hub={hub} onToast={notify} /> : <Skeleton />)}
-      {tab === "aprendizados" && (hub ? <LearningsPanel hub={hub} onToast={notify} /> : <Skeleton />)}
+      {tab === "aprendizados" && (hub ? <LearningsPanel hub={hub} /> : <Skeleton />)}
       {tab === "recomendacoes" && <BookRecommendations onAdd={createBook} />}
-      {tab === "automacoes" && <AutomationsPanel module="library" title="Automações da Biblioteca" intro="Progresso, lembretes, metas, Grimório, resumo, ISBN e recomendações. Cartões e livros só são criados com a sua confirmação." />}
+      {tab === "automacoes" && <AutomationsPanel module="library" title="Automações da Biblioteca" intro="Progresso, lembretes, metas, resumo, ISBN e recomendações. Livros só são criados com a sua confirmação." />}
       {/* Leitura em Áudio: podcasts (Podcast Index) com player e XP de estudo. */}
       {tab === "audio" && <AudioReading />}
       {tab === "ia" && <AdvisorPanel module="library" title="Oráculo Literário" avatar="/assets/rpg/avatars/mago.webp" />}

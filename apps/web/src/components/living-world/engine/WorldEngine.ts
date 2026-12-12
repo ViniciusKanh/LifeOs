@@ -1614,7 +1614,7 @@ export class WorldEngine {
       const l = this.labelRects[i]!;
       if (px >= l.x && px <= l.x + l.w && py >= l.y && py <= l.y + l.h) return this.placeSelection(l.key);
     }
-    // Personagens (caixa do sprite na tela). Dos aldeões, só o ferreiro (abre a Forja do Código).
+    // Personagens (caixa do sprite na tela). Dos aldeões, só o ferreiro (abre a Forja de Campanhas).
     const chars = [...this.chars.values()].filter((c) => !c.isNpc || c.id === "npc-ferreiro").sort((a, b) => b.x + b.y - (a.x + a.y));
     for (const c of chars) {
       const s = this.toScreen(c.x, c.y, zAtFloat(c.x, c.y));

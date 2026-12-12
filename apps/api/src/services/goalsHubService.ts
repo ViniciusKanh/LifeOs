@@ -3,13 +3,13 @@ import type { Client } from "@libsql/client";
 import { extractJson, str } from "./aiJson.js";
 import { generateText, getGeminiConfig } from "./geminiService.js";
 import { todayKeyFor } from "./gamificationService.js";
-import { addDaysToKey } from "./srsEngine.js";
+import { shiftDayKey as addDaysToKey } from "./localDayService.js";
 import { computeGoalForecast, type GoalForecastResult } from "./goalForecastService.js";
 import { getAutomation, mondayKey, notifyFromAutomation } from "./automationService.js";
 
 /**
  * Metas 2.0 — central de planejamento. Tudo é derivado de dados reais
- * (goals, goal_progress, tasks, projetos, Grimório). Regras explícitas:
+ * (goals, goal_progress, tasks, projetos). Regras explícitas:
  *
  *  Progresso (%): task_based com tarefas vinculadas = concluídas/total;
  *    task_based ligada a projetos (sem tarefas diretas) = tarefas dos projetos;
@@ -75,7 +75,6 @@ export interface HubGoal {
   daysLeft: number | null;
   health: Health;
   tasks: { total: number; done: number; overdue: number; source: "tasks" | "projects" | null };
-  decks: Array<{ id: string; name: string; mode: string }>;
   projects: Array<{ id: string; name: string }>;
   campaigns: Array<{ id: string; title: string }>;
   lastActivityAt: string | null;
@@ -86,7 +85,7 @@ export interface HubGoal {
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 
 export async function loadHubGoals(db: Client, ownerId: string, today: string, stalledDays = 14): Promise<HubGoal[]> {
-  const [goals, directTasks, projectTasks, decks, projects, campaigns, progress, lastTaskDone] = await Promise.all([
+  const [goals, directTasks, projectTasks, projects, campaigns, progress, lastTaskDone] = await Promise.all([
     db.execute({ sql: "SELECT * FROM goals WHERE owner_id = ? AND parent_goal_id IS NULL ORDER BY status = 'active' DESC, due_date IS NULL, due_date, created_at", args: [ownerId] }),
     db.execute({
       sql: `SELECT goal_id, COUNT(*) AS total, SUM(CASE WHEN status = 'Concluído' THEN 1 ELSE 0 END) AS done,
@@ -101,7 +100,6 @@ export async function loadHubGoals(db: Client, ownerId: string, today: string, s
             WHERE p.owner_id = ? AND p.goal_id IS NOT NULL AND p.archived_at IS NULL GROUP BY p.goal_id`,
       args: [today, ownerId],
     }),
-    db.execute({ sql: "SELECT id, name, goal_id, goal_sync_mode FROM flashcard_decks WHERE owner_id = ? AND goal_id IS NOT NULL AND archived_at IS NULL", args: [ownerId] }),
     db.execute({ sql: "SELECT id, name, goal_id FROM projects WHERE owner_id = ? AND goal_id IS NOT NULL AND archived_at IS NULL", args: [ownerId] }),
     db.execute({ sql: "SELECT id, title, goal_id FROM campaigns WHERE owner_id = ? AND goal_id IS NOT NULL AND status != 'archived'", args: [ownerId] }),
     db.execute({ sql: "SELECT goal_id, value, recorded_at FROM goal_progress WHERE owner_id = ? ORDER BY recorded_at ASC", args: [ownerId] }),
@@ -123,7 +121,6 @@ export async function loadHubGoals(db: Client, ownerId: string, today: string, s
   };
   const direct = new Map((directTasks.rows as unknown as Row[]).map((r) => [String(r.goal_id), { total: Number(r.total), done: Number(r.done), overdue: Number(r.overdue) }]));
   const viaProject = new Map((projectTasks.rows as unknown as Row[]).map((r) => [String(r.goal_id), { total: Number(r.total), done: Number(r.done), overdue: Number(r.overdue) }]));
-  const deckMap = group(decks.rows as unknown as Row[], "goal_id", (r) => ({ id: String(r.id), name: String(r.name), mode: String(r.goal_sync_mode) }));
   const projMap = group(projects.rows as unknown as Row[], "goal_id", (r) => ({ id: String(r.id), name: String(r.name) }));
   const campMap = group(campaigns.rows as unknown as Row[], "goal_id", (r) => ({ id: String(r.id), title: String(r.title) }));
   const progMap = group(progress.rows as unknown as Row[], "goal_id", (r) => ({ value: Number(r.value), recordedAt: String(r.recorded_at) }));
@@ -171,7 +168,6 @@ export async function loadHubGoals(db: Client, ownerId: string, today: string, s
 
     const automations: string[] = [];
     if (tasks.source) automations.push(tasks.source === "tasks" ? "Progresso pelas tarefas" : "Progresso pelos projetos");
-    if ((deckMap.get(id) ?? []).length > 0) automations.push("Sincronizada com o Grimório");
 
     return {
       id,
@@ -194,7 +190,6 @@ export async function loadHubGoals(db: Client, ownerId: string, today: string, s
       daysLeft,
       health,
       tasks,
-      decks: deckMap.get(id) ?? [],
       projects: projMap.get(id) ?? [],
       campaigns: campMap.get(id) ?? [],
       lastActivityAt,
@@ -347,7 +342,7 @@ export async function getGoalInsights(db: Client, ownerId: string) {
     else if (g.health === "risk") out.push({ kind: "risk", goalId: g.id, title: `${g.title} está abaixo do ritmo`, detail: `Esperado ${g.expectedPct}% pelo tempo decorrido; realizado ${g.progressPct}%.`, provenance: "inferência" });
     else if (g.health === "stalled") out.push({ kind: "stalled", goalId: g.id, title: `${g.title} está parada`, detail: `Nenhum avanço desde ${g.lastActivityAt!.slice(0, 10).split("-").reverse().join("/")}.`, provenance: "dado" });
     if (g.tasks.overdue > 0) out.push({ kind: "bottleneck", goalId: g.id, title: `Gargalo em ${g.title}`, detail: `${g.tasks.overdue} tarefa(s) vinculada(s) atrasada(s) seguram o progresso.`, provenance: "dado" });
-    if (g.tasks.total === 0 && g.decks.length === 0 && !g.nextAction && g.kind === "task_based") {
+    if (g.tasks.total === 0 && !g.nextAction && g.kind === "task_based") {
       out.push({ kind: "no_plan", goalId: g.id, title: `${g.title} não tem plano`, detail: "Sem tarefas, baralho ou próxima ação. Use “Planejar com IA” ou crie a primeira tarefa.", provenance: "sugestão" });
     }
   }

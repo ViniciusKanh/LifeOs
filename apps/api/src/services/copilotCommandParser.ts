@@ -30,7 +30,6 @@ export type LocalCommand =
   | { action: "criar_tarefa"; title: string; dueDate: string | null; priority: Priority }
   | { action: "criar_meta"; title: string; dueDate: string | null }
   | { action: "criar_projeto"; name: string }
-  | { action: "capturar_inbox"; content: string }
   | { action: "registrar_sono"; date: string; bedTime: string; wakeTime: string }
   | { action: "registrar_humor"; mood: number; energy: number; date: string }
   | { action: "marcar_habito"; habitQuery: string; date: string }
@@ -312,12 +311,6 @@ function parseProject(t: Txt): LocalCommand | null {
   return { action: "criar_projeto", name: capitalize(m[1].raw).slice(0, 160) };
 }
 
-function parseInbox(t: Txt): LocalCommand | null {
-  const m = match(t, /^(?:nota|anotar|anota|capturar|captura|inbox|ideia|lembrete)\s*:?\s+(.+)$/);
-  if (!m || !m[1].raw) return null;
-  return { action: "capturar_inbox", content: m[1].raw.slice(0, 2000) };
-}
-
 function parseSleep(t: Txt, todayKey: string): LocalCommand | null {
   if (!/^dormi\b/.test(t.f)) return null;
   const m = /^dormi\s+(?:das?\s+)?(\d{1,2})(?:[:h](\d{2}))?\s*h?\s*(?:as|a|ate|-)\s*(\d{1,2})(?:[:h](\d{2}))?\s*h?(.*)$/.exec(t.f);
@@ -385,7 +378,6 @@ export function parseLocalCommand(input: string, todayKey: string): LocalCommand
     parseTask(t, todayKey) ??
     parseGoal(t, todayKey) ??
     parseProject(t) ??
-    parseInbox(t) ??
     parseHabit(t, todayKey) ??
     parseComplete(t)
   );

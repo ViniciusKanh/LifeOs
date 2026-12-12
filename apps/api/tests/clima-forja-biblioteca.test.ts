@@ -2,13 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedAgent } from "./helpers.js";
 import { getDb } from "../src/db/client.js";
 import { worldWeatherVisual } from "../src/services/weatherCodeUtils.js";
-import { forgeLevelFromXp, setGithubFetchForTests } from "../src/services/codeForgeService.js";
 import { normalizeDoi, setResearchFetchForTests, abstractFromInverted } from "../src/services/researchProviders.js";
 import { formatCitation } from "../src/services/citationFormat.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
-  setGithubFetchForTests(null);
   setResearchFetchForTests(null);
 });
 
@@ -61,92 +59,6 @@ describe("Clima real no Meu Mundo", () => {
     expect((await agent.put("/api/world/settings").send({ weatherIntensity: 5 })).status).toBe(400);
     const w = await agent.get("/api/world");
     expect(w.body.settings).toMatchObject({ weatherEnabled: false, weatherIntensity: 1, weatherParticles: false });
-  });
-});
-
-/* ───────────── Forja do Código ───────────── */
-
-type Handler = (url: string) => { status?: number; body: unknown; headers?: Record<string, string> };
-function fakeGithub(handler: Handler) {
-  setGithubFetchForTests(async (url) => {
-    const r = handler(url);
-    return { ok: (r.status ?? 200) < 400, status: r.status ?? 200, headers: { get: (n: string) => r.headers?.[n.toLowerCase()] ?? null }, json: async () => r.body };
-  });
-}
-
-const today = new Date().toISOString();
-const commits = (n: number, prefix = "c") => Array.from({ length: n }, (_, i) => ({ sha: `${prefix}${i}`, html_url: `https://github.com/x/${prefix}${i}`, commit: { message: i === 0 ? "Merge branch 'main'" : `feat: item ${i}`, author: { date: today }, committer: null } }));
-
-function githubWorld(opts: { commitsPerRepo?: number } = {}): Handler {
-  return (url) => {
-    if (url.endsWith("/users/vitor-dev")) return { body: { login: "vitor-dev" } };
-    if (url.includes("/users/vitor-dev/repos")) return { body: [{ id: 1, full_name: "vitor-dev/LifeOS", description: "Vila", language: "TypeScript", html_url: "https://github.com/vitor-dev/LifeOS", private: false, pushed_at: today, fork: false }] };
-    if (url.includes("/repos/vitor-dev/LifeOS/commits")) return { body: commits(opts.commitsPerRepo ?? 3) };
-    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return { body: { total_count: 1, items: [{ id: 900, number: 9, title: "Forja", html_url: "https://github.com/pr/9", created_at: today, closed_at: today, repository_url: "https://api.github.com/repos/vitor-dev/LifeOS", pull_request: { merged_at: today } }] } };
-    if (url.includes("/search/issues") && url.includes("is%3Aopen")) return { body: { total_count: 4, items: [] } };
-    if (url.includes("/search/issues")) return { body: { total_count: 1, items: [{ id: 900, number: 9, title: "Forja", html_url: "https://github.com/pr/9", created_at: today, closed_at: null, repository_url: "https://api.github.com/repos/vitor-dev/LifeOS" }] } };
-    if (url.includes("/events")) return { body: [{ id: "e1", type: "ReleaseEvent", created_at: today, repo: { name: "vitor-dev/LifeOS" }, payload: { action: "published", release: { id: 77, name: "v1.0", tag_name: "v1.0", html_url: "https://github.com/r/77" } } }] };
-    return { status: 404, body: {} };
-  };
-}
-
-describe("Forja do Código", () => {
-  it("níveis da oficina crescem com o XP", () => {
-    expect(forgeLevelFromXp(0).level).toBe(1);
-    expect(forgeLevelFromXp(120).level).toBe(2);
-    expect(forgeLevelFromXp(359).level).toBe(2);
-    expect(forgeLevelFromXp(360).level).toBe(3);
-  });
-
-  it("conecta no modo público, importa atividade real e não duplica XP ao sincronizar de novo", async () => {
-    const { agent, userId } = await createAuthenticatedAgent();
-    fakeGithub(githubWorld());
-    const c = await agent.post("/api/code-forge/connect").send({ username: "vitor-dev" });
-    expect(c.status).toBe(201);
-    expect(c.body.sync.ok).toBe(true);
-    const o = (await agent.get("/api/code-forge")).body;
-    // 3 commits (o de merge é registrado mas não pontua), PR aberta, PR mesclada e release.
-    expect(o.counts).toMatchObject({ commit: 3, pr_opened: 1, pr_merged: 1, release: 1, openPrs: 4 });
-    expect(o.xp.total).toBe(2 * 10 + 25 + 60 + 100);
-    expect(o.repos[0]).toMatchObject({ fullName: "vitor-dev/LifeOS", commits: 3, monitored: true });
-    expect(o.heatmap.source).toBe("imported_activity");
-    expect(o.heatmap.days.some((d: { count: number | null }) => d.count === null)).toBe(true);
-    // Sincronizar de novo (forçado no serviço) não soma nada.
-    const { syncGithub } = await import("../src/services/codeForgeService.js");
-    const again = await syncGithub(getDb(), userId, { force: true });
-    expect(again).toMatchObject({ inserted: 0, xp: 0 });
-    const xp = await getDb().execute({ sql: "SELECT COALESCE(SUM(xp),0) AS x FROM xp_events WHERE owner_id = ? AND source_type = 'code'", args: [userId] });
-    expect(Number(xp.rows[0]!.x)).toBe(205);
-    // Sincronização manual logo em seguida respeita o intervalo mínimo.
-    expect((await agent.post("/api/code-forge/sync")).status).toBe(429);
-  });
-
-  it("respeita o teto diário de commits e as regras desligadas; isola por usuário", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    const other = await createAuthenticatedAgent();
-    fakeGithub(githubWorld({ commitsPerRepo: 40 }));
-    await agent.post("/api/code-forge/connect").send({ username: "vitor-dev" });
-    const o = (await agent.get("/api/code-forge")).body;
-    expect(o.counts.commit).toBe(40);
-    expect(o.recent.filter((e: { kind: string; xp: number }) => e.kind === "commit" && e.xp > 0)).toHaveLength(15);
-    expect((await agent.put("/api/code-forge/rules").send({ commit: false })).body.commit).toBe(false);
-    expect((await agent.put("/api/code-forge/rules").send({ hack: true })).status).toBe(400);
-    const theirs = (await other.agent.get("/api/code-forge")).body;
-    expect(theirs).toMatchObject({ connected: false, xp: { total: 0 } });
-    expect(theirs.repos).toHaveLength(0);
-  });
-
-  it("trata limite do GitHub sem quebrar e desconecta apagando o token", async () => {
-    const { agent } = await createAuthenticatedAgent();
-    fakeGithub((url) => (url.endsWith("/users/vitor-dev") ? { body: { login: "vitor-dev" } } : { status: 403, body: {}, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1999999999" } }));
-    const c = await agent.post("/api/code-forge/connect").send({ username: "vitor-dev" });
-    expect(c.status).toBe(201);
-    expect(c.body.sync.ok).toBe(false);
-    const o = (await agent.get("/api/code-forge")).body;
-    expect(o.integration.lastSyncStatus).toBe("rate_limited");
-    expect(JSON.stringify(o)).not.toContain("token_enc");
-    expect((await agent.delete("/api/code-forge/connect")).status).toBe(204);
-    expect((await agent.get("/api/code-forge")).body.connected).toBe(false);
   });
 });
 

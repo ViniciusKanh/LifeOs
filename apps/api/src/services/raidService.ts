@@ -336,7 +336,6 @@ function objectivesFor(baseline: RaidRow["baseline"], strikes: Strike[]) {
     // Leitura continua causando dano normalmente, só não é mais objetivo semanal.
     { key: "estudo", label: "Estudar (sessões de estudo e fichamentos)", target: target("estudo", 2), done: done("estudo") },
   ];
-  if ((avg.codigo ?? 0) > 0 || done("codigo") > 0) items.push({ key: "codigo", label: "Commits e PRs", target: target("codigo", 5), done: done("codigo") });
   if ((avg.habitos ?? 0) > 0 || done("habitos") > 0) items.push({ key: "habitos", label: "Check-ins de hábitos", target: target("habitos", 7), done: done("habitos") });
   return items.map((i) => ({ ...i, done: Math.min(i.done, i.target), complete: i.done >= i.target }));
 }

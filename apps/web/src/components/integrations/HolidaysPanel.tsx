@@ -18,8 +18,9 @@ function bridgeHint(date: string): string | null {
 
 /**
  * Festivais do Reino — feriados nacionais (BrasilAPI) + locais do usuário.
- * Mostram-se na Agenda; opcionalmente o Conselho não distribui missões neles
- * e a Raid entra em trégua (o chefe não se cura).
+ * Opcionalmente o Mestre de Missões não conta capacidade nesses dias e a Raid
+ * entra em trégua (o chefe não se cura). A Agenda e o Conselho saíram na 0.5.45;
+ * a preferência continua gravada como "council" no banco.
  */
 export function HolidaysPanel({ today, onToast }: { today: string; onToast: (msg: string, tone?: "success" | "error") => void }) {
   const year = Number(today.slice(0, 4));
@@ -71,8 +72,8 @@ export function HolidaysPanel({ today, onToast }: { today: string; onToast: (msg
           {prefs && (
             <div className="space-y-1.5 border-t border-rpg-border pt-2 text-xs text-rpg-muted">
               <label className="flex items-center justify-between gap-2">
-                <span>Conselho de Guerra não distribui missões em feriados</span>
-                <RPGSwitch checked={prefs.council} label="Feriados no Conselho de Guerra" onChange={() => a.prefs.mutate({ council: !prefs.council })} />
+                <span>Mestre de Missões não conta capacidade em feriados</span>
+                <RPGSwitch checked={prefs.council} label="Feriados no Mestre de Missões" onChange={() => a.prefs.mutate({ council: !prefs.council })} />
               </label>
               <label className="flex items-center justify-between gap-2">
                 <span>Trégua na Raid: o Chefe da Semana não se cura em feriados</span>

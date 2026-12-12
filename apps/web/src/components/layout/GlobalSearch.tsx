@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, BookOpen, CornerDownLeft, Dumbbell, Flag, FolderLock, GanttChartSquare, GraduationCap, Inbox, ListChecks, NotebookText, PiggyBank, Plus, Repeat, ScrollText, Search, Sparkles, Target, Trophy, Upload, X, Zap } from "lucide-react";
+import { ArrowRight, BookOpen, CornerDownLeft, Dumbbell, Flag, FolderLock, GanttChartSquare, GraduationCap, ListChecks, NotebookText, PiggyBank, Plus, Repeat, ScrollText, Search, Sparkles, Target, Trophy, Upload, X } from "lucide-react";
 import { useGlobalSearch } from "@/hooks/useGlobalSearch";
 import { useAuth } from "@/hooks/useAuth";
-import { inboxService } from "@/services/inboxService";
 import { api } from "@/services/api";
 import { allDestinations, findNavItem } from "./navConfig";
 import { openCommandPalette } from "@/hooks/useCommandPalette";
@@ -60,18 +59,6 @@ function usePaletteItems(query: string, close: () => void) {
     if (q.length >= 2) {
       actions.push(
         {
-          id: "capture",
-          section: "Ações",
-          label: `Capturar “${q}” no Inbox`,
-          icon: Inbox,
-          tone: "bg-brand-500/10 text-brand-600",
-          run: async () => {
-            const r = await inboxService.capture(q);
-            setToast(r ? "Capturado no Inbox." : "Sem conexão: guardado no aparelho.");
-            close();
-          },
-        },
-        {
           id: "task",
           section: "Ações",
           label: `Criar tarefa “${q}”`,
@@ -89,7 +76,6 @@ function usePaletteItems(query: string, close: () => void) {
     const fixed: PaletteItem[] = [
       { id: "new-task", section: "Ações", label: "Nova tarefa", sub: "Abre o formulário completo", icon: Plus, tone: "bg-signal/15 text-signal-deep dark:text-signal", run: go("/tarefas?nova=1") },
       { id: "new-admin", section: "Ações", label: "Novo vencimento, manutenção ou documento", icon: FolderLock, tone: "bg-cat-blue/10 text-cat-blue", run: go("/administracao?novo=1") },
-      { id: "capture-page", section: "Ações", label: "Captura rápida (ditar ou colar)", icon: Zap, tone: "bg-brand-500/10 text-brand-600", run: go("/compartilhar") },
       { id: "import", section: "Ações", label: "Importar tarefas (Todoist, Notion, Google Tasks)", icon: Upload, tone: "bg-cat-blue/10 text-cat-blue", run: go("/tarefas?importar=1") },
     ].filter((a) => !nq || norm(a.label).includes(nq)) as PaletteItem[];
 

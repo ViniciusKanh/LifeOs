@@ -145,7 +145,6 @@ export interface WorldDecorObject {
 export interface WorldPendencies {
   overdue: number;
   dueToday: number;
-  cardsDue: number;
   claimable: number;
   loanOverdue: number;
   ordersPending: number;

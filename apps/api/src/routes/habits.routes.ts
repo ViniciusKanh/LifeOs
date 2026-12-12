@@ -37,7 +37,7 @@ const updateHabitSchema = z.object({
 async function assertAutoSourceAvailable(db: ReturnType<typeof getDb>, source: string | null | undefined): Promise<string | null> {
   if (!source) return null;
   const info = (await listAutoSources(db)).find((s) => s.key === source);
-  return info?.available ? null : "Essa fonte automática ainda não está disponível.";
+  return info?.available ? null : "Essa fonte automática não está disponível.";
 }
 
 /** Sincronização preguiçosa: ao listar, os hábitos automáticos de hoje refletem as fontes reais. */

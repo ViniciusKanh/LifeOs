@@ -31,7 +31,7 @@ export function useMissionAdvisor() {
     propose: useMutation({ mutationFn: (input: ProposeInput) => missions3Service.propose(input) }),
     recalc: useMutation({ mutationFn: (p: MissionProposal) => missions3Service.recalc(p) }),
     apply: useMutation({
-      mutationFn: (input: { sessionId: string; mode: AdvisorMode; items: MissionProposal[]; targetTaskId?: string | null; reserveBlocks?: boolean }) => missions3Service.apply(input),
+      mutationFn: (input: { sessionId: string; mode: AdvisorMode; items: MissionProposal[]; targetTaskId?: string | null}) => missions3Service.apply(input),
       onSuccess: () => {
         sync();
         triggerAchievementsCheck();

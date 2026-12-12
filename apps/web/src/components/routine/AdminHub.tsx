@@ -147,7 +147,6 @@ export function DueCalendar({ hub, month, onMonth }: { hub: AdminHub; month: str
           {!selDay.due.length && !selDay.done.length && <li className="text-rpg-muted">Nada neste dia.</li>}
         </ul>
       )}
-      <Link to="/calendario" className="mt-1 inline-flex min-h-[32px] items-center text-xs text-rpg-blue hover:underline">Ver na Agenda →</Link>
     </KitSection>
   );
 }

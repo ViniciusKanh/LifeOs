@@ -6,7 +6,7 @@ import { useAutomationRuns, useAutomations } from "@/hooks/useAutomations";
 import type { Automation, AutomationModule } from "@/services/automationsService";
 
 /**
- * Central de automações (Grimório e Metas). Cada automação é real:
+ * Central de automações dos módulos. Cada automação é real:
  * liga/desliga persistido, configuração validada no servidor, "Executar
  * agora", última/próxima execução e histórico. Compartilhada pelas duas telas.
  */
@@ -35,7 +35,6 @@ const LABELS: Record<string, { label: string; suffix?: string; min?: number; max
   stalledDays: { label: "Considerar parada após", suffix: "dias", min: 3, max: 90 },
   tasksPerDay: { label: "Tarefas por dia", min: 1, max: 10 },
   includeWeekend: { label: "Incluir fim de semana" },
-  deckId: { label: "Baralho de destino" },
   // Banco
   split_cofre_livre: { label: "Cofre Livre", suffix: "%", min: 0, max: 100 },
   split_cofre_aventureiro: { label: "Cofre do Aventureiro", suffix: "%", min: 0, max: 100 },
@@ -72,14 +71,12 @@ const fmt = (iso: string | null) => {
 
 export function AutomationsPanel({
   module,
-  decks = [],
   keys,
   title = "Automações",
   intro,
   icon,
 }: {
   module: AutomationModule;
-  decks?: Array<{ id: string; name: string }>;
   keys?: string[];
   title?: string;
   intro?: ReactNode;
@@ -118,7 +115,6 @@ export function AutomationsPanel({
           <AutomationCard
             key={a.key}
             automation={a}
-            decks={decks}
             busy={(update.isPending && update.variables?.automationKey === a.key) || (run.isPending && run.variables === a.key)}
             result={result[a.key]}
             onToggle={() => update.mutate({ automationKey: a.key, patch: { enabled: !a.enabled } })}
@@ -146,7 +142,6 @@ export function AutomationsPanel({
 
 function AutomationCard({
   automation: a,
-  decks,
   busy,
   result,
   onToggle,
@@ -154,7 +149,6 @@ function AutomationCard({
   onRun,
 }: {
   automation: Automation;
-  decks: Array<{ id: string; name: string }>;
   busy: boolean;
   result?: { status: string; summary: string };
   onToggle: () => void;
@@ -229,26 +223,6 @@ function AutomationCard({
           {configKeys.map((k) => {
             const meta = LABELS[k];
             const v = a.config[k];
-            if (k === "deckId") {
-              return (
-                <label key={k} className="text-[11px] text-rpg-muted sm:col-span-2">
-                  {meta.label}
-                  <select
-                    className="mt-0.5 w-full border border-rpg-border bg-rpg-bg px-2 py-1.5 text-sm text-rpg-text"
-                    style={{ borderRadius: 3 }}
-                    value={typeof v === "string" ? v : ""}
-                    onChange={(e) => onConfig({ deckId: e.target.value || null })}
-                  >
-                    <option value="">Primeiro baralho ativo</option>
-                    {decks.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              );
-            }
             if (typeof v === "boolean") {
               return (
                 <label key={k} className="flex items-center gap-2 text-xs text-rpg-text">

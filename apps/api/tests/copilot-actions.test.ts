@@ -59,7 +59,7 @@ describe("Parser local de comandos (sem IA)", () => {
     expect(parseLocalCommand("treino de perna", FRI)).toBeNull();
   });
 
-  it("leitura, tarefa, meta, projeto, inbox", () => {
+  it("leitura, tarefa, meta e projeto", () => {
     expect(parseLocalCommand("li 20 páginas de Duna ontem", FRI)).toEqual({
       action: "registrar_leitura",
       bookQuery: "Duna",
@@ -81,10 +81,8 @@ describe("Parser local de comandos (sem IA)", () => {
     });
     expect(parseLocalCommand("meta ler 12 livros", FRI)).toMatchObject({ action: "criar_meta", title: "Ler 12 livros", dueDate: null });
     expect(parseLocalCommand("novo projeto Mudança de casa", FRI)).toEqual({ action: "criar_projeto", name: "Mudança de casa" });
-    expect(parseLocalCommand("nota: ligar para o João sobre o orçamento", FRI)).toEqual({
-      action: "capturar_inbox",
-      content: "ligar para o João sobre o orçamento",
-    });
+    // A Inbox saiu na 0.5.45: "nota: ..." não vira mais comando local.
+    expect(parseLocalCommand("nota: ligar para o João sobre o orçamento", FRI)).toBeNull();
   });
 
   it("sono e humor: sem dado essencial pede esclarecimento em vez de inventar", () => {
@@ -206,9 +204,9 @@ describe("Copilot com ações reais (POST /api/copilot/assist, /parse e /assist/
     expect(await count("SELECT COUNT(*) AS n FROM mood_entries WHERE owner_id = ? AND mood = 4 AND energy = 3", [userId])).toBe(1);
   });
 
-  it("criar_tarefa, criar_meta, criar_projeto e capturar_inbox gravam para o dono", async () => {
+  it("criar_tarefa, criar_meta e criar_projeto gravam para o dono", async () => {
     const { agent, userId } = await createAuthenticatedAgent();
-    for (const message of ["tarefa Revisar contrato amanhã alta", "meta ler 12 livros", "novo projeto Reforma", "nota comprar pilhas"]) {
+    for (const message of ["tarefa Revisar contrato amanhã alta", "meta ler 12 livros", "novo projeto Reforma"]) {
       const { proposal } = (await agent.post("/api/copilot/parse").send({ message })).body;
       const res = await agent.post("/api/copilot/assist/confirm").send({ action: proposal.action, args: proposal.args });
       expect(res.status).toBe(200);
@@ -218,7 +216,6 @@ describe("Copilot com ações reais (POST /api/copilot/assist, /parse e /assist/
     expect(task.due_date).toBeTruthy();
     expect(await count("SELECT COUNT(*) AS n FROM goals WHERE owner_id = ? AND title = 'Ler 12 livros'", [userId])).toBe(1);
     expect(await count("SELECT COUNT(*) AS n FROM projects WHERE owner_id = ? AND name = 'Reforma'", [userId])).toBe(1);
-    expect(await count("SELECT COUNT(*) AS n FROM inbox_items WHERE owner_id = ? AND content = 'comprar pilhas'", [userId])).toBe(1);
   });
 
   it("concluir_tarefa usa o mesmo fluxo do Kanban (XP) e nunca conclui tarefa de outro usuário", async () => {

@@ -42,7 +42,7 @@ function TimelineRow({ event }: { event: TimelineEvent }) {
 /**
  * Timeline — histórico automático e cronológico de tudo que foi registrado
  * no LifeOS (tarefas concluídas, hábitos, saúde, leitura, foco, conquistas,
- * Banco, Guilda, Conselho de Guerra...). Consome GET /api/analytics/timeline,
+ * Guilda, Campanhas...). Consome GET /api/analytics/timeline,
  * um endpoint que já existia pronto no backend mas nunca teve tela — ver
  * claude/analise-funcoes-2026-10-27.md. Período começa em 14 dias e cresce
  * com "carregar mais", sem paginação por cursor (o endpoint é por data).

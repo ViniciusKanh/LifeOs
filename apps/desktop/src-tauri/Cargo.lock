@@ -2132,7 +2132,7 @@ dependencies = [
 
 [[package]]
 name = "lifeos-desktop"
-version = "0.5.44"
+version = "0.5.45"
 dependencies = [
  "serde_json",
  "tauri",

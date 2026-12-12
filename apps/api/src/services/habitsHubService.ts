@@ -418,7 +418,7 @@ export async function runHabitWeeklyReview(db: Client, ownerId: string, config: 
   return { status: "ok", summary: body };
 }
 
-/** E · Planejamento: sugere horários livres de hoje na Agenda (só sugestão, nada é agendado). */
+/** E · Planejamento: sugere horários livres de hoje (só sugestão, nada é agendado). */
 export async function suggestHabitSlots(db: Client, ownerId: string) {
   const hub = await getHabitsHub(db, ownerId);
   const pending = hub.ritual.items.filter((i) => !i.done);
@@ -441,5 +441,5 @@ export async function suggestHabitSlots(db: Client, ownerId: string) {
       from = slot + 20;
     }
   }
-  return { day: hub.today, suggestions: out, basis: `${busy.length} compromisso(s) com horário considerados na Agenda de hoje.` };
+  return { day: hub.today, suggestions: out, basis: `${busy.length} compromisso(s) com horário considerados hoje.` };
 }

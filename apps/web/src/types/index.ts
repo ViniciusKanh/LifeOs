@@ -730,13 +730,12 @@ export interface LifeScoreBreakdown {
   habits: number;
   education: number;
   knowledge: number;
-  code: number;
   /** Dimensões sem dado (ficam fora da média geral). */
   missing: LifeDim[];
 }
 
 /** Dimensões oficiais do Life Score — espelho de apps/api/src/config/lifeScore.ts. */
-export const LIFE_DIMS = ["productivity", "health", "habits", "education", "knowledge", "code"] as const;
+export const LIFE_DIMS = ["productivity", "health", "habits", "education", "knowledge"] as const;
 export type LifeDim = (typeof LIFE_DIMS)[number];
 
 export interface RangeMetrics {

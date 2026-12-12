@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { personalIntegrations as svc, type MealInput } from "@/services/personalIntegrationsService";
 import { RESEARCH_KEY } from "@/hooks/useResearch";
 
-/** Hooks das integrações pessoais (Zotero, Radar, WakaTime, ClickUp, refeições, feriados). */
+/** Hooks das integrações pessoais (Zotero, Radar, ClickUp, refeições, feriados). */
 
 function useRefresh(...keys: ReadonlyArray<readonly unknown[]>) {
   const qc = useQueryClient();
@@ -15,7 +15,6 @@ function useRefresh(...keys: ReadonlyArray<readonly unknown[]>) {
 
 export const ZOTERO_KEY = ["zotero"] as const;
 export const RADAR_KEY = ["radar"] as const;
-export const WAKA_KEY = ["wakatime"] as const;
 export const CLICKUP_KEY = ["clickup"] as const;
 export const NUTRITION_KEY = ["nutrition"] as const;
 export const HOLIDAYS_KEY = ["holidays"] as const;
@@ -39,16 +38,6 @@ export function useRadarActions() {
     removeTopic: useMutation({ mutationFn: svc.radar.removeTopic, onSuccess: refresh }),
     scan: useMutation({ mutationFn: (force?: boolean) => svc.radar.scan(force), onSettled: refresh }),
     decide: useMutation({ mutationFn: ({ key, decision }: { key: string; decision: "salvar" | "dispensar" | "desfazer" }) => svc.radar.decide(key, decision), onSettled: refresh }),
-  };
-}
-
-export const useWakatime = () => useQuery({ queryKey: WAKA_KEY, queryFn: svc.waka.overview, staleTime: 60_000 });
-export function useWakatimeActions() {
-  const refresh = useRefresh(WAKA_KEY, ["code-forge"]);
-  return {
-    connect: useMutation({ mutationFn: svc.waka.connect, onSettled: refresh }),
-    sync: useMutation({ mutationFn: svc.waka.sync, onSettled: refresh }),
-    disconnect: useMutation({ mutationFn: svc.waka.disconnect, onSuccess: refresh }),
   };
 }
 
@@ -78,7 +67,7 @@ export function useNutritionActions() {
 export const useHolidays = (year: number) => useQuery({ queryKey: [...HOLIDAYS_KEY, year], queryFn: () => svc.holidays.list(year), staleTime: 60 * 60_000 });
 export function useHolidayActions() {
   // Feriados mudam a Agenda, a distribuição do Conselho e a trégua da Raid.
-  const refresh = useRefresh(HOLIDAYS_KEY, ["events"], ["calendar"], ["adventures", "raid"], ["war-council"]);
+  const refresh = useRefresh(HOLIDAYS_KEY, ["adventures", "raid"], ["planning"]);
   return {
     prefs: useMutation({ mutationFn: svc.holidays.prefs, onSuccess: refresh }),
     addLocal: useMutation({ mutationFn: ({ date, name }: { date: string; name: string }) => svc.holidays.addLocal(date, name), onSuccess: refresh }),

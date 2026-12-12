@@ -5,7 +5,7 @@ import { RPGButton } from "@/components/rpg";
 import { INPUT, R, Spinner, ago } from "@/components/adventures/AdventureKit";
 
 /**
- * Peças comuns das integrações pessoais (Zotero, WakaTime, ClickUp):
+ * Peças comuns das integrações pessoais (Zotero, ClickUp):
  * formulário de chave (nunca reexibida), linha de sincronização e selos de XP.
  */
 

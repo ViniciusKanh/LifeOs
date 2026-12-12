@@ -1,8 +1,6 @@
 import { itemDef } from "../config/items.js";
 import { buildTimelineEvents } from "../services/heroHubService.js";
 import { skillTimelineEvents } from "../services/personalSkillsService.js";
-import { codeTimelineEvents } from "../services/codeForgeService.js";
-import { wakatimeTimelineEvents } from "../services/wakatimeService.js";
 import { nutritionTimelineEvents } from "../services/nutritionService.js";
 import { videoCourseTimelineEvents } from "../services/videoCourseService.js";
 import { cinemaTimelineEvents } from "../services/cinemaService.js";
@@ -20,7 +18,6 @@ import { getLevelHistory, getXpIndex } from "../services/gamificationService.js"
 import { groupRowsByLocalDay, localDayOfStored, localDayRangeUtc, shiftDayKey, userDayContext } from "../services/localDayService.js";
 import { utcRangeFilter } from "../services/healthService.js";
 import { guildTimelineEvents } from "../services/guildService.js";
-import { warCouncilTimelineEvents } from "../services/warCouncilService.js";
 
 export const analyticsRouter = Router();
 analyticsRouter.use(requireAuth);
@@ -396,30 +393,20 @@ analyticsRouter.get("/timeline", async (req, res) => {
     (kind === "relic" ? RELICS.find((r) => r.id === id)?.name : kind === "title" ? TITLES.find((t) => t.id === id)?.name : KNOWLEDGE.find((k) => k.id === id)?.title) ?? id;
   const CODEX_KIND: Record<string, string> = { relic: "Relíquia descoberta", title: "Novo título", knowledge: "Conhecimento desbloqueado" };
 
-  // Grimório: só o marco "estudo do dia concluído" (um por dia), nunca cada revisão.
-  const grimoireDays = await db.execute({
-    sql: "SELECT source_id, label, xp, created_at AS at FROM xp_events WHERE owner_id = ? AND source_type = 'grimoire' AND event_type = 'queue_cleared' AND day_key >= ? AND day_key <= ?",
-    args: [ownerId, qFrom, qTo],
-  });
-
   type TimelineRow = Record<string, unknown> & { at: string };
   const asRows = (rows: unknown[]) => rows as unknown as TimelineRow[];
   // Guilda: parceiro aceitou (1 evento) e testemunhos agrupados por dia (sem spam).
   const guildEvents = await guildTimelineEvents(db, ownerId, qFrom, qTo);
-  // Conselho de Guerra: um evento por plano semanal selado.
-  const warCouncilEvents = await warCouncilTimelineEvents(db, ownerId, qFrom, qTo);
   // Build do Personagem: troca de arquétipo entre fotografias semanais.
   const archetypeEvents = await buildTimelineEvents(db, ownerId, qFrom, qTo);
   // Árvore de Habilidades: um evento por nível comprovado em prova.
   const skillEvents = await skillTimelineEvents(db, ownerId, qFrom, qTo);
-  // Forja do Código e Biblioteca do Mestrado: só marcos (PR mesclada, release, dia de commits, fichamento).
-  const [codeEvents, researchEvents, adventureEvents, wakaEvents, mealEvents, videoEvents, cinemaEvents, chessEvents, podcastEvents] = await Promise.all([
-    codeTimelineEvents(db, ownerId, qFrom, qTo),
+  // Biblioteca do Mestrado: só marcos (fichamento).
+  const [researchEvents, adventureEvents, mealEvents, videoEvents, cinemaEvents, chessEvents, podcastEvents] = await Promise.all([
     researchTimelineEvents(db, ownerId, qFrom, qTo),
     // Raid derrotada, lugar descoberto no Atlas e evolução do Companheiro.
     adventureTimelineEvents(db, ownerId, qFrom, qTo).catch(() => []),
-    // Tempo programando (WakaTime) e refeições: um resumo por dia, nunca um evento por item.
-    wakatimeTimelineEvents(db, ownerId, qFrom, qTo).catch(() => []),
+    // Refeições: um resumo por dia, nunca um evento por item.
     nutritionTimelineEvents(db, ownerId, qFrom, qTo).catch(() => []),
     // Aulas de cursos em vídeo (resumo por dia) e títulos vistos na Sala de Cinema.
     videoCourseTimelineEvents(db, ownerId, qFrom, qTo).catch(() => []),
@@ -432,8 +419,6 @@ analyticsRouter.get("/timeline", async (req, res) => {
   const events = [
     ...guildEvents,
     ...skillEvents,
-    ...codeEvents,
-    ...wakaEvents,
     ...mealEvents,
     ...videoEvents,
     ...cinemaEvents,
@@ -441,7 +426,6 @@ analyticsRouter.get("/timeline", async (req, res) => {
     ...podcastEvents,
     ...researchEvents,
     ...adventureEvents,
-    ...warCouncilEvents,
     ...archetypeEvents,
     ...asRows(tasks.rows).map((r) => ({ type: "task", icon: "✅", ...r })),
     ...asRows(habitEntries.rows).map((r) => ({ type: "habit", icon: "🔁", ...r })),
@@ -511,7 +495,6 @@ analyticsRouter.get("/timeline", async (req, res) => {
       at: r.at,
     })),
     ...asRows(recoveryDays.rows).map((r) => ({ type: "recovery", icon: "🌙", id: `recovery-${String(r.day_key)}`, label: "Modo recuperação ativado", at: r.at })),
-    ...asRows(grimoireDays.rows).map((r) => ({ type: "grimoire", icon: "📖", id: `grimoire-${String(r.source_id)}`, label: String(r.label), xp: Number(r.xp), at: r.at })),
     ...asRows(contractsDone.rows).map((r) => ({ type: "contract", icon: "📜", ...r, label: `Contrato cumprido: ${String(r.label)}` })),
     ...asRows(bankDepositsClaimed.rows).map((r) => {
       const early = Number(r.early_withdrawn ?? 0) === 1;

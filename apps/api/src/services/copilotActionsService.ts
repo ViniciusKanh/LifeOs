@@ -15,16 +15,12 @@ import {
 } from "./healthService.js";
 import { TASK_STATUSES, insertTask, moveTaskStatus } from "./taskWriteService.js";
 import { insertGoal } from "./goalWriteService.js";
-import { insertInboxItem } from "./inboxService.js";
 import { insertReadingSession } from "./readingSessionService.js";
 import { insertProject } from "./projectDetailsService.js";
-import { insertManualEvent } from "./eventWriteService.js";
 import { fold, inferFightModality, parseLocalCommand, resolveDateWord, type LocalCommand } from "./copilotCommandParser.js";
 import { createTaskSchema } from "../validators/task.schema.js";
 import { createGoalSchema } from "../validators/goals.schema.js";
 import { createProjectSchema } from "../validators/project.schema.js";
-import { createInboxItemSchema } from "../validators/inbox.schema.js";
-import { createEventSchema } from "../validators/event.schema.js";
 import { moodEntrySchema, sleepEntrySchema, waterEntrySchema, workoutSchema } from "../validators/health.schema.js";
 import { nanoid } from "nanoid";
 
@@ -55,10 +51,8 @@ export const COPILOT_ACTIONS = [
   "concluir_tarefa",
   "mover_tarefa",
   "marcar_habito",
-  "criar_evento",
   "criar_meta",
   "criar_projeto",
-  "capturar_inbox",
   "registrar_agua",
   "registrar_treino",
   "registrar_leitura",
@@ -121,18 +115,6 @@ const ACTION_DECLARATIONS: GeminiFunctionDeclaration[] = [
     },
   },
   {
-    name: "criar_evento",
-    description: "Cria um evento de dia inteiro no calendário do usuário.",
-    parameters: {
-      type: "object",
-      properties: {
-        title: { type: "string", description: "Título do evento." },
-        date: { type: "string", description: DATE_HINT },
-      },
-      required: ["title", "date"],
-    },
-  },
-  {
     name: "criar_meta",
     description: "Cria uma nova meta para o usuário.",
     parameters: {
@@ -148,11 +130,6 @@ const ACTION_DECLARATIONS: GeminiFunctionDeclaration[] = [
     name: "criar_projeto",
     description: "Cria um novo projeto.",
     parameters: { type: "object", properties: { name: { type: "string", description: "Nome do projeto." } }, required: ["name"] },
-  },
-  {
-    name: "capturar_inbox",
-    description: "Guarda uma nota/ideia rápida na Inbox para processar depois.",
-    parameters: { type: "object", properties: { content: { type: "string", description: "Texto da nota." } }, required: ["content"] },
   },
   {
     name: "registrar_agua",
@@ -442,16 +419,6 @@ async function buildProposal(cmd: LocalCommand, ctx: AssistContext, clock: UserC
         source
       );
 
-    case "capturar_inbox":
-      return proposal(
-        {
-          action: "capturar_inbox",
-          args: { content: cmd.content },
-          summary: "Guardar esta nota na Inbox para processar depois.",
-          details: [{ label: "Nota", value: cmd.content }],
-        },
-        source
-      );
 
     case "registrar_agua": {
       const blocked = futureLog(cmd.date, clock);
@@ -619,10 +586,6 @@ function commandFromGemini(name: string, args: Record<string, unknown>, clock: U
       const n = str(args.name).slice(0, 160);
       return n ? { action: "criar_projeto", name: n } : { error: "Não entendi o nome do projeto." };
     }
-    case "capturar_inbox": {
-      const content = str(args.content).slice(0, 2000);
-      return content ? { action: "capturar_inbox", content } : { error: "Não entendi o texto da nota." };
-    }
     case "registrar_agua": {
       const amountMl = Math.round(num(args.amountMl));
       if (!(amountMl >= 1 && amountMl <= 5000)) return { error: "Informe uma quantidade de água entre 1 ml e 5 litros." };
@@ -685,7 +648,7 @@ function commandFromGemini(name: string, args: Record<string, unknown>, clock: U
 
 function buildAssistPrompt(message: string, ctx: AssistContext, clock: UserClock): string {
   return [
-    "Você é o LifeOS Copilot. O usuário pode pedir para EXECUTAR uma ação real no app (criar tarefa/meta/projeto/evento, concluir ou mover tarefa, marcar hábito, guardar nota na Inbox, registrar água, treino, leitura, sono ou humor) ou só conversar/perguntar algo.",
+    "Você é o LifeOS Copilot. O usuário pode pedir para EXECUTAR uma ação real no app (criar tarefa/meta/projeto, concluir ou mover tarefa, marcar hábito, registrar água, treino, leitura, sono ou humor) ou só conversar/perguntar algo.",
     "",
     `Hoje é ${clock.todayKey} (fuso ${clock.tz}).`,
     "",
@@ -740,7 +703,7 @@ export async function proposeAction(ownerId: string, message: string): Promise<P
 
   const { name, args } = result.functionCall;
 
-  // Duas ações que o parser local não cobre: mover tarefa e criar evento.
+  // Ação que o parser local não cobre: mover tarefa.
   if (name === "mover_tarefa") {
     const newStatus = str(args.newStatus);
     if (!(TASK_STATUSES as readonly string[]).includes(newStatus)) {
@@ -763,24 +726,6 @@ export async function proposeAction(ownerId: string, message: string): Promise<P
       "ia"
     );
   }
-  if (name === "criar_evento") {
-    const title = str(args.title).slice(0, 200);
-    const date = resolveDateWord(str(args.date), clock.todayKey, "future");
-    if (!title || !date) return { type: "error", message: "Não entendi o título ou a data do evento." };
-    return proposal(
-      {
-        action: "criar_evento",
-        args: { title, date },
-        summary: `Criar o evento "${title}" em ${dayLabel(date, clock.todayKey)}.`,
-        details: [
-          { label: "Evento", value: title },
-          { label: "Dia", value: `${dayLabel(date, clock.todayKey)} · dia inteiro` },
-        ],
-      },
-      "ia"
-    );
-  }
-
   const cmd = commandFromGemini(name, args, clock);
   if ("error" in cmd) return { type: "error", message: cmd.error };
   return buildProposal(cmd, ctx, clock, "ia");
@@ -804,10 +749,8 @@ const CONFIRM_SCHEMAS = {
   concluir_tarefa: z.object({ taskId: idSchema }),
   mover_tarefa: z.object({ taskId: idSchema, newStatus: z.enum(TASK_STATUSES) }),
   marcar_habito: z.object({ habitId: idSchema, date: dateKeySchema }),
-  criar_evento: z.object({ title: z.string().trim().min(1).max(200), date: dateKeySchema }),
   criar_meta: z.object({ title: z.string().trim().min(1).max(160), dueDate: dateKeySchema.nullable().optional() }),
   criar_projeto: z.object({ name: z.string().trim().min(1).max(160) }),
-  capturar_inbox: z.object({ content: z.string().trim().min(1).max(2000) }),
   registrar_agua: z.object({ amountMl: z.number().int().min(1).max(5000), date: dateKeySchema }),
   registrar_treino: z.object({
     activity: z.string().trim().min(1).max(80),
@@ -897,11 +840,6 @@ async function executeAction(db: Db, ownerId: string, clock: UserClock, action: 
       await awardHabitCheckIn(db, ownerId, habitId, date);
       return { ok: true, message: `Hábito "${row.name}" marcado ${dayLabel(date, clock.todayKey)}.`, link: "/habitos" };
     }
-    case "criar_evento": {
-      const input = createEventSchema.parse({ title: a.title, startsAt: a.date, allDay: true });
-      await insertManualEvent(db, ownerId, input);
-      return { ok: true, message: `Evento "${input.title}" criado em ${dayLabel(String(a.date), clock.todayKey)}.`, link: "/calendario" };
-    }
     case "criar_meta": {
       const input = createGoalSchema.parse({ title: a.title, dueDate: a.dueDate ?? undefined, kind: "task_based" });
       const created = (await insertGoal(db, ownerId, input)) as unknown as { id: string };
@@ -912,11 +850,6 @@ async function executeAction(db: Db, ownerId: string, clock: UserClock, action: 
       const created = await insertProject(db, ownerId, input);
       const id = (created as { id?: unknown } | null)?.id;
       return { ok: true, message: `Projeto "${input.name}" criado.`, link: id ? `/projetos/${String(id)}` : "/projetos" };
-    }
-    case "capturar_inbox": {
-      const input = createInboxItemSchema.parse({ content: a.content });
-      await insertInboxItem(db, ownerId, input.content);
-      return { ok: true, message: "Nota guardada na Inbox.", link: "/inbox" };
     }
     case "registrar_agua": {
       const date = String(a.date);

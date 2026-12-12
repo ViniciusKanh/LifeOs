@@ -114,8 +114,8 @@ export const missions3Service = {
   archive: (id: string, archived: boolean) => api.post<{ archived: boolean }>(`/missions3/tasks/${id}/archive`, { archived }),
   propose: (input: ProposeInput) => api.post<AdvisorResult>("/mission-advisor/propose", input),
   recalc: (p: MissionProposal) => api.post<MissionProposal>("/mission-advisor/recalc", p),
-  apply: (input: { sessionId: string; mode: AdvisorMode; items: MissionProposal[]; targetTaskId?: string | null; reserveBlocks?: boolean }) =>
-    api.post<{ taskIds: string[]; duplicated: boolean; eventsCreated: number }>("/mission-advisor/apply", input),
+  apply: (input: { sessionId: string; mode: AdvisorMode; items: MissionProposal[]; targetTaskId?: string | null}) =>
+    api.post<{ taskIds: string[]; duplicated: boolean }>("/mission-advisor/apply", input),
   discard: (id: string) => api.post<{ ok: true }>(`/mission-advisor/sessions/${id}/discard`, {}),
   sessions: () => api.get<Array<{ id: string; mode: AdvisorMode; source: string; status: string; firstMessage: string; tasks: number; aiUsed: boolean; updatedAt: string }>>("/mission-advisor/sessions"),
 };

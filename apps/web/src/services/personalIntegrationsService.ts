@@ -2,7 +2,7 @@ import { api } from "./api";
 
 /**
  * Integrações pessoais por tela — tipos espelham os services da API
- * (zoteroService, radarService, wakatimeService, clickupService,
+ * (zoteroService, radarService, clickupService,
  * nutritionService, holidayService). Chaves vão só no POST de conexão
  * e nunca voltam do servidor.
  */
@@ -60,29 +60,6 @@ export interface RadarOverview {
   weekStreak: number;
   savedTotal: number;
   reward: { xp: number; coins: number };
-}
-
-/* ───────── WakaTime ───────── */
-export interface WakaShare {
-  name: string;
-  seconds: number;
-  pct: number;
-}
-export interface WakaOverview {
-  connected: boolean;
-  connection: { username: string | null; lastSyncAt: string | null; lastSyncStatus: "ok" | "erro" | null; lastSyncError: string | null; coverageFrom: string | null } | null;
-  today: { seconds: number; blocks: number };
-  weekSeconds: number;
-  totalSeconds: number;
-  activeDays: number;
-  bestDaySeconds: number;
-  xpTotal: number;
-  streak: number;
-  series: Array<{ day: string; seconds: number | null }>;
-  languages: WakaShare[];
-  projects: WakaShare[];
-  editors: WakaShare[];
-  rules: { perBlock: number; coinsPerBlock: number; blockMinutes: number; maxBlocks: number };
 }
 
 /* ───────── ClickUp ───────── */
@@ -183,12 +160,6 @@ export const personalIntegrations = {
     removeTopic: (id: string) => api.delete<void>(`/radar/topics/${encodeURIComponent(id)}`),
     scan: (force?: boolean) => api.post<{ week: string; found: number; skipped: boolean; errors: string[] }>("/radar/scan", force ? { force } : {}),
     decide: (key: string, decision: "salvar" | "dispensar" | "desfazer") => api.post<{ status: RadarItem["status"]; paperId: string | null; xp: number; triaged: boolean }>("/radar/items/decide", { key, decision }),
-  },
-  waka: {
-    overview: () => api.get<WakaOverview>("/wakatime"),
-    connect: (key: string) => api.post<{ username: string | null; sync: { ok: true; days: number; xp: number } | SyncFail }>("/wakatime/connect", { key }),
-    sync: () => api.post<{ ok: true; days: number; xp: number }>("/wakatime/sync"),
-    disconnect: () => api.delete<void>("/wakatime/connect"),
   },
   clickup: {
     overview: () => api.get<ClickUpOverview>("/clickup"),

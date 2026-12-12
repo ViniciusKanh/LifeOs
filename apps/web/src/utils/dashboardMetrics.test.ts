@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildAttentionItems, buildDayEntries, dayLabel, taskComposition } from "./dashboardMetrics";
-import type { CalendarItem, DeadlineRadarDashboard, GoalForecastDashboard, Task } from "@/types";
+import type { DeadlineRadarDashboard, GoalForecastDashboard, Task } from "@/types";
 
 // Fixtures mínimas (só os campos realmente lidos pelas funções testadas) —
 // cast explícito porque os tipos reais do Dashboard têm dezenas de campos
@@ -97,34 +97,18 @@ describe("buildAttentionItems — itens que merecem atenção no Dashboard", () 
   });
 });
 
-describe("buildDayEntries — agenda do dia em ordem de horário", () => {
-  const cal = (overrides: Partial<CalendarItem>): CalendarItem => ({
-    id: "c1",
-    title: "Evento",
-    description: null,
-    startsAt: "2026-10-26T09:00:00Z",
-    endsAt: null,
-    allDay: false,
-    sourceType: "manual",
-    sourceId: null,
-    link: null,
-    ...overrides,
-  });
-
-  it("ignora eventos de outro dia e ordena por horário, com dia-todo primeiro", () => {
+describe("buildDayEntries — missões com prazo hoje", () => {
+  it("ignora outros dias e põe as abertas (por prioridade) antes das concluídas", () => {
     const items = [
-      cal({ id: "a", startsAt: "2026-10-26T18:00:00Z", title: "Tarde" }),
-      cal({ id: "b", startsAt: "2026-10-25T10:00:00Z", title: "Outro dia" }),
-      cal({ id: "c", startsAt: "2026-10-26T08:00:00Z", title: "Manhã" }),
-      cal({ id: "d", startsAt: "2026-10-26T00:00:00Z", allDay: true, title: "Dia todo" }),
+      task({ id: "a", title: "Baixa", priority: "Baixa", due_date: "2026-10-26" }),
+      task({ id: "b", title: "Outro dia", priority: "Alta", due_date: "2026-10-25" }),
+      task({ id: "c", title: "Alta", priority: "Alta", due_date: "2026-10-26" }),
+      task({ id: "d", title: "Feita", priority: "Alta", due_date: "2026-10-26", status: "Concluído" }),
     ];
     const entries = buildDayEntries(items, "2026-10-26");
-    expect(entries.map((e) => e.title)).toEqual(["Dia todo", "Manhã", "Tarde"]);
-  });
-
-  it("deriva o subtítulo a partir do sourceType real do item", () => {
-    const [entry] = buildDayEntries([cal({ sourceType: "task" })], "2026-10-26");
-    expect(entry.subtitle).toBe("Prazo de tarefa");
+    expect(entries.map((e) => e.title)).toEqual(["Alta", "Baixa", "Feita"]);
+    expect(entries[2]!.done).toBe(true);
+    expect(entries[0]!.href).toBe("/tarefas?task=c");
   });
 });
 

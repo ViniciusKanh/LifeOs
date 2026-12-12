@@ -14,7 +14,7 @@ const ITEM_COLORS: Record<string, string> = {
   "/hoje": "#FF7A45",
   "/tarefas": "#2F80FF",
   "/projetos": "#12B76A",
-  "/inbox": "#FF3D93",
+  "/metas": "#12B76A",
 };
 const MODULES_COLOR = "#FF3D93";
 

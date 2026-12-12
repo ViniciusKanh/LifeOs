@@ -32,7 +32,6 @@ export function useRoutineActions() {
     addSession: useMutation({ mutationFn: (input: SessionInput) => routineHubService.addSession(input), onSuccess: books }),
     updateSession: useMutation({ mutationFn: ({ id, input }: { id: string; input: Omit<SessionInput, "bookId"> }) => routineHubService.updateSession(id, input), onSuccess: books }),
     deleteSession: useMutation({ mutationFn: routineHubService.deleteSession, onSuccess: books }),
-    sessionCard: useMutation({ mutationFn: ({ id, front, back }: { id: string; front: string; back: string }) => routineHubService.sessionCard(id, { front, back }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["grimoire"] }) }),
     favorite: useMutation({ mutationFn: ({ id, favorite }: { id: string; favorite: boolean }) => routineHubService.favorite(id, favorite), onSuccess: books }),
     saveTrail: useMutation({ mutationFn: ({ id, input }: { id?: string; input: TrailInput }) => (id ? routineHubService.updateTrail(id, input) : routineHubService.createTrail(input)), onSuccess: books }),
     deleteTrail: useMutation({ mutationFn: routineHubService.deleteTrail, onSuccess: books }),

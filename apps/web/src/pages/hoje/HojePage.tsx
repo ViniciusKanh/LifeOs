@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Circle, Plus, Droplets, Moon, Target, Star, Sparkles, Wand2, Flame, CalendarClock } from "lucide-react";
+import { CheckCircle2, Circle, Plus, Droplets, Moon, Target, Star, Sparkles, Wand2, Flame } from "lucide-react";
 import { useTasks, useFocusTasks } from "@/hooks/useTasks";
 import { useHabits } from "@/hooks/useHabits";
 import { useAddWater, useHealthSummary } from "@/hooks/useHealth";
-import { useEvents } from "@/hooks/useEvents";
 import { useDailyInsight } from "@/hooks/useCopilot";
 import { Button, Card, IconBadge, StatTile } from "@/components/ui/primitives";
 import { TaskModal } from "@/components/tasks/TaskModal";
@@ -39,11 +38,6 @@ function formatHM(totalMinutes: number) {
 }
 
 
-function formatTime(at: string) {
-  const iso = at.includes("T") ? at : at.replace(" ", "T");
-  const d = new Date(iso.endsWith("Z") ? iso : `${iso}Z`);
-  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
 
 /** Hoje: no tema RPG, a Central da Jornada Diária; nos demais temas, a tela clássica. */
 export function HojePage() {
@@ -58,7 +52,6 @@ function ClassicHojePage() {
   const { summary: health } = useHealthSummary();
   const addWater = useAddWater();
   const today = todayStr();
-  const { items: calendarItems } = useEvents(today, today);
   const copilot = useDailyInsight();
   const { isRpg } = useTheme();
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -84,9 +77,6 @@ function ClassicHojePage() {
   const sleepPct = health?.lastSleepMinutes ? Math.round((health.lastSleepMinutes / SLEEP_GOAL_MINUTES) * 100) : 0;
 
 
-  const todaysAgenda = [...calendarItems]
-    .filter((it) => String(it.startsAt).slice(0, 10) === today)
-    .sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
 
   const toggleTask = (id: string, currentStatus: string) => {
     moveTask({ id, status: currentStatus === "Concluído" ? "A Fazer" : "Concluído" });
@@ -109,11 +99,10 @@ function ClassicHojePage() {
           prioridades concluídas
         </p>
 
-        <section className="mb-5 grid gap-3 border-y border-paper-border py-4 dark:border-ink-border sm:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
+        <section className="mb-5 grid gap-3 border-y border-paper-border py-4 dark:border-ink-border sm:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]">
           <div className="min-w-0"><p className="text-xs font-semibold text-brand-600">Seu próximo movimento</p><p className="mt-1 truncate text-base font-semibold">{focusTasks[0]?.title ?? priorities[0]?.title ?? "Tudo em dia"}</p><p className="mt-1 text-xs text-slate">{focusTasks[0]?.reasons.join(" · ") || "Escolha uma tarefa para começar"}</p></div>
           <DaySignal label="Vencidas" value={overdueCount} tone={overdueCount > 0 ? "text-drop" : "text-growth"} />
           <DaySignal label="Vencem hoje" value={dueTodayCount} tone="text-signal-deep" />
-          <DaySignal label="Agenda" value={todaysAgenda.length} tone="text-brand-600" />
         </section>
         </>
       )}
@@ -332,39 +321,6 @@ function ClassicHojePage() {
 
         {/* Coluna direita */}
         <div className="space-y-4">
-          <Card className="p-5">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-2.5">
-                <IconBadge tone="blue" size={32} icon={<CalendarClock size={15} />} />
-                <div>
-                  <p className={`text-sm font-semibold ${RPG_SECTION_TITLE}`}>Compromissos de hoje</p>
-                  <p className="text-xs text-slate">Sua agenda para o dia.</p>
-                </div>
-              </div>
-              <Link to="/calendario" className="text-xs text-brand-600 dark:text-brand-500 font-medium shrink-0">
-                Ver calendário →
-              </Link>
-            </div>
-
-            {todaysAgenda.length === 0 ? (
-              <p className="text-xs text-slate mt-4">Nenhum compromisso agendado para hoje.</p>
-            ) : (
-              <div className="mt-3 space-y-2">
-                {todaysAgenda.map((it) => (
-                  <div
-                    key={it.id}
-                    className="flex items-center gap-3 rounded-lg border border-paper-border dark:border-ink-border px-3 py-2.5"
-                  >
-                    <span className="text-[11px] font-semibold text-slate w-12 shrink-0">
-                      {it.allDay ? "Dia todo" : formatTime(it.startsAt)}
-                    </span>
-                    <span className="text-sm truncate flex-1">{it.title}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
           {isRpg && (
             <RpgNextAction
               task={focusTasks[0] ?? null}

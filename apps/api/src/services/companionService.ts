@@ -44,7 +44,6 @@ export const ACCESSORIES = [
   { key: "coleira", name: "Coleira de couro", slot: "pescoco", rule: { stage: 0 } },
   { key: "lenco", name: "Lenço de aventureiro", slot: "pescoco", rule: { stage: 1 } },
   { key: "oculos", name: "Óculos de Estudo", slot: "cabeca", rule: { trait: "estudioso" } },
-  { key: "headset", name: "Headset Dev", slot: "cabeca", rule: { trait: "dev" } },
   { key: "faixa", name: "Faixa de Treino", slot: "cabeca", rule: { trait: "atleta" } },
   { key: "mochila", name: "Mochila de Viagem", slot: "costas", rule: { trait: "explorador" } },
   { key: "capa", name: "Capa do Guardião", slot: "costas", rule: { stage: 3 } },
@@ -55,7 +54,6 @@ export type Slot = "pescoco" | "cabeca" | "costas";
 
 export const TRAITS = [
   { key: "estudioso", name: "Óculos de Estudo", hint: "Foco e aprendizado", families: ["leitura", "estudo"], min: 6 },
-  { key: "dev", name: "Teclado Dev", hint: "Produtividade em código", families: ["codigo"], min: 8 },
   { key: "atleta", name: "Físico Atlético", hint: "Energia e resistência", families: ["treinos"], min: 4 },
   { key: "explorador", name: "Alma Exploradora", hint: "Lugares descobertos", families: ["exploracao"], min: 3 },
 ] as const;
@@ -131,7 +129,7 @@ export function computeStatus(lastCare: Partial<Record<CareAction, string>>, opt
   let mood: Mood = "feliz";
   const recentFocus =
     opts.lastActivity &&
-    ["codigo", "estudo", "leitura"].includes(ACTIVITY_FAMILY[opts.lastActivity.kind]) &&
+    ["estudo", "leitura"].includes(ACTIVITY_FAMILY[opts.lastActivity.kind]) &&
     now - atMs(opts.lastActivity.at) < 90 * 60_000;
   if (hoursSince(lastCare.descansar ?? null, now) < 2) mood = "descansando";
   else if (recentFocus) mood = "focado";

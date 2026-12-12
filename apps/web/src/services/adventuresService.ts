@@ -2,7 +2,7 @@ import { api } from "./api";
 
 /** Raid, Companheiro, Atlas e Steam — tipos espelham os services da API. */
 
-export type RaidFamily = "tarefas" | "habitos" | "leitura" | "treinos" | "estudo" | "codigo" | "exploracao";
+export type RaidFamily = "tarefas" | "habitos" | "leitura" | "treinos" | "estudo" | "exploracao";
 export type RaidState = "nao_iniciada" | "em_batalha" | "derrotado" | "encerrada";
 export type RaidDifficulty = "leve" | "normal" | "desafiador";
 

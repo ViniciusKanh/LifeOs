@@ -116,7 +116,7 @@ export function CopilotAssistant() {
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
               {history.length === 0 && (
                 <div className="text-xs text-slate space-y-2">
-                  <p>Peça pra eu fazer algo: criar tarefa, meta ou projeto, concluir ou mover uma tarefa, marcar um hábito, criar um evento, guardar uma nota na Inbox ou registrar água, treino, leitura, sono e humor.</p>
+                  <p>Peça pra eu fazer algo: criar tarefa, meta ou projeto, concluir ou mover uma tarefa, marcar um hábito ou registrar água, treino, leitura, sono e humor.</p>
                   <p>Comandos rápidos funcionam até sem IA: “bebi 500ml”, “treino corrida 30min”, “li 20 páginas de Duna”, “tarefa revisar relatório sexta alta”.</p>
                   <p className="italic">Eu sempre mostro o que vou fazer antes de gravar qualquer coisa — nada acontece sem você confirmar.</p>
                 </div>

@@ -1,32 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
-import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  CornerDownLeft,
-  Dumbbell,
-  Flag,
-  FolderLock,
-  GanttChartSquare,
-  GraduationCap,
-  Inbox,
-  ListChecks,
-  Loader2,
-  NotebookText,
-  Pencil,
-  PiggyBank,
-  Repeat,
-  ScrollText,
-  Search,
-  Sparkles,
-  Target,
-  Trophy,
-  X,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, BookOpen, Check, CornerDownLeft, Dumbbell, Flag, FolderLock, GanttChartSquare, GraduationCap, ListChecks, Loader2, NotebookText, Pencil, PiggyBank, Repeat, ScrollText, Search, Sparkles, Target, Trophy, X, Zap, type LucideIcon } from "lucide-react";
 import { NAV_GROUPS, navLabel } from "@/components/layout/navConfig";
 import { ProposalDetails } from "@/components/layout/CopilotAssistant";
 import { useAuth } from "@/hooks/useAuth";
@@ -210,16 +185,6 @@ function PaletteDialog({
     }
     if (q.length >= 3 && !localProposal && !aiCurrent?.proposal) {
       list.push({ id: "ask", section: "Copilot", label: `Perguntar ao Copilot: “${q}”`, sub: "Interpretado pela IA, com prévia antes de gravar", icon: Sparkles, run: () => void askCopilot() });
-    }
-    if (q.length >= 2 && !proposal) {
-      list.push({
-        id: "inbox",
-        section: "Ação",
-        label: `Capturar “${q}” na Inbox`,
-        sub: "Guarda a nota para processar depois",
-        icon: Inbox,
-        run: () => void runConfirm({ action: "capturar_inbox", args: { content: q.slice(0, 2000) }, summary: "Guardar na Inbox" }),
-      });
     }
     const dests = destinations.filter((d) => !nq || d.haystack.includes(nq)).slice(0, nq ? 6 : 8);
     for (const d of dests) list.push({ id: `go-${d.to}`, section: "Ir para", label: d.label, sub: d.group, icon: d.icon, run: go(d.to) });

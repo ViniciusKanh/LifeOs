@@ -8,15 +8,12 @@ import {
   finishRun,
   getAutomation,
   mondayKey,
-  notifyFromAutomation,
   type AutomationModule,
   type RunStatus,
 } from "./automationService.js";
-import { studyReminderPayload } from "./grimoireHubService.js";
 import { runDeadlineAlerts, runProgressSync, runSmartReplan, runWeeklyPlan } from "./goalsHubService.js";
-import { syncDeckGoalAfterStudy } from "./grimoireService.js";
-import { runAutoProgress, runGrimoireLink, runSmartDeadlines, runWeeklyStudyPlan } from "./educationHubService.js";
-import { runAgendaDigest, runAutoPlan, runConflictAlerts, runDueAlerts, runQuestReminder, runReplan } from "./planningHubService.js";
+import { runAutoProgress, runSmartDeadlines, runWeeklyStudyPlan } from "./educationHubService.js";
+import { runDueAlerts, runQuestReminder } from "./planningHubService.js";
 import { runLabCheckin, runLabCycleEnd, runLabMissingData } from "./chronicleLabService.js";
 import { runBuildSnapshot, runJourneyBigMoments, runJourneyWeeklyRetro, runNearAchievements, runUnlockPipeline } from "./heroHubService.js";
 import { runHabitReminders, runHabitWeeklyReview, runStreakAnalysis } from "./habitsHubService.js";
@@ -39,29 +36,6 @@ type Outcome = { status: RunStatus; summary: string };
 async function execute(db: Db, ownerId: string, module: AutomationModule, key: string, config: Record<string, unknown>): Promise<Outcome> {
   const id = `${module}:${key}`;
   switch (id) {
-    case "grimoire:study_reminder": {
-      const p = await studyReminderPayload(db, ownerId, Number(config.minDue ?? 1));
-      if (!p) return { status: "skipped", summary: "Nada para revisar hoje (ou o ritual já foi concluído)." };
-      const hour = Number(config.preferredHour ?? 19);
-      await notifyFromAutomation(db, ownerId, {
-        eventType: "grimoire_reminder",
-        title: "Ritual do Grimório",
-        body: `${p.due} cartão(ões) vencido(s) e ${p.fresh} novo(s) esperando por você. Seu horário de estudo: ${hour}h.`,
-        url: "/grimorio",
-        inApp: config.inApp !== false,
-        push: config.push === true,
-      });
-      return { status: "ok", summary: `Lembrete enviado (${p.due} vencidos, ${p.fresh} novos).` };
-    }
-    case "grimoire:goal_sync": {
-      const today = await todayKeyFor(db, ownerId);
-      const r = await db.execute({ sql: "SELECT id FROM flashcard_decks WHERE owner_id = ? AND goal_id IS NOT NULL AND goal_sync_mode = 'mastery' AND archived_at IS NULL", args: [ownerId] });
-      let n = 0;
-      for (const row of r.rows) if ((await syncDeckGoalAfterStudy(db, ownerId, String(row.id), today)).updated) n++;
-      return r.rows.length === 0
-        ? { status: "skipped", summary: "Nenhum baralho em modo “domínio” vinculado a meta. Os dias de estudo são contados a cada revisão." }
-        : { status: "ok", summary: `${n} meta(s) atualizada(s) pelo domínio dos baralhos.` };
-    }
     case "goals:progress_sync":
       return runProgressSync(db, ownerId);
     case "goals:deadline_alerts":
@@ -74,8 +48,6 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
       return runSmartDeadlines(db, ownerId, config);
     case "education:weekly_study_plan":
       return runWeeklyStudyPlan(db, ownerId, config);
-    case "education:grimoire_link":
-      return runGrimoireLink(db, ownerId, config);
     case "education:auto_progress":
       return runAutoProgress(db, ownerId);
     case "health:hydration":
@@ -135,12 +107,10 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
     case "habits:experiments":
     case "library:progress":
     case "library:goal_sync":
-    case "library:grimoire":
     case "library:isbn":
     case "library:recommendations":
     case "admin:due_reminders":
     case "admin:recurrence":
-    case "admin:agenda_sync":
       return { status: "ok", summary: "Ativa: roda junto da ação correspondente na tela." };
     case "contracts:reminders":
       return runPactReminders(db, ownerId, config);
@@ -151,7 +121,6 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
     case "contracts:progress":
     case "contracts:next_stage":
     case "contracts:achievements":
-    case "contracts:agenda":
     case "contracts:goals":
       return { status: "ok", summary: "Ativa: roda junto da ação correspondente na tela." };
     case "today:morning_plan":
@@ -172,14 +141,6 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
     case "lab:pre_analysis":
     case "lab:goal_sync":
       return { status: "ok", summary: "Ativa: roda junto da ação correspondente na tela." };
-    case "agenda:auto_plan":
-      return runAutoPlan(db, ownerId, config);
-    case "agenda:conflicts":
-      return runConflictAlerts(db, ownerId, config);
-    case "agenda:reminders":
-      return runAgendaDigest(db, ownerId, config);
-    case "agenda:replan":
-      return runReplan(db, ownerId, config);
     case "missions:replan_overdue":
       return runReplanOverdue(db, ownerId, config);
     case "missions:review_check":
@@ -201,16 +162,12 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
       return runDueAlerts(db, ownerId, config);
     case "quests:quest_reminder":
       return runQuestReminder(db, ownerId, config);
-    case "agenda:module_sync":
-    case "agenda:focus_blocks":
     case "missions:subtask_progress":
     case "missions:priority_pick":
     case "missions:sync_goals":
       return { status: "ok", summary: "Ativa: roda junto da ação correspondente na tela." };
     case "health:health_goals":
       return { status: "ok", summary: "Metas aplicadas na Vitalidade do Dia, missões e rankings." };
-    case "grimoire:priority_review":
-      return { status: "ok", summary: `Ativa: a fila de hoje é ordenada por prioridade, com até ${Number(config.dailyLimit ?? 150)} revisões por dia.` };
     case "goals:forecast":
       return { status: "ok", summary: "Ativa: a previsão é recalculada sempre que as metas são abertas." };
     default:
@@ -251,7 +208,6 @@ export async function runDueAutomationsForAll(db: Db): Promise<{ ran: number; sk
       "SELECT DISTINCT owner_id FROM bank_loans WHERE status = 'active'",
       "SELECT DISTINCT owner_id FROM bank_deposits WHERE status = 'active' AND goal_id IS NOT NULL",
       "SELECT DISTINCT owner_id FROM educations WHERE progress_pct < 100",
-      "SELECT DISTINCT owner_id FROM events WHERE starts_at >= date('now', '-1 day')",
       "SELECT DISTINCT owner_id FROM personal_experiments WHERE status = 'active'",
       "SELECT DISTINCT owner_id FROM sleep_entries WHERE woke_up_at >= date('now', '-14 days')",
       "SELECT DISTINCT owner_id FROM water_entries WHERE recorded_at >= date('now', '-14 days')",

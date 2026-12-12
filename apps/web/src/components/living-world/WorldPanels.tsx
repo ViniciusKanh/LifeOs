@@ -197,7 +197,7 @@ export type QuickAction = "mission" | "plan" | "new" | "habit" | "agent";
 export function QuickActions({ onAction }: { onAction: (a: QuickAction) => void }) {
   const items: Array<[QuickAction, string, ReactNode, string]> = [
     ["mission", "Iniciar Missão", <Swords key="i" size={18} />, "text-rpg-red"],
-    ["plan", "Planejar Semana", <CalendarDays key="i" size={18} />, "text-rpg-blue"],
+    ["plan", "Planejar Metas", <CalendarDays key="i" size={18} />, "text-rpg-blue"],
     ["new", "Nova Missão", <ScrollText key="i" size={18} />, "text-rpg-gold"],
     ["habit", "Registrar Hábito", <CheckCircle2 key="i" size={18} />, "text-rpg-green"],
     ["agent", "Conversar com Agente", <MessageSquare key="i" size={18} />, "text-rpg-pink"],

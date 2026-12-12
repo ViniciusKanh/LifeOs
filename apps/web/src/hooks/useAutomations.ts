@@ -9,12 +9,9 @@ export function useAutomations(module: AutomationModule) {
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: key });
     const related: Record<AutomationModule, string[]> = {
-      grimoire: ["grimoire"],
       goals: ["goals-hub"],
-      bank: ["bank", "hub"],
       education: ["educations", "hub"],
       health: ["health", "hub"],
-      agenda: ["events"],
       missions: ["tasks", "missions3"],
       quests: ["gamification", "quests"],
       lab: ["experiments"],
@@ -25,9 +22,6 @@ export function useAutomations(module: AutomationModule) {
       admin: ["life-admin"],
       today: ["today-hub"],
       contracts: ["contract-guild"],
-      tavern: ["tavern3"],
-      forge: ["forge"],
-      reviews: ["journey-review"],
       skills: ["habilidades"],
     };
     void qc.invalidateQueries({ queryKey: related[module] });

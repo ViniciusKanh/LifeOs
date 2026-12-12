@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
-import { Bell, CalendarDays, Crown, Flame, Gift, History, Megaphone, PartyPopper, ScrollText, Shuffle, Trophy } from "lucide-react";
+import { Bell, Crown, Flame, Gift, History, Megaphone, PartyPopper, ScrollText, Shuffle, Trophy } from "lucide-react";
 import type { GuildHub, Quest } from "@/services/planningHubService";
 import type { PlayerProfile } from "@/services/gamificationService";
 import { RPGProgressBar } from "@/components/rpg";
@@ -142,19 +142,11 @@ export function GuildCombo({ hub }: { hub: GuildHub }) {
 
 export function SmartNotices({ hub }: { hub: GuildHub }) {
   const n = hub.notices;
-  const empty = n.notifications.length + n.deadlines.length + n.events.length + n.achievements.length === 0 && n.reviewsDue === 0;
+  const empty = n.notifications.length + n.deadlines.length + n.achievements.length === 0;
   return (
     <KitSection title="Avisos inteligentes" icon={<Megaphone size={16} />}>
       {empty && <p className="text-sm text-rpg-muted">Nenhum aviso agora.</p>}
       <ul className="space-y-1.5 text-sm">
-        {n.reviewsDue > 0 && (
-          <li className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-rpg-purple" aria-hidden />
-            <Link to="/grimorio" className="min-w-0 flex-1 truncate text-rpg-text underline">
-              {n.reviewsDue} revisão(ões) pendentes no Grimório
-            </Link>
-          </li>
-        )}
         {n.deadlines.map((d, i) => (
           <li key={`d${i}`} className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-rpg-orange" aria-hidden />
@@ -162,16 +154,6 @@ export function SmartNotices({ hub }: { hub: GuildHub }) {
               {d.kind}: {d.title}
             </span>
             <span className="shrink-0 font-pixel text-[10px] text-rpg-muted">{dayBr(d.date)}</span>
-          </li>
-        ))}
-        {n.events.map((e) => (
-          <li key={e.id} className="flex items-center gap-2">
-            <CalendarDays size={12} className="text-rpg-blue" aria-hidden />
-            <span className="min-w-0 flex-1 truncate text-rpg-text">{e.title}</span>
-            <span className="shrink-0 font-pixel text-[10px] text-rpg-muted">
-              {dayBr(e.startsAt.slice(0, 10))}
-              {!e.allDay && e.startsAt.length > 10 ? ` ${e.startsAt.slice(11, 16)}` : ""}
-            </span>
           </li>
         ))}
         {n.achievements.map((a, i) => (

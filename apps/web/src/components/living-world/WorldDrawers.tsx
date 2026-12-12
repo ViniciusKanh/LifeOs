@@ -235,9 +235,7 @@ export function BuildingContent({ building, world, marker }: { building: Buildin
         ? [["Resgates disponíveis", p.claimable], ["Empréstimos vencidos", p.loanOverdue]]
         : building === "loja"
           ? [["Pedidos aguardando", p.ordersPending]]
-          : building === "torre"
-            ? [["Cartas para revisar", p.cardsDue]]
-            : [];
+          : [];
   return (
     <div className="space-y-2.5">
       <p className="text-sm text-rpg-muted">{b.subtitle}</p>

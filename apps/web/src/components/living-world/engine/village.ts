@@ -11,7 +11,6 @@ import type { BuildingKey, RoomKey } from "./worldMap";
 export interface WorldFacts {
   overdue: number;
   dueToday: number;
-  cardsDue: number;
   claimable: number;
   loanOverdue: number;
   ordersPending: number;
@@ -41,7 +40,6 @@ export function buildMarkers(f: WorldFacts | null): Partial<Record<PlaceKey, Pla
   if (f.overdue > 0) m.guilda = { count: f.overdue, tone: "danger", text: pl(f.overdue, "missão atrasada", "missões atrasadas") };
   else if (f.dueToday > 0) m.guilda = { count: f.dueToday, tone: "warn", text: pl(f.dueToday, "missão para hoje", "missões para hoje") };
   if (f.habitsPending > 0) m.jardim = { count: f.habitsPending, tone: "warn", text: pl(f.habitsPending, "hábito pendente", "hábitos pendentes") };
-  if (f.cardsDue > 0) m.torre = { count: f.cardsDue, tone: "warn", text: pl(f.cardsDue, "carta para revisar", "cartas para revisar") };
   if (f.loanOverdue > 0) m.banco = { count: f.loanOverdue, tone: "danger", text: pl(f.loanOverdue, "empréstimo vencido", "empréstimos vencidos") };
   else if (f.claimable > 0) m.banco = { count: f.claimable, tone: "warn", text: pl(f.claimable, "resgate disponível", "resgates disponíveis") };
   if (f.ordersPending > 0) m.loja = { count: f.ordersPending, tone: "warn", text: pl(f.ordersPending, "pedido aguardando", "pedidos aguardando") };
@@ -69,7 +67,6 @@ const TOPICS: Topic[] = [
   { id: "clear", owners: ["planejador", "analista"], when: (f) => f.overdue === 0 && f.dueToday === 0, say: () => ["Nenhuma missão atrasada no quadro.", "Reino em ordem por enquanto."] },
   { id: "activity", owners: ["planejador", "mentor"], when: (f) => !!f.activityTitle, say: (f) => [`O herói está em "${(f.activityTitle ?? "").slice(0, 26)}".`, "Melhor não interromper."] },
   { id: "habits", owners: ["habitos"], when: (f) => f.habitsPending > 0, say: (f) => [`${pl(f.habitsPending, "hábito ainda falta", "hábitos ainda faltam")} no Jardim.`, "Cada dia regado mantém a sequência."] },
-  { id: "cards", owners: ["mentor"], when: (f) => f.cardsDue > 0, say: (f) => [`${pl(f.cardsDue, "carta espera", "cartas esperam")} revisão na Torre.`, "Revisar hoje evita esquecer amanhã."] },
   { id: "study", owners: ["mentor"], when: (f) => f.studyToday, say: () => ["Teve estudo registrado hoje.", "A Biblioteca agradece!"] },
   { id: "claim", owners: ["analista"], when: (f) => f.claimable > 0, say: (f) => [`${pl(f.claimable, "investimento pronto", "investimentos prontos")} para resgate.`, "Vale passar no Banco."] },
   { id: "loan", owners: ["analista"], when: (f) => f.loanOverdue > 0, say: () => ["Tem empréstimo vencido no Banco.", "Melhor regularizar logo."] },

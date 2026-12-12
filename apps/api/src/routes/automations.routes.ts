@@ -6,7 +6,7 @@ import { AUTOMATION_MODULES, AutomationConfigError, listAutomations, listRuns, u
 import { runAutomationNow } from "../services/automationRunner.js";
 
 /**
- * /api/automations — central de automações do Grimório e de Metas.
+ * /api/automations — central de automações dos módulos.
  * Todas as rotas exigem login e operam só nas automações do próprio usuário.
  */
 export const automationsRouter = Router();

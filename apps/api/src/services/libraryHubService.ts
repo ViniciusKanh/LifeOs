@@ -5,7 +5,6 @@ import { mondayKey, notifyFromAutomation } from "./automationService.js";
 import { getReadingYearSummary } from "./readingYearService.js";
 import { isDailyReadingGoal } from "./dailyReadingGoalService.js";
 import { syncAutoHabitsAfterWrite } from "./habitAutoService.js";
-import { createCards, createDeck, listDecks } from "./grimoireService.js";
 import { bestStreak, streakEndingToday } from "./planningHubService.js";
 
 /**
@@ -237,18 +236,6 @@ async function recomputePosition(db: Client, ownerId: string, bookId: string, bo
 export async function setBookFavorite(db: Client, ownerId: string, bookId: string, favorite: boolean) {
   const r = await db.execute({ sql: "UPDATE books SET is_favorite = ? WHERE id = ? AND owner_id = ?", args: [favorite ? 1 : 0, bookId, ownerId] });
   if (!r.rowsAffected) throw new LibraryHubError("Livro não encontrado.", 404);
-}
-
-/** D · Grimório: o usuário revisa frente/verso — só então o cartão é criado (no baralho do livro). */
-export async function learningToCard(db: Client, ownerId: string, sessionId: string, card: { front: string; back: string }) {
-  const r = await db.execute({ sql: "SELECT rs.book_id, b.title FROM reading_sessions rs JOIN books b ON b.id = rs.book_id WHERE rs.id = ? AND rs.owner_id = ?", args: [sessionId, ownerId] });
-  const row = r.rows[0];
-  if (!row) throw new LibraryHubError("Sessão não encontrada.", 404);
-  const bookId = String(row.book_id);
-  const decks = await listDecks(db, ownerId, { bookId });
-  const deckId = decks[0]?.id ?? (await createDeck(db, ownerId, { name: `Leitura: ${String(row.title).slice(0, 60)}`, bookId }));
-  await createCards(db, ownerId, deckId, [{ front: card.front.slice(0, 500), back: card.back.slice(0, 1000) }], "manual");
-  return { deckId };
 }
 
 /* ─────────────────────────────── Trilhas ─────────────────────────────── */

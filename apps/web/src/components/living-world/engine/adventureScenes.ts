@@ -160,11 +160,6 @@ export function drawHusky(ctx: CanvasRenderingContext2D, x: number, feetY: numbe
     P(sleeping ? 18 : 16, eyeY, 1, 1, c);
     P(sleeping ? 20 : 18, eyeY, 1, 1, c);
   }
-  if (a.cabeca === "headset") {
-    P(sleeping ? 13 : 9, headY - 2, sleeping ? 9 : 10, 1, "#2a2a32");
-    P(sleeping ? 13 : 9, headY - 1, 2, 4, "#59A9F8");
-    P(sleeping ? 21 : 18, headY - 1, 2, 4, "#59A9F8");
-  }
   if (a.cabeca === "faixa") P(sleeping ? 13 : 9, headY, sleeping ? 10 : 11, 1, "#c8423b");
   if (a.cabeca === "coroa") {
     P(sleeping ? 15 : 12, headY - 3, 5, 2, "#f1c66a");

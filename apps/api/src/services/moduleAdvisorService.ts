@@ -11,7 +11,7 @@ import { getLibraryHub } from "./libraryHubService.js";
 import { getAdminHub } from "./lifeAdminHubService.js";
 import { getTodayHub, nextBestAction } from "./todayHubService.js";
 import { getGuildHub as getPactGuildHub } from "./contractGuildService.js";
-import { getAgendaHub, getCouncilHub, getGuildHub, getMissionsHub } from "./planningHubService.js";
+import { getGuildHub, getMissionsHub } from "./planningHubService.js";
 
 /**
  * Conselheiros dos módulos (Banco, Educação, Saúde).
@@ -23,7 +23,7 @@ import { getAgendaHub, getCouncilHub, getGuildHub, getMissionsHub } from "./plan
  * investir, criar tarefas etc. continua exigindo um clique do usuário.
  */
 
-export type AdvisorModule = "education" | "health" | "agenda" | "council" | "missions" | "quests" | "lab" | "hero" | "habits" | "library" | "admin" | "today" | "contracts";
+export type AdvisorModule = "education" | "health" | "missions" | "quests" | "lab" | "hero" | "habits" | "library" | "admin" | "today" | "contracts";
 export interface AdvisorItem {
   kind: "dado" | "inferencia" | "sugestao";
   text: string;
@@ -39,8 +39,6 @@ export interface AdvisorAnswer {
 const DISCLAIMER: Record<AdvisorModule, string> = {
   education: "Rank e sugestões de jogo — não substituem orientação acadêmica. Referências nunca são inventadas.",
   health: "Gamificação de autocuidado, não diagnóstico. Em caso de sintomas ou dúvidas, procure um profissional de saúde.",
-  agenda: "Sugestões de horário — nada é reagendado sem a sua aprovação.",
-  council: "Plano proposto a partir dos seus registros; você decide o que selar.",
   missions: "Subtarefas e prioridades sugeridas só são salvas com a sua aprovação.",
   quests: "As recompensas seguem as regras do Quadro de Avisos — a IA não cria quests nem XP.",
   lab: "Estudo pessoal observacional: sem prova de causa e efeito. Nada é criado sem a sua confirmação.",
@@ -65,8 +63,6 @@ async function educationFacts(db: Client, ownerId: string, research: boolean): P
   if (i.overdueDeadlines > 0) items.push({ kind: "sugestao", text: `${i.overdueDeadlines} prazo(s) passaram sem conclusão — revise se ainda valem ou marque como concluídos.` });
   const next = h.deadlines.find((d) => !d.overdue);
   if (next) items.push({ kind: "dado", text: `Próximo prazo: ${next.title} em ${next.dueDate}${next.subjectName ? ` (${next.subjectName})` : ""}.` });
-  const noDeck = h.subjects.filter((s) => s.status === "Em andamento" && s.decks.length === 0);
-  if (noDeck.length > 0) items.push({ kind: "sugestao", text: `Crie um baralho no Grimório para ${noDeck[0]!.name} — revisão espaçada ajuda a fixar o conteúdo.` });
   const stage = h.stages.find((s) => s.status === "active") ?? h.stages.find((s) => s.status === "pending");
   if (research) {
     if (stage) items.push({ kind: "sugestao", text: `Etapa atual da pesquisa: "${stage.title}". Quebre-a em entregas semanais pequenas e registre as fontes que você já leu (o assistente não sugere referências).` });
@@ -90,40 +86,6 @@ async function healthFacts(db: Client, ownerId: string): Promise<{ items: Adviso
 }
 
 
-async function agendaFacts(db: Client, ownerId: string): Promise<{ items: AdvisorItem[]; insufficient: boolean }> {
-  const h = await getAgendaHub(db, ownerId);
-  const i = h.indicators;
-  const items: AdvisorItem[] = [
-    { kind: "dado", text: `Semana: ${i.eventsWeek} compromisso(s)/prazo(s), ${hm(i.plannedMinutes)} planejadas.` },
-  ];
-  if (i.completionPct != null) items.push({ kind: "dado", text: `Cumprimento das missões planejadas até hoje: ${i.completionPct}%.` });
-  if (h.conflicts.length > 0) {
-    const c = h.conflicts[0]!;
-    items.push({ kind: "inferencia", text: `${h.conflicts.length} conflito(s) de horário. “${c.a.title}” e “${c.b.title}” se sobrepõem ${c.overlapMinutes} min.` });
-    if (c.suggestion) items.push({ kind: "sugestao", text: `Mover “${c.b.title}” para ${c.suggestion.start}–${c.suggestion.end} resolve o primeiro conflito.` });
-  }
-  const overdue = h.tower.filter((b) => b.overdue).length;
-  if (overdue) items.push({ kind: "sugestao", text: `${overdue} missão(ões) planejada(s) em dias anteriores ainda abertas — use o Replanejamento para redistribuir.` });
-  const loose = h.tower.filter((b) => b.kind === "task").length;
-  if (loose) items.push({ kind: "sugestao", text: `${loose} missão(ões) de hoje sem horário. Reserve um bloco de foco na Torre do Tempo.` });
-  if (i.plannedMinutes > 50 * 60) items.push({ kind: "inferencia", text: "Mais de 50h planejadas na semana — risco de sobrecarga." });
-  return { items, insufficient: i.eventsWeek === 0 && h.tower.length === 0 };
-}
-
-async function councilFacts(db: Client, ownerId: string): Promise<{ items: AdvisorItem[]; insufficient: boolean }> {
-  const h = await getCouncilHub(db, ownerId);
-  const l = h.load;
-  const items: AdvisorItem[] = [{ kind: "dado", text: `Capacidade livre declarada na semana: ${hm(l.freeMinutes)} · missões planejadas: ${hm(l.plannedMinutes)}.` }];
-  if (l.occupancyPct != null) items.push({ kind: "inferencia", text: l.overloaded ? `Ocupação de ${l.occupancyPct}%: o plano passa da capacidade. Tire ou adie missões de menor prioridade.` : `Ocupação de ${l.occupancyPct}% da capacidade.` });
-  else items.push({ kind: "inferencia", text: "Sem capacidade declarada no Capacity Planner — não dá para medir sobrecarga com segurança." });
-  if (l.unestimatedTasks) items.push({ kind: "sugestao", text: `${l.unestimatedTasks} missão(ões) planejada(s) sem estimativa de tempo. Estimar ajuda a equilibrar os dias.` });
-  const heavy = l.byDay.filter((d) => d.freeMinutes > 0 && d.plannedMinutes > d.freeMinutes);
-  if (heavy.length) items.push({ kind: "sugestao", text: `Dias acima da capacidade: ${heavy.map((d) => d.date.slice(8, 10) + "/" + d.date.slice(5, 7)).join(", ")}.` });
-  const stalled = h.campaigns.filter((c) => c.status === "active" && c.total > 0 && c.pct < 30);
-  if (stalled.length) items.push({ kind: "sugestao", text: `Campanha com pouco avanço: ${stalled[0]!.title} (${stalled[0]!.pct}%). Considere torná-la um dos focos.` });
-  return { items, insufficient: l.plannedMinutes === 0 && h.campaigns.length === 0 };
-}
-
 async function missionsFacts(db: Client, ownerId: string): Promise<{ items: AdvisorItem[]; insufficient: boolean }> {
   const h = await getMissionsHub(db, ownerId);
   const l = h.load;
@@ -142,7 +104,6 @@ async function questsFacts(db: Client, ownerId: string): Promise<{ items: Adviso
   const close = [...h.board.daily.quests, ...h.board.weekly.quests].filter((q) => !q.completed && q.target > 0).sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
   if (close) items.push({ kind: "sugestao", text: `Quest mais perto do fim: ${close.title} (${close.progress}/${close.target}).` });
   if (h.notices.deadlines.length) items.push({ kind: "dado", text: `Prazo próximo: ${h.notices.deadlines[0]!.title} (${h.notices.deadlines[0]!.date.slice(8, 10)}/${h.notices.deadlines[0]!.date.slice(5, 7)}).` });
-  if (h.notices.reviewsDue) items.push({ kind: "sugestao", text: `${h.notices.reviewsDue} cartão(ões) do Grimório para revisar hoje — costuma valer quest de estudo.` });
   return { items, insufficient: h.progress.dailyTotal === 0 };
 }
 
@@ -201,7 +162,7 @@ async function libraryFacts(db: Client, ownerId: string): Promise<{ items: Advis
   if (i.yearBooks) items.push({ kind: "inferencia", text: `Meta anual: ${i.yearBooks.done}/${i.yearBooks.target} livros — ritmo ${i.yearBooks.status.replace("_", " ")}.` });
   if (i.reading > 3) items.push({ kind: "sugestao", text: `${i.reading} livros em leitura ao mesmo tempo: concentrar em um ou dois costuma acelerar as conclusões.` });
   if (!h.desk.dailyGoal && h.desk.readDays30 > 0) items.push({ kind: "sugestao", text: `Uma meta diária pequena (ex.: ${Math.max(5, Math.round(i.pagesRead / Math.max(1, h.desk.readDays30) / 2))} páginas) tende a ser sustentável com o seu ritmo atual.` });
-  if (h.learnings.length) items.push({ kind: "sugestao", text: `Você tem ${h.learnings.length} aprendizado(s) registrado(s): transformar em flashcards ajuda a revisar.` });
+  if (h.learnings.length) items.push({ kind: "sugestao", text: `Você tem ${h.learnings.length} aprendizado(s) registrado(s): reler antes da próxima sessão ajuda a fixar.` });
   return { items, insufficient: i.total === 0 };
 }
 
@@ -225,12 +186,11 @@ async function todayFacts(db: Client, ownerId: string): Promise<{ items: Advisor
   if (h.focusNow.length) items.push({ kind: "dado", text: `Foco agora (ranking por prazo e prioridade): ${h.focusNow.map((m) => m.title).join(", ")}.` });
   const overdue = h.missions.filter((m) => m.overdue);
   if (overdue.length) items.push({ kind: "dado", text: `${overdue.length} missão(ões) atrasada(s): ${overdue.slice(0, 3).map((m) => m.title).join(", ")}.` });
-  for (const c of h.conflicts.slice(0, 2)) items.push({ kind: "dado", text: `Conflito na agenda: ${c.a} e ${c.b} se sobrepõem em ${c.minutes} min.` });
   const pct = h.indicators.prioritiesTotal ? Math.round((h.indicators.prioritiesDone / h.indicators.prioritiesTotal) * 100) : null;
   if (pct != null) items.push({ kind: "inferencia", text: `${pct}% das missões previstas para hoje já foram concluídas.` });
   const na = nextBestAction(h);
   items.push({ kind: "sugestao", text: na.text });
-  return { items, insufficient: !h.missions.length && !h.habits.total && !h.agenda.length };
+  return { items, insufficient: !h.missions.length && !h.habits.total };
 }
 
 async function contractsFacts(db: Client, ownerId: string): Promise<{ items: AdvisorItem[]; insufficient: boolean }> {
@@ -266,8 +226,6 @@ export async function askAdvisor(db: Client, ownerId: string, module: AdvisorMod
   const loaders: Record<AdvisorModule, () => Promise<{ items: AdvisorItem[]; insufficient: boolean }>> = {
     education: () => educationFacts(db, ownerId, !!opts.research),
     health: () => healthFacts(db, ownerId),
-    agenda: () => agendaFacts(db, ownerId),
-    council: () => councilFacts(db, ownerId),
     missions: () => missionsFacts(db, ownerId),
     quests: () => questsFacts(db, ownerId),
     lab: () => labFacts(db, ownerId),
@@ -287,8 +245,6 @@ export async function askAdvisor(db: Client, ownerId: string, module: AdvisorMod
   const rules = {
     education: "Nunca invente referências bibliográficas, autores, artigos, resultados científicos ou evidências. Se pedirem fontes, diga para consultar a biblioteca/orientador.",
     health: "Não diagnostique nem infira doenças ou condições psicológicas. Recomendações prudentes e gerais. Nunca incentive excesso de água, restrição de sono ou treino excessivo.",
-    agenda: "Não mova compromissos: apenas sugira horários e justifique com os fatos.",
-    council: "Justifique cada recomendação com os números dados. Não presuma disponibilidade que não esteja nos fatos.",
     missions: "Não invente prazos ou estimativas; baseie a prioridade nos fatos.",
     quests: "Não invente quests, recompensas, participantes ou rankings.",
     lab: "Diferencie correlação de causalidade, aponte amostras pequenas e fatores de confusão. Nunca diga que algo foi comprovado.",

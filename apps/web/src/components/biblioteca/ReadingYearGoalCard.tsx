@@ -5,7 +5,7 @@ import { Modal, FormRow, inputClass } from "@/components/ui/Modal";
 import { RPG_SECTION_TITLE } from "@/components/rpg/rpgAssets";
 import { useReadingYear } from "@/hooks/useReadingYear";
 import type { PaceStatus, TargetProgress } from "@/services/readingYearService";
-import { Chip, SkeletonBlock, errorMessage } from "@/components/grimorio/grimoireUi";
+import { Chip, SkeletonBlock, errorMessage } from "@/components/biblioteca/libraryUi";
 
 const PACE: Record<PaceStatus, { label: string; tone: "green" | "blue" | "orange" | "slate" }> = {
   adiantado: { label: "Adiantado", tone: "green" },

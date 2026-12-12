@@ -99,11 +99,12 @@ describe("Companheiro", () => {
     expect(stageForXp(0).stage.key).toBe("filhote");
     expect(stageForXp(900).stage.key).toBe("explorador");
     expect(stageForXp(99999).next).toBeNull();
-    const traits = traitsFromHits(Array.from({ length: 9 }, (_, i) => hit("commit", "2026-11-10", i)));
-    expect(traits.find((t) => t.key === "dev")!.active).toBe(true);
-    const look = resolveAppearance({}, ["coleira", "headset"], traits);
-    expect(look).toEqual({ pescoco: "coleira", cabeca: "headset", costas: null });
-    expect(resolveAppearance({ cabeca: null }, ["headset"], traits).cabeca).toBeNull();
+    const traits = traitsFromHits(Array.from({ length: 9 }, (_, i) => hit("estudo", "2026-11-10", i)));
+    expect(traits.find((t) => t.key === "estudioso")!.active).toBe(true);
+    expect(traits.some((t) => t.key === "dev")).toBe(false);
+    const look = resolveAppearance({}, ["coleira", "oculos"], traits);
+    expect(look).toEqual({ pescoco: "coleira", cabeca: "oculos", costas: null });
+    expect(resolveAppearance({ cabeca: null }, ["oculos"], traits).cabeca).toBeNull();
   });
 
   it("status tem piso (nunca morre) e humor reage", () => {
@@ -113,7 +114,7 @@ describe("Companheiro", () => {
     expect(st.mood).not.toBe("feliz");
     const focused = computeStatus(
       { alimentar: "2026-11-20T14:00:00Z", hidratar: "2026-11-20T14:00:00Z", brincar: "2026-11-20T14:00:00Z", descansar: "2026-11-20T09:00:00Z" },
-      { now: new Date("2026-11-20T15:00:00Z"), tz: "UTC", activeToday: true, lastActivity: { ...hit("commit", "2026-11-20"), at: "2026-11-20T14:40:00Z" }, careDays7: 3, activeDays7: 3 }
+      { now: new Date("2026-11-20T15:00:00Z"), tz: "UTC", activeToday: true, lastActivity: { ...hit("estudo", "2026-11-20"), at: "2026-11-20T14:40:00Z" }, careDays7: 3, activeDays7: 3 }
     );
     expect(focused.mood).toBe("focado");
   });

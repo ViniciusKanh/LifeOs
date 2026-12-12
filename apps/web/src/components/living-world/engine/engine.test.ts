@@ -73,15 +73,16 @@ describe("Mapa do Meu Mundo", () => {
   });
 });
 
-const FACTS: WorldFacts = { overdue: 0, dueToday: 0, cardsDue: 0, claimable: 0, loanOverdue: 0, ordersPending: 0, habitsPending: 0, workoutToday: true, studyToday: true, activityTitle: null };
+const FACTS: WorldFacts = { overdue: 0, dueToday: 0, claimable: 0, loanOverdue: 0, ordersPending: 0, habitsPending: 0, workoutToday: true, studyToday: true, activityTitle: null };
 
 describe("Vila: marcadores e conversas", () => {
   it("marcadores só aparecem com dado real e atrasado tem prioridade", () => {
     expect(buildMarkers(null)).toEqual({});
     expect(buildMarkers(FACTS)).toEqual({});
-    const m = buildMarkers({ ...FACTS, overdue: 2, dueToday: 5, cardsDue: 1, loanOverdue: 1, claimable: 3 });
+    const m = buildMarkers({ ...FACTS, overdue: 2, dueToday: 5, loanOverdue: 1, claimable: 3 });
     expect(m.guilda).toMatchObject({ count: 2, tone: "danger", text: "2 missões atrasadas" });
-    expect(m.torre).toMatchObject({ count: 1, text: "1 carta para revisar" });
+    // A Torre virou cenário na 0.5.45 (Grimório removido): sem marcador.
+    expect(m.torre).toBeUndefined();
     expect(m.banco?.tone).toBe("danger");
     expect(m.jardim).toBeUndefined();
   });
@@ -91,7 +92,7 @@ describe("Vila: marcadores e conversas", () => {
     const b = { key: "analista", name: "Analista" };
     expect(buildConversation(a, b, null, 1)).toHaveLength(2);
     for (let seed = 0; seed < 40; seed++) {
-      const lines = buildConversation(a, b, { ...FACTS, cardsDue: 7 }, seed);
+      const lines = buildConversation(a, b, { ...FACTS, overdue: 7 }, seed);
       expect(lines.length).toBe(4);
       const text = lines.map((l) => l.text).join(" ");
       for (const n of text.match(/\d+/g) ?? []) expect(n).toBe("7");

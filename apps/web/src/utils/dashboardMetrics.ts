@@ -1,4 +1,4 @@
-import type { CalendarItem, DeadlineRadarDashboard, GoalForecastDashboard, LifeScoreBreakdown, Task } from "@/types";
+import type { DeadlineRadarDashboard, GoalForecastDashboard, LifeScoreBreakdown, Task } from "@/types";
 
 /**
  * Regras do Dashboard (fora da UI): tudo aqui é derivado de dados reais já
@@ -104,33 +104,24 @@ export interface DayEntry {
   href: string | null;
 }
 
-function hhmm(iso: string) {
-  const norm = iso.includes("T") ? iso : iso.replace(" ", "T");
-  const d = new Date(/Z|[+-]\d\d:?\d\d$/.test(norm) ? norm : `${norm}Z`);
-  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
-
-/** Agenda do dia (Calendário) em ordem de horário. */
-export function buildDayEntries(calendar: CalendarItem[], today: string): DayEntry[] {
-  const planned: DayEntry[] = calendar
-    .filter((c) => c.startsAt.slice(0, 10) === today)
-    .map((c) => {
-      const time = c.allDay ? null : hhmm(c.startsAt);
-      return {
-        id: `cal-${c.id}`,
-        time,
-        sortKey: time ?? "00:00",
-        title: c.title,
-        subtitle: c.sourceType === "task" ? "Prazo de tarefa" : c.sourceType === "goal" ? "Marco de meta" : c.sourceType === "academic_project" ? "Acadêmico" : "Evento",
-        done: false,
-        href: c.link,
-      };
-    });
-  return planned.sort((a, b) => {
-    if (a.time === null && b.time !== null) return -1;
-    if (b.time === null && a.time !== null) return 1;
-    return a.sortKey.localeCompare(b.sortKey);
-  });
+/**
+ * "Seu dia": missões com prazo hoje (a Agenda saiu na 0.5.45). Abertas
+ * primeiro, depois as concluídas; dentro de cada grupo, por prioridade.
+ */
+export function buildDayEntries(tasks: Task[], today: string): DayEntry[] {
+  const weight: Record<string, number> = { Alta: 0, Média: 1, Baixa: 2 };
+  return tasks
+    .filter((t) => t.due_date?.slice(0, 10) === today)
+    .map((t) => ({
+      id: `task-${t.id}`,
+      time: null,
+      sortKey: `${t.status === DONE ? 1 : 0}-${weight[t.priority] ?? 3}`,
+      title: t.title,
+      subtitle: t.status === DONE ? "Missão concluída" : `Prazo hoje · prioridade ${t.priority}`,
+      done: t.status === DONE,
+      href: `/tarefas?task=${t.id}`,
+    }))
+    .sort((a, b) => a.sortKey.localeCompare(b.sortKey));
 }
 
 /** Paleta categórica do LifeOS em ordem fixa (nunca ciclada por ranking). */

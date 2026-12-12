@@ -1,6 +1,6 @@
 import { api } from "./api";
 
-/** Espelho de /api/goals-hub — Metas 2.0 (tudo derivado de metas, tarefas, projetos e Grimório reais). */
+/** Espelho de /api/goals-hub — Metas 2.0 (tudo derivado de metas, tarefas e projetos reais). */
 export type GoalHealth = "done" | "late" | "risk" | "stalled" | "ok" | "abandoned";
 
 export interface HubGoal {
@@ -24,7 +24,6 @@ export interface HubGoal {
   daysLeft: number | null;
   health: GoalHealth;
   tasks: { total: number; done: number; overdue: number; source: "tasks" | "projects" | null };
-  decks: Array<{ id: string; name: string; mode: string }>;
   projects: Array<{ id: string; name: string }>;
   campaigns: Array<{ id: string; title: string }>;
   lastActivityAt: string | null;

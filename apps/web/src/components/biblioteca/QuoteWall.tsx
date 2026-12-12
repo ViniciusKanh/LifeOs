@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpenText, Quote, Search } from "lucide-react";
+import { Quote, Search } from "lucide-react";
 import { Card, IconBadge } from "@/components/ui/primitives";
 import { RPG_SECTION_TITLE } from "@/components/rpg/rpgAssets";
 import { useQuotes } from "@/hooks/useReadingYear";
-import type { QuoteItem, QuoteKind } from "@/services/readingYearService";
+import type { QuoteKind } from "@/services/readingYearService";
 import type { Book } from "@/types";
-import { Chip, InlineToast, SkeletonBlock, selectClass } from "@/components/grimorio/grimoireUi";
-import { QuoteToCardModal, type QuoteForCard } from "@/components/grimorio/QuoteToCardModal";
+import { Chip, InlineToast, SkeletonBlock, selectClass } from "@/components/biblioteca/libraryUi";
 
 const KIND_FILTERS: Array<{ value: "all" | QuoteKind; label: string }> = [
   { value: "all", label: "Citações e insights" },
@@ -21,7 +20,6 @@ export function QuoteWall({ books }: { books: Book[] }) {
   const [kind, setKind] = useState<"all" | QuoteKind>("all");
   const [term, setTerm] = useState("");
   const [q, setQ] = useState("");
-  const [toCard, setToCard] = useState<QuoteForCard | null>(null);
   const [toast, setToast] = useState<{ text: string; tone: "success" | "error" } | null>(null);
 
   // Busca com pequeno atraso para não consultar a cada tecla.
@@ -34,7 +32,6 @@ export function QuoteWall({ books }: { books: Book[] }) {
   const quotes = data ?? [];
   const filtered = !!(bookId || q || kind !== "all");
 
-  const open = (item: QuoteItem) => setToCard({ id: item.id, bookId: item.bookId, bookTitle: item.bookTitle, bookAuthor: item.bookAuthor, content: item.content, page: item.page });
 
   return (
     <section aria-labelledby="mural-citacoes" className="mt-6">
@@ -108,23 +105,12 @@ export function QuoteWall({ books }: { books: Book[] }) {
                       {item.page ? `, p. ${item.page}` : ""}
                     </Link>
                   </figcaption>
-                  <div className="mt-auto pt-3 flex items-center justify-between gap-2">
-                    {item.cardCount > 0 ? <span className="text-[11px] text-growth rpg:text-rpg-green">Já é cartão{item.cardCount > 1 ? ` (${item.cardCount})` : ""}</span> : <span />}
-                    <button
-                      type="button"
-                      onClick={() => open(item)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-brand-600 hover:bg-brand-500/10 dark:text-brand-400 rpg:rounded-[3px] rpg:text-rpg-gold-light rpg:hover:bg-rpg-gold/10"
-                    >
-                      <BookOpenText size={13} aria-hidden /> Virar cartão
-                    </button>
-                  </div>
                 </figure>
               </li>
             ))}
           </ul>
         )}
       </Card>
-      <QuoteToCardModal quote={toCard} onClose={() => setToCard(null)} onDone={(text, tone = "success") => setToast({ text, tone })} />
       <InlineToast message={toast?.text ?? null} tone={toast?.tone} onClose={() => setToast(null)} />
     </section>
   );

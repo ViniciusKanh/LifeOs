@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
-import { Briefcase, Compass, Crown, Headphones, PawPrint, Star, ChevronRight, Clapperboard, Flame, Hammer, Library, PartyPopper, PlayCircle, Radar, Sparkles, UtensilsCrossed, Wind } from "lucide-react";
-import { useClickUp, useHolidays, useNutrition, useRadar, useWakatime, useZotero } from "@/hooks/usePersonalIntegrations";
+import { Briefcase, Compass, Crown, Headphones, PawPrint, ChevronRight, Clapperboard, Flame, Library, PartyPopper, PlayCircle, Radar, Sparkles, UtensilsCrossed, Wind } from "lucide-react";
+import { useClickUp, useHolidays, useNutrition, useRadar, useZotero } from "@/hooks/usePersonalIntegrations";
 import { usePublicKeys } from "@/hooks/usePublicApis";
 import type { KeyStatus } from "@/services/publicApisService";
 
@@ -37,7 +37,6 @@ function Row({ icon, name, screen, to, state, detail }: { icon: ReactNode; name:
 export function PersonalIntegrationsCard() {
   const zotero = useZotero();
   const radar = useRadar();
-  const waka = useWakatime();
   const clickup = useClickUp();
   const meals = useNutrition();
   const holidays = useHolidays(new Date().getFullYear());
@@ -50,10 +49,9 @@ export function PersonalIntegrationsCard() {
     <ul className="space-y-2">
       <Row icon={<Library size={18} />} name="Zotero" screen="Biblioteca do Mestrado" to="/biblioteca-mestrado" state={zotero.isLoading ? "load" : zotero.data?.connected ? sync(zotero.data.connection?.lastSyncStatus) : "off"} detail={zotero.data?.connected ? `${zotero.data.stats.linked} itens vinculados` : "chave pessoal (leitura)"} />
       <Row icon={<Radar size={18} />} name="Radar de Artigos (arXiv + OpenAlex)" screen="Biblioteca do Mestrado" to="/biblioteca-mestrado" state={radar.isLoading ? "load" : radar.data?.topics.length ? "ok" : "off"} detail={radar.data?.topics.length ? `${radar.data.topics.length} tema(s) · ${radar.data.counts.novo} novo(s) na semana` : "sem chave · adicione temas"} />
-      <Row icon={<Hammer size={18} />} name="WakaTime" screen="Forja do Código" to="/forja-codigo" state={waka.isLoading ? "load" : waka.data?.connected ? sync(waka.data.connection?.lastSyncStatus) : "off"} detail={waka.data?.connected ? `${Math.floor((waka.data.totalSeconds ?? 0) / 3600)} h registradas` : "chave pessoal (plano grátis)"} />
       <Row icon={<Briefcase size={18} />} name="ClickUp" screen="Profissional" to="/profissional" state={clickup.isLoading ? "load" : clickup.data?.connected ? sync(clickup.data.connection?.lastSyncStatus) : "off"} detail={clickup.data?.connected ? `${clickup.data.counts.open} tarefa(s) abertas · ${clickup.data.connection?.team?.name ?? ""}` : "token pessoal pk_"} />
       <Row icon={<UtensilsCrossed size={18} />} name="Open Food Facts" screen="Saúde · Cozinha do Herói" to="/saude" state={meals.isLoading ? "load" : "ok"} detail={meals.data ? `${meals.data.streak} dia(s) seguidos com refeição · sem chave` : "sem chave"} />
-      <Row icon={<PartyPopper size={18} />} name="BrasilAPI (feriados)" screen="Agenda, Conselho e Raid" to="/calendario?aba=calendario" state={holidays.isLoading ? "load" : holidays.data?.unavailableYears.length ? "warn" : "ok"} detail={holidays.data ? `${holidays.data.items.length} feriado(s) em ${holidays.data.year}` : "sem chave"} />
+      <Row icon={<PartyPopper size={18} />} name="BrasilAPI (feriados)" screen="Aventuras · Chefe da Semana" to="/raid" state={holidays.isLoading ? "load" : holidays.data?.unavailableYears.length ? "warn" : "ok"} detail={holidays.data ? `${holidays.data.items.length} feriado(s) em ${holidays.data.year}` : "sem chave"} />
       <Row icon={<PlayCircle size={18} />} name="YouTube Data API" screen="Educação · Cursos em Vídeo" to="/educacao" state={keyState(keys.data?.youtube)} detail={keyDetail(keys.data?.youtube, "chave de API (grátis)")} />
       <Row icon={<Wind size={18} />} name="Open-Meteo (qualidade do ar)" screen="Saúde · Ar do Treino" to="/saude" state="ok" detail="sem chave · usa a cidade do Clima" />
       <Row icon={<Flame size={18} />} name="Hugging Face (Daily Papers)" screen="Biblioteca do Mestrado" to="/biblioteca-mestrado" state="ok" detail="sem chave" />
@@ -61,7 +59,6 @@ export function PersonalIntegrationsCard() {
       <Row icon={<Clapperboard size={18} />} name="TMDB" screen="Sala de Cinema" to="/sala-de-cinema" state={keyState(keys.data?.tmdb)} detail={keyDetail(keys.data?.tmdb, "chave de API (grátis)")} />
       {/* As telas abaixo carregam os próprios dados ao abrir (evita consultas externas nas Configurações). */}
       <Row icon={<Crown size={18} />} name="Lichess" screen="Aventuras · Arena de Xadrez" to="/xadrez" state="info" detail="usuário público · token opcional para puzzles" />
-      <Row icon={<Star size={18} />} name="Advent of Code" screen="Forja do Código" to="/forja-codigo" state="info" detail="cookie de sessão · evento em dezembro" />
       <Row icon={<Compass size={18} />} name="OpenStreetMap (Overpass)" screen="Atlas · Expedições da Semana" to="/atlas" state="info" detail="sem chave · usa a cidade do Clima" />
       <Row icon={<PawPrint size={18} />} name="iNaturalist" screen="Aventuras · Bestiário" to="/bestiario" state="info" detail="login público, sem senha" />
       <Row icon={<Headphones size={18} />} name="Podcast Index" screen="Biblioteca · Leitura em Áudio" to="/biblioteca?aba=audio" state="info" detail="chave e segredo grátis" />

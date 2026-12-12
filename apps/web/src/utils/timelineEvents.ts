@@ -28,9 +28,7 @@ const TYPE_ROUTE: Partial<Record<TimelineEvent["type"], string | ((e: TimelineEv
   skill: (e) => `/arvore-habilidades?habilidade=${String(e.skill_id ?? "")}`,
   recovery: "/saude",
   season: "/quests",
-  grimoire: "/grimorio",
   guild: "/metas",
-  war_council: "/conselho",
   archetype: "/build?aba=marcos",
 };
 

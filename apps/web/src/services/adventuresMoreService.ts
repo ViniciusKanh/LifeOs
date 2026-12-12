@@ -1,7 +1,7 @@
 import { api } from "./api";
 
 /**
- * Xadrez (Lichess), Advent of Code, Expedições (Overpass), Bestiário
+ * Xadrez (Lichess), Expedições (Overpass), Bestiário
  * (iNaturalist) e Leitura em Áudio (Podcast Index). Tipos espelham os services
  * da API; credenciais só vão nos POST/PUT de conexão e nunca voltam.
  */
@@ -29,24 +29,6 @@ export type ChessOverview =
       xpTotal: number;
       rules: ChessRules;
     };
-
-/* ───────── Advent of Code ───────── */
-export type AocRules = { part1: number; part1Coins: number; part2: number; part2Coins: number; boss: number; full: number; fullCoins: number };
-interface AocBase { year: number; latestYear: number; years: number[]; days: number; nextEvent: { year: number; startsAt: string; days: number }; rules: AocRules }
-export type AocOverview =
-  | (AocBase & { connected: false })
-  | (AocBase & {
-      connected: true;
-      account: { leaderboardId: string; memberId: string | null; lastSyncAt: string | null; lastSyncStatus: "ok" | "erro" | null; lastSyncError: string | null };
-      syncedAt: string | null;
-      grid: Array<{ day: number; unlockAt: string; open: boolean; boss: boolean; part1: string | null; part2: string | null }>;
-      myStars: number;
-      maxStars: number;
-      leaderboard: Array<{ rank: number; id: string; name: string; stars: number; score: number; me: boolean }>;
-      members: Array<{ id: string; name: string }>;
-      starsByYear: Array<{ year: number; stars: number; max: number }>;
-      xpTotal: number;
-    });
 
 /* ───────── Expedições ───────── */
 export type ExpeditionKind = "parque" | "museu" | "biblioteca" | "mirante" | "trilha" | "cultura";
@@ -92,13 +74,6 @@ export const adventuresMore = {
     connect: (p: { username: string; token?: string | null }) => api.post<{ username: string; hasToken: boolean; sync: { ok: true; games: number; xp: number; records: string[] } | SyncFail }>("/chess/connect", p),
     sync: () => api.post<{ ok: true; games: number; xp: number; records: string[] }>("/chess/sync"),
     disconnect: () => api.delete<void>("/chess/connect"),
-  },
-  aoc: {
-    overview: (year?: number) => api.get<AocOverview>(`/aoc${year ? `?year=${year}` : ""}`),
-    connect: (p: { session: string; leaderboardId: string }) => api.post<{ year: number; members: number; memberId: string | null }>("/aoc/connect", p),
-    sync: (year: number) => api.post<{ ok: true; year: number; xp: number; newStars: number }>("/aoc/sync", { year }),
-    member: (memberId: string) => api.put<{ ok: true }>("/aoc/member", { memberId }),
-    disconnect: () => api.delete<void>("/aoc/connect"),
   },
   expeditions: {
     overview: () => api.get<ExpeditionOverview>("/expeditions"),

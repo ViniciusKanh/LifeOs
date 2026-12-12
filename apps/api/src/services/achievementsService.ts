@@ -567,10 +567,11 @@ function rewardFor(tier: string) {
 
 /**
  * Conquistas de telas retiradas em 0.5.44 (Banco, Cidade Inteligente, Estação, Taverna, Forja da
- * Inteligência, Revisões, Pergaminho): somem do catálogo e não são mais avaliadas. As linhas
+ * Inteligência, Revisões, Pergaminho) e em 0.5.45 (Forja do Código com GitHub/WakaTime/Advent
+ * of Code, Grimório e Conselho de Guerra): somem do catálogo e não são mais avaliadas. As linhas
  * continuam no banco (user_achievements já desbloqueadas não são apagadas).
  */
-export const RETIRED_METRIC = /^(bank_|city_|transit_|tavern_|forge_|journey_|weekly_reviews|lore_)/;
+export const RETIRED_METRIC = /^(bank_|city_|transit_|tavern_|forge_|journey_|weekly_reviews|lore_|code_|aoc_|waka_|flashcard|grimoire_|weekly_plans_sealed)/;
 
 /** Catálogo completo com o progresso real do usuário em cada conquista (destravada ou não). */
 export async function listAchievements(ownerId: string, options: { withProgress?: boolean } = {}): Promise<AchievementView[]> {

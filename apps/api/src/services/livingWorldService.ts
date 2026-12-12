@@ -264,15 +264,14 @@ async function pendencies(db: Client, ownerId: string, today: string) {
       return 0;
     }
   };
-  const [overdue, dueToday, cardsDue, claimable, loanOverdue, ordersPending] = await Promise.all([
+  const [overdue, dueToday, claimable, loanOverdue, ordersPending] = await Promise.all([
     one("SELECT COUNT(*) AS n FROM tasks WHERE owner_id = ? AND status != 'Concluído' AND parent_task_id IS NULL AND archived_at IS NULL AND due_date IS NOT NULL AND substr(due_date, 1, 10) < ?", [ownerId, today]),
     one("SELECT COUNT(*) AS n FROM tasks WHERE owner_id = ? AND status != 'Concluído' AND parent_task_id IS NULL AND archived_at IS NULL AND substr(due_date, 1, 10) = ?", [ownerId, today]),
-    one("SELECT COUNT(*) AS n FROM flashcards WHERE owner_id = ? AND due_date <= ?", [ownerId, today]),
     one("SELECT COUNT(*) AS n FROM bank_deposits WHERE owner_id = ? AND status = 'active' AND matures_at <= ?", [ownerId, nowIso]),
     one("SELECT COUNT(*) AS n FROM bank_loans WHERE owner_id = ? AND status = 'active' AND due_at < ?", [ownerId, nowIso]),
     one("SELECT COUNT(*) AS n FROM shop_orders WHERE owner_id = ? AND status = 'confirmado'", [ownerId]),
   ]);
-  return { overdue, dueToday, cardsDue, claimable, loanOverdue, ordersPending };
+  return { overdue, dueToday, claimable, loanOverdue, ordersPending };
 }
 
 /* ─────────────────────────── Agentes ─────────────────────────── */

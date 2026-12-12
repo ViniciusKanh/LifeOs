@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import clsx from "clsx";
 import {
   BookOpen,
@@ -225,10 +224,10 @@ export function CampaignMap({ hub, educationId, onToast }: { hub: EducationHub; 
   );
 }
 
-export function SubjectsGrimoirePanel({ hub, educationId }: { hub: EducationHub; educationId: string | null }) {
+export function SubjectsPanel({ hub, educationId }: { hub: EducationHub; educationId: string | null }) {
   const list = hub.subjects.filter((s) => !educationId || s.educationId === educationId).filter((s) => s.status === "Em andamento" || s.status === "Planejada");
   return (
-    <KitSection title="Disciplinas e tomos" icon={<Layers size={16} />} action={<Link to="/grimorio" className="text-xs text-rpg-gold-light underline">Grimório</Link>}>
+    <KitSection title="Disciplinas" icon={<Layers size={16} />}>
       {list.length === 0 ? (
         <p className="text-sm text-rpg-muted">Nenhuma disciplina em andamento ou planejada. Cadastre no painel da formação abaixo.</p>
       ) : (
@@ -245,17 +244,6 @@ export function SubjectsGrimoirePanel({ hub, educationId }: { hub: EducationHub;
               </div>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-rpg-muted">
                 <span>{hm(s.studyMinutesWeek)} nesta semana</span>
-                {s.decks.length > 0 ? (
-                  s.decks.slice(0, 2).map((d) => (
-                    <Link key={d.id} to="/grimorio" className="text-rpg-purple underline">
-                      📘 {d.name}
-                    </Link>
-                  ))
-                ) : (
-                  <Link to="/grimorio" className="text-rpg-orange underline">
-                    sem tomo — criar no Grimório
-                  </Link>
-                )}
               </p>
             </li>
           ))}
@@ -408,7 +396,7 @@ export function EducationRewardsAndAutomations() {
       <KitSection title="Conquistas da educação" icon={<Medal size={16} />} tone="gold">
         <MedalStrip medals={EDU_MEDALS} />
       </KitSection>
-      <AutomationsPanel module="education" title="Automações da educação" intro="Prazos, plano semanal, Grimório e progresso automático. Propostas de plano só viram tarefa com sua aprovação." />
+      <AutomationsPanel module="education" title="Automações da educação" intro="Prazos, plano semanal e progresso automático. Propostas de plano só viram tarefa com sua aprovação." />
     </div>
   );
 }

@@ -85,7 +85,7 @@ export function ClickUpBoard() {
           />
           <div className="space-y-2 border border-dashed border-rpg-purple/50 p-3 text-xs text-rpg-muted" style={R}>
             <p className="font-rpg text-sm font-bold text-rpg-purple">Como funciona o quadro</p>
-            <p>As tarefas entram num projeto profissional (“ClickUp · seu Workspace”) e aparecem em Missões, Agenda, Conselho de Guerra e nos indicadores do Profissional.</p>
+            <p>As tarefas entram num projeto profissional (“ClickUp · seu Workspace”) e aparecem em Missões e nos indicadores do Profissional.</p>
             <p>Prioridade urgente/alta vira Alta, normal vira Média e baixa vira Baixa. O prazo vem do ClickUp.</p>
             <p>
               Fechou no ClickUp? A missão é concluída aqui com o <b className="text-rpg-text">XP normal de missão</b> e dano no Chefe da Semana.

@@ -6,7 +6,6 @@ import { rateLimit } from "../middleware/rateLimit.js";
 import { IntegrationError } from "../services/integrationsCore.js";
 import { ZoteroError, connectZotero, disconnectZotero, getZoteroOverview, setZoteroCollection, syncZotero, zoteroPaperFlags } from "../services/zoteroService.js";
 import { RadarError, addTopic, decideRadarItem, deleteTopic, getRadarOverview, scanRadar } from "../services/radarService.js";
-import { WakaError, connectWakatime, disconnectWakatime, getWakatimeOverview, syncWakatime } from "../services/wakatimeService.js";
 import { ClickUpError, connectClickUp, disconnectClickUp, getClickUpOverview, listClickUpTeams, syncClickUp, updateClickUpSettings } from "../services/clickupService.js";
 import { NutritionError, addMeal, deleteMeal, getNutritionOverview, lookupProduct, MEAL_TYPES, saveNutritionSettings } from "../services/nutritionService.js";
 import { HolidayError, addLocalHoliday, deleteLocalHoliday, getHolidayPrefs, holidaysBetween, saveHolidayPrefs } from "../services/holidayService.js";
@@ -14,14 +13,13 @@ import { HolidayError, addLocalHoliday, deleteLocalHoliday, getHolidayPrefs, hol
 /**
  * Integrações pessoais por tela (chaves do próprio usuário, criptografadas):
  *   /api/zotero, /api/radar      → Biblioteca do Mestrado
- *   /api/wakatime                → Forja do Código
  *   /api/clickup                 → Profissional
  *   /api/nutrition               → Saúde (Open Food Facts)
- *   /api/holidays                → Agenda, Conselho de Guerra e Raid (BrasilAPI)
+ *   /api/holidays                → Missões e Raid (BrasilAPI)
  * Todas exigem login; cada consulta é filtrada pelo usuário autenticado.
  */
 
-const KNOWN = [ZoteroError, RadarError, WakaError, ClickUpError, NutritionError, HolidayError, IntegrationError];
+const KNOWN = [ZoteroError, RadarError, ClickUpError, NutritionError, HolidayError, IntegrationError];
 const isKnown = (e: unknown): e is Error & { status: number } => KNOWN.some((K) => e instanceof K);
 
 function handler(tag: string, fallback: string) {
@@ -128,44 +126,6 @@ radarRouter.post("/items/decide", async (req, res) => {
     return res.json(await decideRadarItem(getDb(), req.user!.id, p.key, p.decision));
   } catch (e) {
     return rFail(res, e);
-  }
-});
-
-/* ───────────── WakaTime ───────────── */
-export const wakatimeRouter = Router();
-wakatimeRouter.use(requireAuth);
-const wFail = handler("wakatime", "Não foi possível concluir a ação no WakaTime.");
-
-wakatimeRouter.get("/", async (req, res) => {
-  try {
-    return res.json(await getWakatimeOverview(getDb(), req.user!.id));
-  } catch (e) {
-    return wFail(res, e);
-  }
-});
-wakatimeRouter.post("/connect", syncLimit, async (req, res) => {
-  try {
-    const { key } = keySchema(20, "Cole o token pessoal do WakaTime (wakatime.com/oauth).").parse(req.body);
-    const r = await connectWakatime(getDb(), req.user!.id, key);
-    const sync = await syncWakatime(getDb(), req.user!.id, { force: true }).catch((e: unknown) => ({ ok: false as const, error: e instanceof Error ? e.message : "Falha ao sincronizar." }));
-    return res.status(201).json({ ...r, sync });
-  } catch (e) {
-    return wFail(res, e);
-  }
-});
-wakatimeRouter.post("/sync", syncLimit, async (req, res) => {
-  try {
-    return res.json(await syncWakatime(getDb(), req.user!.id));
-  } catch (e) {
-    return wFail(res, e);
-  }
-});
-wakatimeRouter.delete("/connect", async (req, res) => {
-  try {
-    await disconnectWakatime(getDb(), req.user!.id);
-    return res.status(204).send();
-  } catch (e) {
-    return wFail(res, e);
   }
 });
 

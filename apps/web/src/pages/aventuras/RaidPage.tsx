@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import { BookOpen, CalendarDays, Code2, Dumbbell, Footprints, Gem, Hourglass, Leaf, ListChecks, Repeat, Settings2, Shield, Sparkles, Swords, Trophy, Moon, GraduationCap } from "lucide-react";
+import { BookOpen, CalendarDays, Dumbbell, Footprints, Gem, Hourglass, Leaf, ListChecks, Repeat, Settings2, Shield, Sparkles, Swords, Trophy, Moon, GraduationCap } from "lucide-react";
 import { RPGButton, RPGSwitch, RPGToast } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
 import { PixelScene } from "@/components/living-world/PixelScene";
@@ -10,6 +10,7 @@ import { DEFAULT_AVATAR_LOOK, normalizeLook } from "@/components/living-world/en
 import { useLivingWorld } from "@/hooks/useLivingWorld";
 import { useAdventureWorld, useRaid, useRaidActions } from "@/hooks/useAdventures";
 import type { RaidDifficulty, RaidFamily, RaidOverview } from "@/services/adventuresService";
+import { HolidaysPanel } from "@/components/integrations/HolidaysPanel";
 import { AdventureHeader, BackToWorld, EmptyNote, PageError, PageSkeleton, Panel, R, ago, errMsg, fmtDay, nf } from "@/components/adventures/AdventureKit";
 
 const FAMILY: Record<RaidFamily, { label: string; icon: typeof ListChecks; tone: string; border: string }> = {
@@ -17,7 +18,6 @@ const FAMILY: Record<RaidFamily, { label: string; icon: typeof ListChecks; tone:
   treinos: { label: "Treinos", icon: Dumbbell, tone: "text-rpg-pink", border: "border-rpg-pink/60" },
   leitura: { label: "Leituras", icon: BookOpen, tone: "text-rpg-gold-light", border: "border-rpg-gold/60" },
   estudo: { label: "Estudo", icon: GraduationCap, tone: "text-rpg-purple", border: "border-rpg-purple/60" },
-  codigo: { label: "Commits", icon: Code2, tone: "text-rpg-green", border: "border-rpg-green/60" },
   habitos: { label: "Hábitos", icon: Repeat, tone: "text-rpg-orange", border: "border-rpg-orange/60" },
   exploracao: { label: "Explorações", icon: Footprints, tone: "text-rpg-cyan", border: "border-rpg-cyan/60" },
 };
@@ -43,7 +43,7 @@ function useCountdown(endsAt: string | undefined) {
 function masterLine(o: RaidOverview) {
   if (o.state === "derrotado") return `O ${o.boss.name} caiu! O troféu já está na Arena dos Chefes. Na segunda-feira, um novo desafio surge.`;
   if (o.state === "encerrada") return `A semana terminou e o ${o.boss.name} resistiu. Sem castigo: na segunda-feira ele volta, ajustado ao seu ritmo.`;
-  if (o.state === "nao_iniciada") return `O ${o.boss.name} acabou de despertar. Conclua uma tarefa, treine, leia ou faça um commit para desferir o primeiro golpe.`;
+  if (o.state === "nao_iniciada") return `O ${o.boss.name} acabou de despertar. Conclua uma tarefa, treine, leia ou estude para desferir o primeiro golpe.`;
   const pending = o.objectives.find((x) => !x.complete);
   const pct = Math.round((o.raid.hp / o.raid.maxHp) * 100);
   return `${o.boss.lore.split(".")[0]}. Restam ${pct}% de vida.${pending ? ` Falta: ${pending.label.toLowerCase()} (${pending.done}/${pending.target}).` : " Todos os objetivos da semana cumpridos!"}`;
@@ -70,7 +70,7 @@ export function RaidPage() {
   const ws = new Date(`${o.raid.weekStart}T12:00:00Z`);
   const we = new Date(`${o.raid.weekEnd}T12:00:00Z`);
   const weekLabel = `${ws.getUTCDate()} – ${we.getUTCDate()} de ${MONTHS[we.getUTCMonth()]}.`;
-  const families = (Object.keys(FAMILY) as RaidFamily[]).filter((f) => (o.damage.byFamily[f] ?? 0) > 0 || ["tarefas", "treinos", "estudo", "codigo", "habitos"].includes(f));
+  const families = (Object.keys(FAMILY) as RaidFamily[]).filter((f) => (o.damage.byFamily[f] ?? 0) > 0 || ["tarefas", "treinos", "estudo", "habitos"].includes(f));
   const contributionPct = Math.min(100, Math.round((o.damage.total / o.raid.maxHp) * 1000) / 10);
 
   return (
@@ -345,6 +345,9 @@ export function RaidPage() {
           <p className="text-sm text-rpg-text">{masterLine(o)}</p>
         </div>
       </section>
+
+      {/* Feriados (BrasilAPI + locais): trégua da Raid e capacidade das missões. Veio da Agenda (removida na 0.5.45). */}
+      <HolidaysPanel today={o.today} onToast={notify} />
 
       <RaidSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={o.settings} onSave={(s) => a.settings.mutate(s, { onSuccess: () => { setSettingsOpen(false); notify("Configurações salvas. A dificuldade vale a partir da próxima Raid."); }, onError: (e) => notify(errMsg(e, "Não foi possível salvar."), "error") })} saving={a.settings.isPending} />
     </div>

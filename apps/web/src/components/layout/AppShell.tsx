@@ -14,7 +14,6 @@ import { OnboardingFlow } from "./OnboardingFlow";
 import { DesktopGlobalSearch, MobileGlobalSearch } from "./GlobalSearch";
 import { CopilotAssistant } from "./CopilotAssistant";
 import { CommandPalette } from "@/components/command/CommandPalette";
-import { QuickCaptureButton } from "./QuickCaptureButton";
 import { Sidebar, NavGroups, useSidebarCollapsed } from "./Sidebar";
 import { AppFooter } from "./AppFooter";
 import { MobileMagicNav } from "./MobileMagicNav";
@@ -254,7 +253,6 @@ export function AppShell() {
         <OnboardingFlow />
         <CopilotAssistant />
         <CommandPalette />
-        <QuickCaptureButton />
       </div>
     </div>
   );

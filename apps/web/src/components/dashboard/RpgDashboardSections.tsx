@@ -119,7 +119,7 @@ export function RpgMainQuest({
           { icon: <CalendarClock size={15} />, label: "Prazo", value: shortDate(task?.dueDate ?? null) },
           { icon: <Zap size={15} />, label: "Prioridade", value: task?.priority ?? "—" },
         ]}
-        emptyText="Nenhuma tarefa em aberto. Aproveite para planejar a semana no Conselho de Guerra."
+        emptyText="Nenhuma tarefa em aberto. Aproveite para planejar a semana em Metas."
         actions={
           <>
             <RPGButton variant="success" onClick={onComplete} disabled={isCompleting} className="flex-1">

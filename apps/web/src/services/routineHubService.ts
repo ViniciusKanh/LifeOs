@@ -195,7 +195,6 @@ export const routineHubService = {
   addSession: (input: SessionInput) => api.post<{ id: string; currentPage: number }>("/library-hub/sessions", input),
   updateSession: (id: string, input: Omit<SessionInput, "bookId">) => api.patch<{ currentPage: number }>(`/library-hub/sessions/${id}`, input),
   deleteSession: (id: string) => api.delete<{ currentPage: number }>(`/library-hub/sessions/${id}`),
-  sessionCard: (id: string, card: { front: string; back: string }) => api.post<{ deckId: string }>(`/library-hub/sessions/${id}/card`, card),
   favorite: (id: string, favorite: boolean) => api.put<{ ok: true }>(`/library-hub/books/${id}/favorite`, { favorite }),
   createTrail: (input: TrailInput) => api.post<{ id: string }>("/library-hub/trails", input),
   updateTrail: (id: string, input: TrailInput) => api.put<{ id: string }>(`/library-hub/trails/${id}`, input),
