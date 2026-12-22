@@ -100,7 +100,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
   switch (metric) {
     case "sleep_duration": {
       const r = await db.execute({
-        sql: "SELECT date(went_to_bed_at) AS d, AVG(duration_minutes) / 60.0 AS v FROM sleep_entries WHERE owner_id = ? AND duration_minutes IS NOT NULL AND went_to_bed_at >= date(?) AND went_to_bed_at < date(?, '+1 day') GROUP BY d",
+        sql: "SELECT date(went_to_bed_at) AS d, AVG(duration_minutes) / 60.0 AS v FROM sleep_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND duration_minutes IS NOT NULL AND went_to_bed_at >= date(?) AND went_to_bed_at < date(?, '+1 day') GROUP BY d",
         args: [ownerId, from, to],
       });
       put(r.rows as unknown as RowMap[], "d", "v");
@@ -108,7 +108,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
     }
     case "sleep_quality": {
       const r = await db.execute({
-        sql: "SELECT date(went_to_bed_at) AS d, AVG(quality) AS v FROM sleep_entries WHERE owner_id = ? AND quality IS NOT NULL AND went_to_bed_at >= date(?) AND went_to_bed_at < date(?, '+1 day') GROUP BY d",
+        sql: "SELECT date(went_to_bed_at) AS d, AVG(quality) AS v FROM sleep_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND quality IS NOT NULL AND went_to_bed_at >= date(?) AND went_to_bed_at < date(?, '+1 day') GROUP BY d",
         args: [ownerId, from, to],
       });
       put(r.rows as unknown as RowMap[], "d", "v");
@@ -116,7 +116,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
     }
     case "energy": {
       const r = await db.execute({
-        sql: "SELECT date(recorded_at) AS d, AVG(energy) AS v FROM mood_entries WHERE owner_id = ? AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day') GROUP BY d",
+        sql: "SELECT date(recorded_at) AS d, AVG(energy) AS v FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day') GROUP BY d",
         args: [ownerId, from, to],
       });
       put(r.rows as unknown as RowMap[], "d", "v");
@@ -124,7 +124,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
     }
     case "mood": {
       const r = await db.execute({
-        sql: "SELECT date(recorded_at) AS d, AVG(mood) AS v FROM mood_entries WHERE owner_id = ? AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day') GROUP BY d",
+        sql: "SELECT date(recorded_at) AS d, AVG(mood) AS v FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day') GROUP BY d",
         args: [ownerId, from, to],
       });
       put(r.rows as unknown as RowMap[], "d", "v");
@@ -132,7 +132,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
     }
     case "stress": {
       const r = await db.execute({
-        sql: "SELECT date(recorded_at) AS d, AVG(stress) AS v FROM mood_entries WHERE owner_id = ? AND stress IS NOT NULL AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day') GROUP BY d",
+        sql: "SELECT date(recorded_at) AS d, AVG(stress) AS v FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND stress IS NOT NULL AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day') GROUP BY d",
         args: [ownerId, from, to],
       });
       put(r.rows as unknown as RowMap[], "d", "v");
@@ -140,7 +140,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
     }
     case "water_ml": {
       const r = await db.execute({
-        sql: "SELECT date(recorded_at) AS d, SUM(amount_ml) AS v FROM water_entries WHERE owner_id = ? AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day') GROUP BY d",
+        sql: "SELECT date(recorded_at) AS d, SUM(amount_ml) AS v FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day') GROUP BY d",
         args: [ownerId, from, to],
       });
       put(r.rows as unknown as RowMap[], "d", "v");
@@ -164,7 +164,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
     }
     case "exercise_minutes": {
       const r = await db.execute({
-        sql: "SELECT date(performed_at) AS d, SUM(duration_minutes) AS v FROM workouts WHERE owner_id = ? AND performed_at >= date(?) AND performed_at < date(?, '+1 day') GROUP BY d",
+        sql: "SELECT date(performed_at) AS d, SUM(duration_minutes) AS v FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND performed_at >= date(?) AND performed_at < date(?, '+1 day') GROUP BY d",
         args: [ownerId, from, to],
       });
       put(r.rows as unknown as RowMap[], "d", "v");
@@ -172,7 +172,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
     }
     case "exercise_sessions": {
       const r = await db.execute({
-        sql: "SELECT date(performed_at) AS d, COUNT(*) AS v FROM workouts WHERE owner_id = ? AND performed_at >= date(?) AND performed_at < date(?, '+1 day') GROUP BY d",
+        sql: "SELECT date(performed_at) AS d, COUNT(*) AS v FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND performed_at >= date(?) AND performed_at < date(?, '+1 day') GROUP BY d",
         args: [ownerId, from, to],
       });
       put(r.rows as unknown as RowMap[], "d", "v");
@@ -216,7 +216,7 @@ async function rawDailySeries(db: Db, ownerId: string, metric: ExperimentMetricK
       const habitRow = await db.execute({ sql: "SELECT target_count FROM habits WHERE id = ? AND owner_id = ?", args: [linkedHabitId, ownerId] });
       const targetCount = Number((habitRow.rows[0] as unknown as { target_count?: number })?.target_count ?? 1);
       const r = await db.execute({
-        sql: "SELECT entry_date AS d, count AS v FROM habit_entries WHERE owner_id = ? AND habit_id = ? AND entry_date BETWEEN ? AND ?",
+        sql: "SELECT entry_date AS d, count AS v FROM habit_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND habit_id = ? AND entry_date BETWEEN ? AND ?",
         args: [ownerId, linkedHabitId, from, to],
       });
       for (const row of r.rows as unknown as RowMap[]) {

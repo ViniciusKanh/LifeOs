@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "../db/client.js";
 import { requireAuth } from "../middleware/auth.js";
 import { awardHabitCheckIn, todayKeyFor } from "../services/gamificationService.js";
+import { confirmHabitEstimate } from "../services/autopilotLedger.js";
 import { AUTO_SOURCES, HabitChainError, listAutoSources, syncAutoHabits, validateHabitChain } from "../services/habitAutoService.js";
 
 export const habitsRouter = Router();
@@ -334,6 +335,7 @@ habitsRouter.post("/:id/check-in", async (req, res) => {
           ON CONFLICT (habit_id, entry_date) DO UPDATE SET count = excluded.count, source = NULL`,
     args: [nanoid(), req.params.id, req.user!.id, parsed.data.entryDate, parsed.data.count],
   });
+  await confirmHabitEstimate(db, req.user!.id, req.params.id, parsed.data.entryDate);
   await awardHabitCheckIn(db, req.user!.id, req.params.id, parsed.data.entryDate);
 
   return res.status(204).send();
@@ -566,7 +568,7 @@ habitsRouter.get("/stats", async (req, res) => {
   // dias. Nunca inventado: reflete o horário em que o próprio usuário
   // marcou o hábito como feito.
   const timesResult = await db.execute({
-    sql: `SELECT created_at FROM habit_entries WHERE owner_id = ? AND entry_date >= date('now', '-29 days')`,
+    sql: `SELECT created_at FROM habit_entries WHERE owner_id = ? AND entry_date >= date('now', '-29 days') AND COALESCE(source, '') <> 'pattern'`,
     args: [req.user!.id],
   });
   const hourCounts = new Array(24).fill(0);
@@ -599,7 +601,7 @@ habitsRouter.get("/:id/entries", async (req, res) => {
   if (to) { conditions.push("entry_date <= ?"); args.push(to); }
 
   const result = await db.execute({
-    sql: `SELECT entry_date, count FROM habit_entries WHERE ${conditions.join(" AND ")} ORDER BY entry_date ASC`,
+    sql: `SELECT entry_date, count, source FROM habit_entries WHERE ${conditions.join(" AND ")} ORDER BY entry_date ASC`,
     args,
   });
   return res.json(result.rows);

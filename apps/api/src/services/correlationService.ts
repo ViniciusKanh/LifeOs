@@ -92,25 +92,26 @@ export async function computeHealthCorrelations(
   db: ReturnType<typeof getDb>,
   ownerId: string
 ): Promise<CorrelationResult[]> {
+  // Estimativas do Piloto Automático repetem a mediana e criariam correlações falsas: ficam de fora.
   const [sleepRows, moodRows, workoutRows, waterRows] = await Promise.all([
     db.execute({
       sql: `SELECT date(woke_up_at) AS d, AVG(duration_minutes) AS minutes, AVG(quality) AS quality
-            FROM sleep_entries WHERE owner_id = ? AND duration_minutes IS NOT NULL GROUP BY d`,
+            FROM sleep_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND duration_minutes IS NOT NULL GROUP BY d`,
       args: [ownerId],
     }),
     db.execute({
       sql: `SELECT date(recorded_at) AS d, AVG(mood) AS mood, AVG(energy) AS energy, AVG(stress) AS stress
-            FROM mood_entries WHERE owner_id = ? GROUP BY d`,
+            FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' GROUP BY d`,
       args: [ownerId],
     }),
     db.execute({
       sql: `SELECT date(performed_at) AS d, SUM(duration_minutes) AS minutes
-            FROM workouts WHERE owner_id = ? AND duration_minutes IS NOT NULL GROUP BY d`,
+            FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND duration_minutes IS NOT NULL GROUP BY d`,
       args: [ownerId],
     }),
     db.execute({
       sql: `SELECT date(recorded_at) AS d, SUM(amount_ml) AS ml
-            FROM water_entries WHERE owner_id = ? GROUP BY d`,
+            FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' GROUP BY d`,
       args: [ownerId],
     }),
   ]);

@@ -4,6 +4,7 @@ import { BarChart3, BookOpen, Bot, CalendarDays, Flame, GraduationCap, Headphone
 import { RPGButton, RPGToast } from "@/components/rpg";
 import { AdvisorPanel, KitSection, MODULE_ART, MedalStrip, MissionList, ModuleBanner, ModuleTabs } from "@/components/rpg-modules/ModuleKit";
 import { AutomationsPanel } from "@/components/automations/AutomationsPanel";
+import { AutopilotPanel } from "@/components/automations/AutopilotPanel";
 import { BookRecommendations } from "@/components/biblioteca/BookRecommendations";
 import { useHabits } from "@/hooks/useHabits";
 import { useBooks } from "@/hooks/useBooks";
@@ -87,6 +88,7 @@ export function HabitsShell({ tab, onTab, onNew, onEdit, onGenerate, canGenerate
           </>
         }
       />
+      {(tab === "jornada" || tab === "automacoes") && <AutopilotPanel module="habits" />}
       {hub ? <HabitsIndicators hub={hub} /> : <div className="rpg-panel h-24 animate-pulse" aria-busy />}
       <ModuleTabs
         label="Seções dos Hábitos"

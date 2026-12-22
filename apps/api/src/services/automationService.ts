@@ -19,7 +19,7 @@ type Db = ReturnType<typeof getDb>;
  * tabela de execuções tem UNIQUE (automation_id, run_key).
  */
 
-export const AUTOMATION_MODULES = ["goals", "education", "health", "missions", "quests", "lab", "hero", "journey", "habits", "library", "admin", "today", "contracts", "skills"] as const;
+export const AUTOMATION_MODULES = ["goals", "education", "health", "missions", "quests", "lab", "hero", "journey", "habits", "library", "admin", "today", "contracts", "skills", "companion"] as const;
 export type AutomationModule = (typeof AUTOMATION_MODULES)[number];
 export type AutomationTrigger = "daily" | "weekly" | "event" | "manual";
 export type RunStatus = "ok" | "skipped" | "error";
@@ -45,6 +45,7 @@ export interface AutomationDef {
 export class AutomationConfigError extends Error {}
 
 const daily = "Uma vez por dia (e em “Executar agora”)";
+const autopilotWhen = "Toda noite, por volta das 23h, com recuperação pela manhã (e em “Executar agora”)";
 const weekly = "Toda segunda-feira (e em “Executar agora”)";
 
 export const AUTOMATION_DEFS: AutomationDef[] = [
@@ -232,6 +233,30 @@ export const AUTOMATION_DEFS: AutomationDef[] = [
     usesAi: false,
     defaultEnabled: true,
     defaultConfig: {},
+  },
+  {
+    module: "health",
+    key: "autopilot",
+    label: "G · Piloto Automático",
+    description: "Preenche água, sono, exercício e humor dos dias que ficaram sem registro, pela sua rotina real. Tudo entra como estimado: some se você registrar o dia e só vale XP, conquista e correlação depois de confirmado.",
+    trigger: "daily",
+    triggerLabel: autopilotWhen,
+    usesAi: false,
+    defaultEnabled: false,
+    defaultConfig: { water: true, sleep: true, workouts: true, mood: true, minRate: 50, pauseDays: 30 },
+    bounds: { minRate: [10, 100], pauseDays: [7, 90] },
+  },
+  // ───────────────────────── Companheiro ─────────────────────────
+  {
+    module: "companion",
+    key: "autopilot",
+    label: "Piloto Automático do Companheiro",
+    description: "Cuida dele por você nos horários agendados. Conta para o vínculo e a evolução do companheiro; o XP do herói continua vindo só dos cuidados que você faz.",
+    trigger: "daily",
+    triggerLabel: "Toda manhã e toda noite (e em “Executar agora”)",
+    usesAi: false,
+    defaultEnabled: false,
+    defaultConfig: { carinho: true, alimentar: false, hidratar: false, brincar: false, descansar: false },
   },
   // ───────────────────────── Missões ─────────────────────────
   {
@@ -688,6 +713,18 @@ export const AUTOMATION_DEFS: AutomationDef[] = [
     defaultEnabled: true,
     defaultConfig: {},
   },
+  {
+    module: "habits",
+    key: "autopilot",
+    label: "H · Piloto Automático",
+    description: "Marca os hábitos que você costuma cumprir naquele dia da semana e esqueceu de marcar. Entram como estimados: seguram a sequência, mas o XP só vem quando você confirma (até o dia seguinte).",
+    trigger: "daily",
+    triggerLabel: autopilotWhen,
+    usesAi: false,
+    defaultEnabled: false,
+    defaultConfig: { minRate: 60, pauseDays: 30 },
+    bounds: { minRate: [10, 100], pauseDays: [7, 90] },
+  },
   // ───────────────────────── Biblioteca ─────────────────────────
   {
     module: "library",
@@ -1033,9 +1070,19 @@ function parseConfig(raw: unknown): Record<string, unknown> {
   }
 }
 
-/** Próxima execução prevista pelo cron diário (12:05 UTC, ver vercel.json). */
-export function nextCronRun(trigger: AutomationTrigger, now = new Date()): string | null {
+/**
+ * Próxima execução prevista pelo cron diário (12:05 UTC, ver vercel.json). O Piloto
+ * Automático roda também no cron noturno (02:30 UTC): vale o que vier primeiro.
+ */
+export function nextCronRun(trigger: AutomationTrigger, now = new Date(), key?: string): string | null {
   if (trigger !== "daily" && trigger !== "weekly") return null;
+  if (key === "autopilot") {
+    const night = new Date(now);
+    night.setUTCHours(2, 30, 0, 0);
+    if (night <= now) night.setUTCDate(night.getUTCDate() + 1);
+    const morning = nextCronRun(trigger, now)!;
+    return night.toISOString() < morning ? night.toISOString() : morning;
+  }
   const d = new Date(now);
   d.setUTCHours(12, 5, 0, 0);
   if (d <= now) d.setUTCDate(d.getUTCDate() + 1);
@@ -1059,7 +1106,7 @@ export async function listAutomations(db: Db, ownerId: string, module: Automatio
       lastRunAt: row?.last_run_at ? String(row.last_run_at) : null,
       lastStatus: (row?.last_status as RunStatus | null) ?? null,
       lastMessage: row?.last_message ? String(row.last_message) : null,
-      nextRunAt: (row ? Number(row.enabled) === 1 : def.defaultEnabled) ? nextCronRun(def.trigger) : null,
+      nextRunAt: (row ? Number(row.enabled) === 1 : def.defaultEnabled) ? nextCronRun(def.trigger, undefined, def.key) : null,
     };
   });
 }
@@ -1165,7 +1212,7 @@ export async function finishRun(db: Db, ownerId: string, def: AutomationDef, run
       { sql: "UPDATE automation_runs SET status = ?, summary = ?, finished_at = datetime('now') WHERE id = ? AND owner_id = ?", args: [status, summary.slice(0, 500), runId, ownerId] },
       {
         sql: "UPDATE automations SET last_run_at = datetime('now'), last_status = ?, last_message = ?, next_run_at = ?, updated_at = datetime('now') WHERE id = ? AND owner_id = ?",
-        args: [status, summary.slice(0, 500), nextCronRun(def.trigger), automationId, ownerId],
+        args: [status, summary.slice(0, 500), nextCronRun(def.trigger, undefined, def.key), automationId, ownerId],
       },
     ],
     "write",

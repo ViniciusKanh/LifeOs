@@ -87,7 +87,7 @@ export async function collectDailyMetrics(
         })
       : none,
     has("workouts", "workoutMinutes")
-      ? db.execute({ sql: "SELECT performed_at AS t, COALESCE(duration_minutes, 0) AS v FROM workouts WHERE owner_id = ? AND performed_at >= ?", args: [ownerId, fromUtc] })
+      ? db.execute({ sql: "SELECT performed_at AS t, COALESCE(duration_minutes, 0) AS v FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND performed_at >= ?", args: [ownerId, fromUtc] })
       : none,
     has("pages", "readingDays")
       ? db.execute({ sql: "SELECT started_at AS t, COALESCE(pages_read, 0) AS v FROM reading_sessions WHERE owner_id = ? AND started_at >= ?", args: [ownerId, fromUtc] })
@@ -95,7 +95,7 @@ export async function collectDailyMetrics(
     has("habits")
       ? db.execute({
           sql: `SELECT e.entry_date AS d, COUNT(*) AS v FROM habit_entries e JOIN habits h ON h.id = e.habit_id AND h.owner_id = e.owner_id
-                WHERE e.owner_id = ? AND e.entry_date >= ? AND e.count >= h.target_count GROUP BY e.entry_date`,
+                WHERE e.owner_id = ? AND COALESCE(e.source, '') <> 'pattern' AND e.entry_date >= ? AND e.count >= h.target_count GROUP BY e.entry_date`,
           args: [ownerId, from],
         })
       : none,
@@ -107,7 +107,7 @@ export async function collectDailyMetrics(
         })
       : none,
     has("waterMl")
-      ? db.execute({ sql: "SELECT recorded_at AS t, COALESCE(amount_ml, 0) AS v FROM water_entries WHERE owner_id = ? AND recorded_at >= ?", args: [ownerId, fromUtc] })
+      ? db.execute({ sql: "SELECT recorded_at AS t, COALESCE(amount_ml, 0) AS v FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= ?", args: [ownerId, fromUtc] })
       : none,
     has("focusMinutes")
       ? db.execute({

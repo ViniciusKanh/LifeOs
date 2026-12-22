@@ -3,6 +3,7 @@ import type React from "react";
 import type { MoodEntry, SleepEntry, WaterEntry, Workout } from "@/types";
 import { fmtDateTime, formatHM } from "./healthUtils";
 import { WorkoutHistoryItem } from "./WorkoutCard";
+import { isEstimated } from "@/services/autopilotService";
 import { sortWorkoutsDesc } from "@/utils/workoutStats";
 
 export type HealthHistoryKind = "water" | "sleep" | "workouts" | "mood";
@@ -60,7 +61,7 @@ export function HealthHistoryModal({
             items={water.map((entry) => ({
               id: entry.id,
               icon: <Droplets size={14} className="text-cat-blue" />,
-              title: `${entry.amount_ml}ml`,
+              title: `${entry.amount_ml}ml${isEstimated(entry) ? " · estimado" : ""}`,
               meta: fmtDateTime(entry.recorded_at),
               onEdit: () => onEdit({ kind: "water", entry }),
               onDelete: () => onDelete("water", entry.id),
@@ -74,7 +75,7 @@ export function HealthHistoryModal({
             items={sleep.map((entry) => ({
               id: entry.id,
               icon: <Moon size={14} className="text-cat-purple" />,
-              title: `${entry.duration_minutes ? formatHM(entry.duration_minutes) : "Sem duracao"}${entry.quality ? ` · qualidade ${entry.quality}/5` : ""}`,
+              title: `${entry.duration_minutes ? formatHM(entry.duration_minutes) : "Sem duracao"}${entry.quality ? ` · qualidade ${entry.quality}/5` : ""}${isEstimated(entry) ? " · estimado" : ""}`,
               meta: fmtDateTime(entry.went_to_bed_at),
               onEdit: () => onEdit({ kind: "sleep", entry }),
               onDelete: () => onDelete("sleep", entry.id),
@@ -99,7 +100,7 @@ export function HealthHistoryModal({
             items={mood.map((entry) => ({
               id: entry.id,
               icon: <Smile size={14} className="text-signal-deep" />,
-              title: `humor ${entry.mood}/5 · energia ${entry.energy}/5${entry.stress ? ` · estresse ${entry.stress}/5` : ""}`,
+              title: `humor ${entry.mood}/5 · energia ${entry.energy}/5${entry.stress ? ` · estresse ${entry.stress}/5` : ""}${isEstimated(entry) ? " · estimado" : ""}`,
               meta: fmtDateTime(entry.recorded_at),
               onEdit: () => onEdit({ kind: "mood", entry }),
               onDelete: () => onDelete("mood", entry.id),

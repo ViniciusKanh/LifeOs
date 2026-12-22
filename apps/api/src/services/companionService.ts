@@ -178,7 +178,7 @@ export async function getCompanion(db: Client, ownerId: string, now = new Date()
   const from = adoptedDay > shiftDayKey(today, -365) ? adoptedDay : shiftDayKey(today, -365);
   const [hits, care, achievements] = await Promise.all([
     collectActivity(db, ownerId, tz, from, today),
-    db.execute({ sql: "SELECT action, day_key, created_at FROM companion_care WHERE owner_id = ? AND day_key >= ? ORDER BY created_at DESC", args: [ownerId, from] }),
+    db.execute({ sql: "SELECT action, day_key, created_at, source FROM companion_care WHERE owner_id = ? AND day_key >= ? ORDER BY created_at DESC", args: [ownerId, from] }),
     db.execute({ sql: "SELECT COUNT(*) AS n FROM user_achievements WHERE owner_id = ? AND unlocked_at >= ?", args: [ownerId, String(row.adopted_at)] }).catch(() => ({ rows: [{ n: 0 }] })),
   ]);
 
@@ -225,6 +225,7 @@ export async function getCompanion(db: Client, ownerId: string, now = new Date()
   const appearance = resolveAppearance(equippedRaw, unlocked, traits);
 
   const careToday = care.rows.filter((c) => String(c.day_key) === today).map((c) => String(c.action));
+  const manualToday = new Set(care.rows.filter((c) => String(c.day_key) === today && c.source == null).map((c) => String(c.action)));
   const cooldowns = Object.fromEntries(
     CARE_ACTIONS.map((a) => {
       const last = lastCare[a];
@@ -251,11 +252,11 @@ export async function getCompanion(db: Client, ownerId: string, now = new Date()
       accessories: ACCESSORIES.map((a) => ({ key: a.key, name: a.name, slot: a.slot, unlocked: unlocked.includes(a.key) })),
       equipped: equippedRaw,
       appearance,
-      care: { today: careToday, cooldowns, xpActionsLeft: Math.max(0, CARE_XP_PER_DAY - new Set(careToday).size) },
+      care: { today: careToday, cooldowns, xpActionsLeft: Math.max(0, CARE_XP_PER_DAY - manualToday.size) },
       activeDays: activeDays(hits).size,
     },
     recent: hits.slice(-6).reverse().map((h) => ({ kind: h.kind, family: ACTIVITY_FAMILY[h.kind], label: h.label, at: h.at })),
-    careLog: care.rows.slice(0, 8).map((c) => ({ action: String(c.action), at: String(c.created_at) })),
+    careLog: care.rows.slice(0, 8).map((c) => ({ action: String(c.action), at: String(c.created_at), auto: c.source === "auto" })),
   };
 }
 
@@ -284,6 +285,25 @@ async function onEvolve(db: Client, ownerId: string, name: string, stageIndex: n
   await award(db, ownerId, { sourceType: "companion", sourceId: `stage:${stage.key}`, eventType: "evolved", xp: 40 + stageIndex * 20, coins: 10 + stageIndex * 5, label: `Companheiro evoluiu: ${stage.name}` }, today);
 }
 
+/**
+ * Cuidados do Piloto Automático: respeitam o mesmo intervalo dos manuais e contam para o
+ * vínculo e o XP do companheiro, mas não dão XP ao herói. Devolve null sem companheiro.
+ */
+export async function tryAutomaticCare(db: Client, ownerId: string, actions: CareAction[], now = new Date()): Promise<{ name: string; done: CareAction[] } | null> {
+  const row = await loadRow(db, ownerId);
+  if (!row) return null;
+  const { today } = await userDayContext(db, ownerId, now);
+  const last = await db.execute({ sql: "SELECT action, MAX(datetime(created_at)) AS at FROM companion_care WHERE owner_id = ? GROUP BY action", args: [ownerId] });
+  const lastAt = new Map(last.rows.map((r) => [String(r.action), Date.parse(normalizeStoredUtc(String(r.at)))]));
+  const done = actions.filter((a) => now.getTime() >= (lastAt.get(a) ?? 0) + CARE_COOLDOWN_MIN[a] * 60_000);
+  if (done.length)
+    await db.batch(
+      done.map((a) => ({ sql: "INSERT INTO companion_care (id, owner_id, action, day_key, created_at, source) VALUES (?, ?, ?, ?, ?, 'auto')", args: [nanoid(), ownerId, a, today, now.toISOString()] })),
+      "write",
+    );
+  return { name: String(row.name), done };
+}
+
 export async function careFor(db: Client, ownerId: string, action: CareAction, now = new Date()) {
   const row = await loadRow(db, ownerId);
   if (!row) throw new CompanionError(404, "Adote um companheiro primeiro.");
@@ -299,7 +319,7 @@ export async function careFor(db: Client, ownerId: string, action: CareAction, n
   const { today } = await userDayContext(db, ownerId, now);
   await db.execute({ sql: "INSERT INTO companion_care (id, owner_id, action, day_key, created_at) VALUES (?, ?, ?, ?, ?)", args: [nanoid(), ownerId, action, today, now.toISOString()] });
   // XP para o herói só no primeiro cuidado de cada tipo no dia (até 4 por dia).
-  const typesToday = await db.execute({ sql: "SELECT COUNT(DISTINCT action) AS n FROM companion_care WHERE owner_id = ? AND day_key = ?", args: [ownerId, today] });
+  const typesToday = await db.execute({ sql: "SELECT COUNT(DISTINCT action) AS n FROM companion_care WHERE owner_id = ? AND day_key = ? AND source IS NULL", args: [ownerId, today] });
   if (Number(typesToday.rows[0]?.n ?? 0) <= CARE_XP_PER_DAY) {
     await award(db, ownerId, { sourceType: "companion", sourceId: `${today}:${action}`, eventType: "care", xp: 3, coins: 0, label: `Cuidou do companheiro (${action})` }, today);
   }

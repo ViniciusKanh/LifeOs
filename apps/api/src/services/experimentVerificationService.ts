@@ -53,7 +53,7 @@ export async function checkAutomaticRule(
     case "sleep_before": {
       const beforeTime = String(config?.beforeTime ?? "23:00");
       const r = await db.execute({
-        sql: "SELECT strftime('%H:%M', went_to_bed_at) AS t FROM sleep_entries WHERE owner_id = ? AND (went_to_bed_at >= date(?2) AND went_to_bed_at < date(?2, '+1 day')) ORDER BY went_to_bed_at ASC LIMIT 1",
+        sql: "SELECT strftime('%H:%M', went_to_bed_at) AS t FROM sleep_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND (went_to_bed_at >= date(?2) AND went_to_bed_at < date(?2, '+1 day')) ORDER BY went_to_bed_at ASC LIMIT 1",
         args: [ownerId, date],
       });
       const row = r.rows[0] as unknown as { t?: string } | undefined;
@@ -63,7 +63,7 @@ export async function checkAutomaticRule(
     case "water_target": {
       const targetMl = Number(config?.targetMl ?? 3000);
       const r = await db.execute({
-        sql: "SELECT COALESCE(SUM(amount_ml), 0) AS v FROM water_entries WHERE owner_id = ? AND (recorded_at >= date(?2) AND recorded_at < date(?2, '+1 day'))",
+        sql: "SELECT COALESCE(SUM(amount_ml), 0) AS v FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND (recorded_at >= date(?2) AND recorded_at < date(?2, '+1 day'))",
         args: [ownerId, date],
       });
       const total = Number((r.rows[0] as unknown as { v?: number })?.v ?? 0);
@@ -90,7 +90,7 @@ export async function checkAutomaticRule(
     case "exercise_minimum": {
       const minMinutes = Number(config?.minMinutes ?? 30);
       const r = await db.execute({
-        sql: "SELECT COALESCE(SUM(duration_minutes), 0) AS v FROM workouts WHERE owner_id = ? AND (performed_at >= date(?2) AND performed_at < date(?2, '+1 day'))",
+        sql: "SELECT COALESCE(SUM(duration_minutes), 0) AS v FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND (performed_at >= date(?2) AND performed_at < date(?2, '+1 day'))",
         args: [ownerId, date],
       });
       const total = Number((r.rows[0] as unknown as { v?: number })?.v ?? 0);
@@ -110,10 +110,11 @@ export async function checkAutomaticRule(
       const habitRow = await db.execute({ sql: "SELECT target_count FROM habits WHERE id = ? AND owner_id = ?", args: [linkedHabitId, ownerId] });
       const targetCount = Number((habitRow.rows[0] as unknown as { target_count?: number })?.target_count ?? 1);
       const r = await db.execute({
-        sql: "SELECT count FROM habit_entries WHERE owner_id = ? AND habit_id = ? AND entry_date = ?",
+        sql: "SELECT count, source FROM habit_entries WHERE owner_id = ? AND habit_id = ? AND entry_date = ?",
         args: [ownerId, linkedHabitId, date],
       });
-      const row = r.rows[0] as unknown as { count?: number } | undefined;
+      const row = r.rows[0] as unknown as { count?: number; source?: string | null } | undefined;
+      if (row?.source === "pattern") return null; // estimado pelo Piloto Automático: sem dado real até confirmar
       if (!row) return false; // hábito existe, sem registro no dia = não cumpriu (diferente das métricas de série, aqui ausência é "não fez")
       return Number(row.count) >= targetCount;
     }

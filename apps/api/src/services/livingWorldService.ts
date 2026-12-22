@@ -461,7 +461,7 @@ export async function listWorldEvents(db: Client, ownerId: string, opts: { categ
     db.execute({ sql: "SELECT id, source_type, source_id, event_type, xp, label, created_at FROM xp_events WHERE owner_id = ? AND created_at < ? ORDER BY created_at DESC, rowid DESC LIMIT ?", args: [ownerId, beforeSql, limit * 2] }),
     db.execute({ sql: "SELECT id, type, title, detail, created_at FROM world_events WHERE owner_id = ? AND created_at < ? ORDER BY created_at DESC, rowid DESC LIMIT ?", args: [ownerId, beforeSql, limit] }),
     want("saude")
-      ? db.execute({ sql: "SELECT id, kind, modality, duration_minutes, performed_at FROM workouts WHERE owner_id = ? AND performed_at < ? ORDER BY performed_at DESC LIMIT ?", args: [ownerId, before, limit] })
+      ? db.execute({ sql: "SELECT id, kind, modality, duration_minutes, performed_at FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND performed_at < ? ORDER BY performed_at DESC LIMIT ?", args: [ownerId, before, limit] })
       : Promise.resolve({ rows: [] as unknown[] }),
   ]);
   const out: WorldTimelineEvent[] = [];

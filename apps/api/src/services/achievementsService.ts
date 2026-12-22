@@ -143,6 +143,7 @@ async function computeMetrics(db: Db, ownerId: string, metricFilter?: Iterable<s
   const metrics: MetricMap = {};
   const jobs: Promise<void>[] = [];
 
+  // Estimativas do Piloto Automático (source = 'pattern') só contam para conquistas depois de confirmadas.
   const addScalar = (key: string, sql: string) => {
     if (!requested.has(key)) return;
     jobs.push(
@@ -179,8 +180,8 @@ async function computeMetrics(db: Db, ownerId: string, metricFilter?: Iterable<s
   addScalar("focus_minutes_total", "SELECT COALESCE(SUM(actual_minutes), 0) FROM focus_sessions WHERE owner_id = ? AND actual_minutes IS NOT NULL");
   addScalar("weekly_reviews_total", "SELECT COUNT(*) FROM weekly_reviews WHERE owner_id = ?");
   addScalar("goals_completed_total", "SELECT COUNT(*) FROM goals WHERE owner_id = ? AND status = 'done'");
-  addScalar("workouts_total", "SELECT COUNT(*) FROM workouts WHERE owner_id = ?");
-  addLocalDay("water_days_total", "SELECT recorded_at AS at FROM water_entries WHERE owner_id = ?", "days");
+  addScalar("workouts_total", "SELECT COUNT(*) FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern'");
+  addLocalDay("water_days_total", "SELECT recorded_at AS at FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern'", "days");
   addScalar("study_minutes_total", "SELECT COALESCE(SUM(duration_minutes), 0) FROM study_sessions WHERE owner_id = ?");
   // Grimório e Metas 2.0 — sempre contagens das fontes originais.
   addScalar("flashcard_reviews_total", "SELECT COUNT(*) FROM flashcard_reviews WHERE owner_id = ?");
@@ -261,12 +262,12 @@ async function computeMetrics(db: Db, ownerId: string, metricFilter?: Iterable<s
   addScalar("papers_reviewed", "SELECT COUNT(*) FROM user_papers WHERE owner_id = ? AND status = 'fichado'");
   addScalar("bank_loans_repaid_on_time", "SELECT COUNT(*) FROM bank_loans WHERE owner_id = ? AND status = 'repaid' AND repaid_at <= datetime(due_at)");
   addScalar("experiments_with_hypothesis", "SELECT COUNT(*) FROM personal_experiments WHERE owner_id = ? AND hypothesis IS NOT NULL AND hypothesis <> ''");
-  addScalar("habit_checks_total", "SELECT COUNT(*) FROM habit_entries e JOIN habits h ON h.id = e.habit_id AND h.owner_id = e.owner_id WHERE e.owner_id = ? AND e.count >= h.target_count");
+  addScalar("habit_checks_total", "SELECT COUNT(*) FROM habit_entries e JOIN habits h ON h.id = e.habit_id AND h.owner_id = e.owner_id WHERE e.owner_id = ? AND e.count >= h.target_count AND COALESCE(e.source, '') <> 'pattern'");
   // Dia perfeito: todos os hábitos diários ativos naquele dia foram cumpridos.
   addScalar(
     "habit_perfect_days_total",
     `SELECT COUNT(*) FROM (SELECT e.owner_id AS o, e.entry_date AS d, COUNT(*) AS c FROM habit_entries e JOIN habits h ON h.id = e.habit_id AND h.owner_id = e.owner_id
-       WHERE e.owner_id = ? AND e.count >= h.target_count AND h.frequency = 'daily' GROUP BY e.entry_date) x
+       WHERE e.owner_id = ? AND e.count >= h.target_count AND h.frequency = 'daily' AND COALESCE(e.source, '') <> 'pattern' GROUP BY e.entry_date) x
      WHERE x.c >= (SELECT COUNT(*) FROM habits h2 WHERE h2.owner_id = x.o AND h2.frequency = 'daily' AND (h2.archived_at IS NULL OR date(h2.archived_at) > x.d)
                    AND date(h2.created_at) <= x.d AND (h2.paused_at IS NULL OR date(h2.paused_at) > x.d))`
   );
@@ -329,8 +330,8 @@ async function computeMetrics(db: Db, ownerId: string, metricFilter?: Iterable<s
   addScalar("academic_deadlines_done", "SELECT COUNT(*) FROM academic_deadlines WHERE owner_id = ? AND done = 1");
   addScalar("education_stages_done", "SELECT COUNT(*) FROM education_stages WHERE owner_id = ? AND status = 'done'");
   // Saúde: só faixas prudentes contam (sono entre 6h e 10h) — nada premia excesso ou restrição.
-  addScalar("sleep_nights_balanced", "SELECT COUNT(*) FROM sleep_entries WHERE owner_id = ? AND duration_minutes BETWEEN 360 AND 600");
-  addScalar("mood_checkins_total", "SELECT COUNT(DISTINCT date(recorded_at)) FROM mood_entries WHERE owner_id = ?");
+  addScalar("sleep_nights_balanced", "SELECT COUNT(*) FROM sleep_entries WHERE owner_id = ? AND duration_minutes BETWEEN 360 AND 600 AND COALESCE(source, '') <> 'pattern'");
+  addScalar("mood_checkins_total", "SELECT COUNT(DISTINCT date(recorded_at)) FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern'");
   // Árvore de Habilidades: níveis comprovados por prova (nunca métricas reais de vida).
   addScalar("skill_levels_verified", "SELECT COALESCE(SUM(level), 0) FROM personal_skills WHERE owner_id = ?");
   addScalar("skills_maxed", "SELECT COUNT(*) FROM personal_skills WHERE owner_id = ? AND level > 0 AND level >= max_level");
@@ -354,16 +355,16 @@ async function computeMetrics(db: Db, ownerId: string, metricFilter?: Iterable<s
   );
   addScalar(
     "habit_checks_in_day",
-    "SELECT COALESCE(MAX(n), 0) FROM (SELECT COUNT(DISTINCT habit_id) AS n FROM habit_entries WHERE owner_id = ? GROUP BY entry_date)"
+    "SELECT COALESCE(MAX(n), 0) FROM (SELECT COUNT(DISTINCT habit_id) AS n FROM habit_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' GROUP BY entry_date)"
   );
-  addLocalDay("water_ml_in_day", "SELECT recorded_at AS at, amount_ml AS v FROM water_entries WHERE owner_id = ?", "sum");
-  addLocalDay("workouts_in_day", "SELECT performed_at AS at FROM workouts WHERE owner_id = ?", "count");
+  addLocalDay("water_ml_in_day", "SELECT recorded_at AS at, amount_ml AS v FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern'", "sum");
+  addLocalDay("workouts_in_day", "SELECT performed_at AS at FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern'", "count");
 
   if (requested.has("habit_best_streak")) {
     jobs.push(
       db
         .execute({
-          sql: "SELECT habit_id, entry_date FROM habit_entries WHERE owner_id = ? ORDER BY habit_id, entry_date",
+          sql: "SELECT habit_id, entry_date FROM habit_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' ORDER BY habit_id, entry_date",
           args: [ownerId],
         })
         .then((habitEntries) => {

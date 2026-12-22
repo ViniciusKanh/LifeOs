@@ -482,6 +482,8 @@ export interface WaterEntry {
   id: string;
   amount_ml: number;
   recorded_at: string;
+  /** "pattern" = estimado pelo Piloto Automático e ainda não confirmado. */
+  source?: string | null;
 }
 
 export interface SleepEntry {
@@ -491,6 +493,8 @@ export interface SleepEntry {
   duration_minutes: number | null;
   quality: number | null;
   notes: string | null;
+  /** "pattern" = estimado pelo Piloto Automático e ainda não confirmado. */
+  source?: string | null;
 }
 
 export interface Workout {
@@ -510,6 +514,8 @@ export interface Workout {
   rounds?: number | null;
   round_minutes?: number | null;
   sets?: WorkoutSet[];
+  /** "pattern" = estimado pelo Piloto Automático e ainda não confirmado. */
+  source?: string | null;
 }
 
 export type WorkoutCategory =
@@ -558,6 +564,8 @@ export interface MoodEntry {
   stress: number | null;
   note: string | null;
   recorded_at: string;
+  /** "pattern" = estimado pelo Piloto Automático e ainda não confirmado. */
+  source?: string | null;
 }
 
 export interface HealthSummary {

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { invalidateAutopilot } from "@/hooks/useAutopilot";
 import { automationsService, type AutomationModule } from "@/services/automationsService";
 
 export function useAutomations(module: AutomationModule) {
@@ -23,8 +24,11 @@ export function useAutomations(module: AutomationModule) {
       today: ["today-hub"],
       contracts: ["contract-guild"],
       skills: ["habilidades"],
+      companion: ["adventures"],
     };
     void qc.invalidateQueries({ queryKey: related[module] });
+    // O Piloto Automático grava registros: Saúde, Hábitos e as estimativas a conferir recarregam.
+    if (module === "health" || module === "habits") invalidateAutopilot(qc);
   };
   const update = useMutation({
     mutationFn: ({ automationKey, patch }: { automationKey: string; patch: { enabled?: boolean; config?: Record<string, unknown> } }) =>

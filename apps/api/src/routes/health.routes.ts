@@ -16,6 +16,7 @@ import {
 } from "../validators/health.schema.js";
 import { computeHealthCorrelations } from "../services/correlationService.js";
 import { syncAutoHabitsAfterWrite } from "../services/habitAutoService.js";
+import { resolveEstimate } from "../services/autopilotLedger.js";
 import { getStrengthReport } from "../services/strengthService.js";
 import { getTechniqueReport } from "../services/techniqueService.js";
 import {
@@ -37,6 +38,9 @@ import {
 
 export const healthRouter = Router();
 healthRouter.use(requireAuth);
+
+/** Editar um registro estimado pelo Piloto Automático é confirmá-lo: ele passa a ser da pessoa. */
+const CONFIRM_ON_EDIT = "source = CASE WHEN source = 'pattern' THEN NULL ELSE source END";
 
 function firstValidationMessage(error: { issues: Array<{ message: string }> }) {
   return error.issues[0]?.message ?? "Dados inválidos.";
@@ -99,10 +103,11 @@ healthRouter.patch("/water/:id", async (req, res) => {
 
   const db = getDb();
   const result = await db.execute({
-    sql: `UPDATE water_entries SET ${sets.join(", ")} WHERE id = ? AND owner_id = ?`,
+    sql: `UPDATE water_entries SET ${sets.join(", ")}, ${CONFIRM_ON_EDIT} WHERE id = ? AND owner_id = ?`,
     args,
   });
   if (result.rowsAffected === 0) return res.status(404).json({ error: "Registro de água não encontrado." });
+  await resolveEstimate(db, req.user!.id, req.params.id, "confirmed");
 
   const updated = await db.execute({ sql: "SELECT * FROM water_entries WHERE id = ? AND owner_id = ?", args: [req.params.id, req.user!.id] });
   await syncAutoHabitsAfterWrite(db, req.user!.id, updated.rows[0] ? String(updated.rows[0].recorded_at) : null);
@@ -117,6 +122,7 @@ healthRouter.delete("/water/:id", async (req, res) => {
     sql: "DELETE FROM water_entries WHERE id = ? AND owner_id = ?",
     args: [req.params.id, req.user!.id],
   });
+  await resolveEstimate(db, req.user!.id, req.params.id, "dismissed");
   await syncAutoHabitsAfterWrite(db, req.user!.id, before.rows[0] ? String(before.rows[0].recorded_at) : null);
   return res.status(204).send();
 });
@@ -199,7 +205,8 @@ healthRouter.patch("/sleep/:id", async (req, res) => {
   }
   args.push(req.params.id, req.user!.id);
 
-  await db.execute({ sql: `UPDATE sleep_entries SET ${sets.join(", ")} WHERE id = ? AND owner_id = ?`, args });
+  await db.execute({ sql: `UPDATE sleep_entries SET ${[...sets, CONFIRM_ON_EDIT].join(", ")} WHERE id = ? AND owner_id = ?`, args });
+  await resolveEstimate(db, req.user!.id, req.params.id, "confirmed");
   const updated = await db.execute({ sql: "SELECT * FROM sleep_entries WHERE id = ? AND owner_id = ?", args: [req.params.id, req.user!.id] });
   return res.json(updated.rows[0]);
 });
@@ -211,6 +218,7 @@ healthRouter.delete("/sleep/:id", async (req, res) => {
     sql: "DELETE FROM sleep_entries WHERE id = ? AND owner_id = ?",
     args: [req.params.id, req.user!.id],
   });
+  await resolveEstimate(db, req.user!.id, req.params.id, "dismissed");
   return res.status(204).send();
 });
 
@@ -286,7 +294,7 @@ healthRouter.patch("/workouts/:id", async (req, res) => {
 
   const statements = [];
   if (sets.length > 0) {
-    statements.push({ sql: `UPDATE workouts SET ${sets.join(", ")} WHERE id = ? AND owner_id = ?`, args: [...args, req.params.id, ownerId] });
+    statements.push({ sql: `UPDATE workouts SET ${sets.join(", ")}, ${CONFIRM_ON_EDIT} WHERE id = ? AND owner_id = ?`, args: [...args, req.params.id, ownerId] });
   }
   // Lista de séries enviada = substitui a anterior; trocar o tipo para algo
   // que não é musculação limpa as séries órfãs.
@@ -295,6 +303,7 @@ healthRouter.patch("/workouts/:id", async (req, res) => {
     statements.push(...replaceWorkoutSetsStatements(ownerId, req.params.id, nextSets));
   }
   if (statements.length > 0) await db.batch(statements, "write");
+  await resolveEstimate(db, ownerId, req.params.id, "confirmed");
   const moved = await db.execute({ sql: "SELECT performed_at FROM workouts WHERE id = ? AND owner_id = ?", args: [req.params.id, ownerId] });
   await syncAutoHabitsAfterWrite(db, ownerId, moved.rows[0] ? String(moved.rows[0].performed_at) : null);
 
@@ -314,6 +323,7 @@ healthRouter.delete("/workouts/:id", async (req, res) => {
     ],
     "write"
   );
+  await resolveEstimate(db, ownerId, req.params.id, "dismissed");
   await syncAutoHabitsAfterWrite(db, ownerId, before.rows[0] ? String(before.rows[0].performed_at) : null);
   return res.status(204).send();
 });
@@ -368,8 +378,9 @@ healthRouter.patch("/mood/:id", async (req, res) => {
   args.push(req.params.id, req.user!.id);
 
   const db = getDb();
-  const result = await db.execute({ sql: `UPDATE mood_entries SET ${sets.join(", ")} WHERE id = ? AND owner_id = ?`, args });
+  const result = await db.execute({ sql: `UPDATE mood_entries SET ${sets.join(", ")}, ${CONFIRM_ON_EDIT} WHERE id = ? AND owner_id = ?`, args });
   if (result.rowsAffected === 0) return res.status(404).json({ error: "Registro de humor não encontrado." });
+  await resolveEstimate(db, req.user!.id, req.params.id, "confirmed");
 
   const updated = await db.execute({ sql: "SELECT * FROM mood_entries WHERE id = ? AND owner_id = ?", args: [req.params.id, req.user!.id] });
   return res.json(updated.rows[0]);
@@ -382,6 +393,7 @@ healthRouter.delete("/mood/:id", async (req, res) => {
     sql: "DELETE FROM mood_entries WHERE id = ? AND owner_id = ?",
     args: [req.params.id, req.user!.id],
   });
+  await resolveEstimate(db, req.user!.id, req.params.id, "dismissed");
   return res.status(204).send();
 });
 

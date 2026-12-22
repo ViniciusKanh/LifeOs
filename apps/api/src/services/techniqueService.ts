@@ -116,7 +116,7 @@ export async function getTechniqueReport(db: Client, ownerId: string, tzOffsetMi
     db.execute({
       sql: `SELECT kind, category, modality, performed_at, duration_minutes, rounds, rpe
               FROM workouts
-             WHERE owner_id = ? AND (category IN ('luta', 'danca') OR category IS NULL)`,
+             WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND (category IN ('luta', 'danca') OR category IS NULL)`,
       args: [ownerId],
     }),
     db.execute({

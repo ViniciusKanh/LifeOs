@@ -129,20 +129,20 @@ export async function getProfessionalOverview(db: Db, ownerId: string, today: st
       // Sono atribuído ao dia em que a pessoa acordou (a noite "antes" do dia de trabalho).
       db.execute({
         sql: `SELECT woke_up_at AS at, duration_minutes / 60.0 AS v FROM sleep_entries
-              WHERE owner_id = ? AND duration_minutes IS NOT NULL AND woke_up_at >= ?`,
+              WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND duration_minutes IS NOT NULL AND woke_up_at >= ?`,
         args: [ownerId, coarseFrom],
       }),
       db.execute({
-        sql: `SELECT recorded_at AS at, energy AS v FROM mood_entries WHERE owner_id = ? AND recorded_at >= ?`,
+        sql: `SELECT recorded_at AS at, energy AS v FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= ?`,
         args: [ownerId, coarseFrom],
       }),
       db.execute({
-        sql: `SELECT performed_at AS at FROM workouts WHERE owner_id = ? AND performed_at >= ?`,
+        sql: `SELECT performed_at AS at FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND performed_at >= ?`,
         args: [ownerId, coarseFrom],
       }),
       db.execute({
         sql: `SELECT he.entry_date AS day, COUNT(*) AS v FROM habit_entries he JOIN habits h ON h.id = he.habit_id
-              WHERE he.owner_id = ? AND h.owner_id = he.owner_id AND he.count >= h.target_count AND he.entry_date > ? GROUP BY day`,
+              WHERE he.owner_id = ? AND COALESCE(he.source, '') <> 'pattern' AND h.owner_id = he.owner_id AND he.count >= h.target_count AND he.entry_date > ? GROUP BY day`,
         args: [ownerId, from],
       }),
       db.execute({

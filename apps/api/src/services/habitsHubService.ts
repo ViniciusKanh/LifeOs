@@ -187,7 +187,7 @@ async function loadHabits(db: Client, ownerId: string) {
   const { tz, today } = await userDayContext(db, ownerId);
   const [habits, entries, resets] = await Promise.all([
     db.execute({ sql: "SELECT * FROM habits WHERE owner_id = ? AND archived_at IS NULL ORDER BY created_at ASC", args: [ownerId] }),
-    db.execute({ sql: "SELECT habit_id, entry_date, count, created_at FROM habit_entries WHERE owner_id = ? AND entry_date >= date(?, '-400 days')", args: [ownerId, today] }),
+    db.execute({ sql: "SELECT habit_id, entry_date, count, created_at, source FROM habit_entries WHERE owner_id = ? AND entry_date >= date(?, '-400 days')", args: [ownerId, today] }),
     // Ticket de Reset de Hábito (Loja Arcana): a sequência ATUAL volta a contar a
     // partir daqui — os check-ins em si (histórico, Analytics, Timeline) não mudam.
     db.execute({ sql: "SELECT habit_id, MAX(reset_at) AS reset_at FROM habit_streak_resets WHERE owner_id = ? GROUP BY habit_id", args: [ownerId] }),
@@ -214,11 +214,13 @@ async function loadHabits(db: Client, ownerId: string) {
       }
     }
   }
-  return { tz, today, defs, doneBy, streakDoneBy, countBy, entries: entries.rows };
+  // Estimados pelo Piloto Automático hoje: mantêm a sequência, mas a tela mostra o selo.
+  const estimatedToday = new Set(entries.rows.filter((e) => e.source === "pattern" && String(e.entry_date) === today).map((e) => String(e.habit_id)));
+  return { tz, today, defs, doneBy, streakDoneBy, countBy, estimatedToday, entries: entries.rows };
 }
 
 export async function getHabitsHub(db: Client, ownerId: string) {
-  const { today, defs, doneBy, streakDoneBy, countBy, entries } = await loadHabits(db, ownerId);
+  const { today, defs, doneBy, streakDoneBy, countBy, estimatedToday, entries } = await loadHabits(db, ownerId);
   const [xp, claimed] = await Promise.all([
     db.execute({
       sql: `SELECT COALESCE(SUM(xp), 0) AS total, COALESCE(SUM(CASE WHEN day_key = ? THEN xp ELSE 0 END), 0) AS today,
@@ -245,6 +247,7 @@ export async function getHabitsHub(db: Client, ownerId: string) {
       paused: !!h.pausedDay && h.pausedDay <= today,
       todayCount: countBy.get(h.id)?.get(today) ?? 0,
       doneToday: done.has(today),
+      estimatedToday: estimatedToday.has(h.id),
       scheduledToday,
       cycle: isCycleHabit(h) ? { done: cycleDone, need: cycleNeed(h), label: h.frequency === "monthly" ? "neste mês" : "nesta semana" } : null,
       streak: habitStreak(h, streakDone, today),
@@ -291,6 +294,7 @@ export async function getHabitsHub(db: Client, ownerId: string) {
   // Horários de realização (check-ins manuais com hora gravada) — base da análise de sequência.
   const hours = new Array(24).fill(0) as number[];
   for (const e of entries) {
+    if (e.source === "pattern") continue;
     const at = String(e.created_at ?? "");
     if (at.length >= 13) hours[Number(at.slice(11, 13))]!++;
   }
@@ -311,7 +315,7 @@ export async function getHabitsHub(db: Client, ownerId: string) {
       xp30: Number(xp.rows[0]?.d30 ?? 0),
       xpTotal: Number(xp.rows[0]?.total ?? 0),
     },
-    ritual: { items: ritualItems.map((c) => ({ id: c.id, name: c.name, icon: c.icon, done: c.doneToday, count: c.todayCount, target: c.target, unit: c.unit })), done: ritualDone, total: ritualItems.length, nextReward },
+    ritual: { items: ritualItems.map((c) => ({ id: c.id, name: c.name, icon: c.icon, done: c.doneToday, estimated: c.estimatedToday, count: c.todayCount, target: c.target, unit: c.unit })), done: ritualDone, total: ritualItems.length, nextReward },
     milestones,
     habits: cards,
     calendar,

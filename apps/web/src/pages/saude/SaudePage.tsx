@@ -36,6 +36,8 @@ import { useTheme } from "@/hooks/useTheme";
 import { RPGAvatarButton, RPGPageHeader } from "@/components/rpg";
 import { RpgHealthAttributes } from "@/components/health/RpgHealthSections";
 import { HeroKitchen } from "@/components/health/HeroKitchen";
+import { AutopilotPanel } from "@/components/automations/AutopilotPanel";
+import { isEstimated } from "@/services/autopilotService";
 import { TrainingAir } from "@/components/health/TrainingAir";
 import type { MoodEntryInput, SleepEntryInput, WaterEntryInput, WorkoutInput } from "@/services/healthService";
 import { aggregateSleepNights } from "@/utils/sleepNights";
@@ -140,6 +142,7 @@ export function SaudePage() {
   const workoutWeek = useMemo(() => weeklyWorkoutSummary(workouts, weekStart), [workouts, weekStart]);
   const workoutsThisWeekCount = workoutWeek.sessions;
   const workoutsThisWeekMinutes = workoutWeek.minutes;
+  const workoutsEstimatedThisWeek = workouts.filter((w) => isEstimated(w) && weekDayKeys.includes(localDateKey(w.performed_at))).length;
   const workoutsWeekly = useMemo(() => weeklySeries(workouts, (entry) => entry.performed_at, () => 1, weekStart), [workouts, weekStart]);
 
   const moodThisWeek = useMemo(() => mood.filter((entry) => parseHealthDate(entry.recorded_at) >= weekStart), [mood, weekStart]);
@@ -148,9 +151,13 @@ export function SaudePage() {
 
   const waterGoalDays = waterWeekly.filter((day) => day.value * 1000 >= WATER_GOAL_ML).length;
   const exerciseEnergyTrend = useMemo(() => {
+    // Comparação só com registros reais: estimativas repetem a mediana e distorceriam a tendência.
+    const realMood = mood.filter((entry) => !isEstimated(entry));
+    const estimatedWorkoutDays = new Set(workouts.filter(isEstimated).map((entry) => localDateKey(entry.performed_at)));
+    const comparable = realMood.filter((entry) => !estimatedWorkoutDays.has(localDateKey(entry.recorded_at)));
     const workoutDays = new Set(workouts.map((entry) => localDateKey(entry.performed_at)));
-    const withExercise = mood.filter((entry) => workoutDays.has(localDateKey(entry.recorded_at))).map((entry) => entry.energy);
-    const withoutExercise = mood.filter((entry) => !workoutDays.has(localDateKey(entry.recorded_at))).map((entry) => entry.energy);
+    const withExercise = comparable.filter((entry) => workoutDays.has(localDateKey(entry.recorded_at))).map((entry) => entry.energy);
+    const withoutExercise = comparable.filter((entry) => !workoutDays.has(localDateKey(entry.recorded_at))).map((entry) => entry.energy);
     const avgWith = average(withExercise);
     const avgWithout = average(withoutExercise);
     if (avgWith === null || avgWithout === null || withExercise.length < 2 || withoutExercise.length < 2) return null;
@@ -216,7 +223,7 @@ export function SaudePage() {
           <ModuleBanner
             eyebrow="Atributos do personagem"
             title="Saúde e bem-estar"
-            subtitle="Água, sono, movimento e humor — os pilares da sua vitalidade, sempre dos seus registros reais. Não é avaliação médica."
+            subtitle="Água, sono, movimento e humor — os pilares da sua vitalidade, a partir dos seus registros (estimativas vêm sinalizadas). Não é avaliação médica."
             mage={`${MODULE_ART}/health/banner-mage.webp`}
             scene={`${MODULE_ART}/health/banner-scene.webp`}
             aside={healthHub ? <HealthRankPanel hub={healthHub} /> : <div className="rpg-panel h-40 animate-pulse" aria-busy aria-label="Carregando rank" />}
@@ -290,6 +297,8 @@ export function SaudePage() {
           )}
         </div>
       </div>
+
+      <AutopilotPanel module="health" className="mb-4" />
 
       {isLoading && (
         <div className="mb-4 flex items-center gap-2 rounded-xl border border-paper-border bg-paper-raised px-4 py-3 text-sm text-slate dark:border-ink-border dark:bg-ink-raised rpg:rpg-panel" role="status">
@@ -372,7 +381,7 @@ export function SaudePage() {
           value={`${(waterTotal / 1000).toFixed(1)} / ${(WATER_GOAL_ML / 1000).toFixed(1)} L`}
           badge={waterBadge}
           progressPct={boundedPct(waterPct)}
-          caption={`${waterPct}% da meta`}
+          caption={`${waterPct}% da meta${waterToday.some(isEstimated) ? " · estimado" : ""}`}
           weekly={waterWeekly}
         />
         <HealthStatCard
@@ -382,7 +391,7 @@ export function SaudePage() {
           value={lastNightMinutes ? formatHM(lastNightMinutes) : "--"}
           badge={sleepBadge}
           progressPct={boundedPct(sleepPct)}
-          caption={lastNightMinutes ? `${sleepPct}% da meta` : "sem registro"}
+          caption={lastNightMinutes ? `${sleepPct}% da meta${lastNight && sleep.some((e) => isEstimated(e) && lastNight.entryIds.includes(e.id)) ? " · estimado" : ""}` : "sem registro"}
           weekly={sleepWeekly}
         />
         <HealthStatCard
@@ -391,7 +400,7 @@ export function SaudePage() {
           label="Exercícios"
           value={`${workoutsThisWeekCount} ${workoutsThisWeekCount === 1 ? "atividade" : "atividades"}`}
           badge={workoutsBadge}
-          caption={`${workoutsThisWeekMinutes} min no total`}
+          caption={`${workoutsThisWeekMinutes} min no total${workoutsEstimatedThisWeek ? ` · ${workoutsEstimatedThisWeek} estimado(s)` : ""}`}
           weekly={workoutsWeekly}
         />
         <HealthStatCard
@@ -400,7 +409,7 @@ export function SaudePage() {
           label="Humor & energia"
           value={mood[0] ? `${mood[0].mood} / 5` : avgMoodWeek !== null ? `${avgMoodWeek.toFixed(1)} / 5` : "-- / 5"}
           badge={moodBadge}
-          caption={mood[0] ? `energia ${mood[0].energy}/5` : "sem registro"}
+          caption={mood[0] ? `energia ${mood[0].energy}/5${isEstimated(mood[0]) ? " · estimado" : ""}` : "sem registro"}
           weekly={moodWeekly}
         />
       </div>

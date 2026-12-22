@@ -146,7 +146,7 @@ export async function practiceFor(db: Client, ownerId: string, skills: SkillReco
   if (mod.length)
     queries.push(
       db
-        .execute({ sql: `SELECT modality AS ref, COALESCE(SUM(duration_minutes), 0) AS minutes, COUNT(*) AS sessions, MAX(performed_at) AS last_at FROM workouts WHERE owner_id = ? AND modality IN (${inList(mod.length)}) GROUP BY modality`, args: [ownerId, ...mod] })
+        .execute({ sql: `SELECT modality AS ref, COALESCE(SUM(duration_minutes), 0) AS minutes, COUNT(*) AS sessions, MAX(performed_at) AS last_at FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND modality IN (${inList(mod.length)}) GROUP BY modality`, args: [ownerId, ...mod] })
         .then((r) => add("modalidade", r.rows as unknown as Array<Record<string, unknown>>)),
     );
   const edu = refs("formacao");

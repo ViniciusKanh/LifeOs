@@ -1,3 +1,4 @@
+import { isEstimated } from "@/services/autopilotService";
 import { useMemo, useState } from "react";
 import { ChevronDown, Dumbbell, Edit2, Trash2 } from "lucide-react";
 import clsx from "clsx";
@@ -131,6 +132,7 @@ export function WorkoutHistoryItem({ workout, onEdit, onDelete }: { workout: Wor
           <p className="text-[11px] text-slate">
             {fmtDateTime(workout.performed_at)}
             {details.length > 0 && ` · ${details.join(" · ")}`}
+            {isEstimated(workout) && " · estimado pelo Piloto Automático"}
           </p>
           {workout.notes && <p className="mt-0.5 line-clamp-2 text-[11px] italic text-slate">{workout.notes}</p>}
           {sets.length > 0 && (

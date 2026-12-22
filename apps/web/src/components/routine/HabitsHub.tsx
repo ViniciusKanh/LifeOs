@@ -62,6 +62,7 @@ export function RitualPanel({ hub, onCheck, busyId }: { hub: HabitsHub; onCheck:
                   <p className="font-pixel text-[10px] text-rpg-muted tabular-nums">
                     {it.count}/{it.target}
                     {it.unit ? ` ${it.unit}` : ""}
+                    {it.estimated && <span className="text-rpg-purple"> · estimado</span>}
                   </p>
                 </div>
                 {it.done ? (
@@ -214,7 +215,7 @@ export function HabitCardsGrid({
                     {h.frequency === "times_per_week" ? ` (${h.timesPerCycle}×)` : ""} · {h.category ?? "Sem categoria"}
                   </p>
                 </div>
-                {h.paused ? <RPGBadge tone="blue">Pausado</RPGBadge> : h.doneToday ? <RPGBadge tone="green">Hoje ✓</RPGBadge> : h.scheduledToday ? <RPGBadge tone="orange">Previsto</RPGBadge> : <RPGBadge tone="muted">Livre hoje</RPGBadge>}
+                {h.paused ? <RPGBadge tone="blue">Pausado</RPGBadge> : h.doneToday ? <RPGBadge tone={h.estimatedToday ? "purple" : "green"}>{h.estimatedToday ? "Estimado" : "Hoje ✓"}</RPGBadge> : h.scheduledToday ? <RPGBadge tone="orange">Previsto</RPGBadge> : <RPGBadge tone="muted">Livre hoje</RPGBadge>}
               </div>
               <div className="flex flex-wrap gap-1">
                 <RPGBadge tone="red">🔥 {h.streak} {h.cycle ? "ciclo(s)" : "dia(s)"}</RPGBadge>

@@ -50,6 +50,18 @@ const LABELS: Record<string, { label: string; suffix?: string; min?: number; max
   waterGoalMl: { label: "Meta diária de água", suffix: "ml", min: 1500, max: 4000 },
   sleepGoalMinutes: { label: "Meta de sono", suffix: "min", min: 360, max: 600 },
   weeklyWorkouts: { label: "Treinos por semana", min: 1, max: 7 },
+  // Piloto Automático
+  water: { label: "Água" },
+  sleep: { label: "Sono" },
+  workouts: { label: "Exercícios" },
+  mood: { label: "Humor e energia" },
+  minRate: { label: "Só o que faço em pelo menos", suffix: "% das vezes", min: 10, max: 100 },
+  pauseDays: { label: "Pausar sem registro meu há", suffix: "dias", min: 7, max: 90 },
+  carinho: { label: "Fazer carinho" },
+  alimentar: { label: "Alimentar" },
+  hidratar: { label: "Dar água" },
+  brincar: { label: "Brincar" },
+  descansar: { label: "Pôr para descansar" },
   // Agenda
   dayStartHour: { label: "Início da janela de trabalho", suffix: "h", min: 5, max: 12 },
   dayEndHour: { label: "Fim da janela de trabalho", suffix: "h", min: 13, max: 23 },

@@ -333,12 +333,12 @@ async function loadActivity(db: Client, ownerId: string, from: string): Promise<
   // Datas gravadas em UTC: a janela de 30 dias é aproximada pelo prefixo YYYY-MM-DD.
   const q = (sql: string) => db.execute({ sql, args: [ownerId, from] });
   const [workouts, water, sleep, study, reading, mood] = await Promise.all([
-    q("SELECT substr(performed_at, 1, 10) AS d, COUNT(*) AS c FROM workouts WHERE owner_id = ? AND substr(performed_at, 1, 10) >= ? GROUP BY d"),
-    q("SELECT substr(recorded_at, 1, 10) AS d, COUNT(*) AS c FROM water_entries WHERE owner_id = ? AND substr(recorded_at, 1, 10) >= ? GROUP BY d"),
-    q("SELECT substr(woke_up_at, 1, 10) AS d, COUNT(*) AS c FROM sleep_entries WHERE owner_id = ? AND substr(woke_up_at, 1, 10) >= ? GROUP BY d"),
+    q("SELECT substr(performed_at, 1, 10) AS d, COUNT(*) AS c FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND substr(performed_at, 1, 10) >= ? GROUP BY d"),
+    q("SELECT substr(recorded_at, 1, 10) AS d, COUNT(*) AS c FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND substr(recorded_at, 1, 10) >= ? GROUP BY d"),
+    q("SELECT substr(woke_up_at, 1, 10) AS d, COUNT(*) AS c FROM sleep_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND substr(woke_up_at, 1, 10) >= ? GROUP BY d"),
     q("SELECT substr(occurred_at, 1, 10) AS d, COUNT(*) AS c FROM study_sessions WHERE owner_id = ? AND substr(occurred_at, 1, 10) >= ? GROUP BY d"),
     q("SELECT substr(started_at, 1, 10) AS d, COUNT(*) AS c FROM reading_sessions WHERE owner_id = ? AND substr(started_at, 1, 10) >= ? GROUP BY d"),
-    q("SELECT substr(recorded_at, 1, 10) AS d, COUNT(*) AS c FROM mood_entries WHERE owner_id = ? AND substr(recorded_at, 1, 10) >= ? GROUP BY d"),
+    q("SELECT substr(recorded_at, 1, 10) AS d, COUNT(*) AS c FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND substr(recorded_at, 1, 10) >= ? GROUP BY d"),
   ]);
   const build = (parts: Array<{ label: string; rows: Row[] }>): RegionActivity | undefined => {
     const days = new Set<string>();
@@ -409,7 +409,7 @@ async function loadNextSteps(db: Client, ownerId: string, today: string): Promis
     }),
     db.execute({
       // Janela aproximada pelo prefixo da data (mesmo critério de loadActivity).
-      sql: "SELECT 1 FROM mood_entries WHERE owner_id = ? AND substr(recorded_at, 1, 10) = ? LIMIT 1",
+      sql: "SELECT 1 FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND substr(recorded_at, 1, 10) = ? LIMIT 1",
       args: [ownerId, today],
     }),
     db.execute({

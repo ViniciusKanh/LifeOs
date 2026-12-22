@@ -533,7 +533,7 @@ export async function awardHabitCheckIn(db: Client, ownerId: string, habitId: st
     const r = await db.execute({
       sql: `SELECT h.name, h.target_count, h.frequency, e.count FROM habits h
             JOIN habit_entries e ON e.habit_id = h.id AND e.owner_id = h.owner_id
-            WHERE h.id = ? AND h.owner_id = ? AND e.entry_date = ?`,
+            WHERE h.id = ? AND h.owner_id = ? AND e.entry_date = ? AND COALESCE(e.source, '') <> 'pattern'`,
       args: [habitId, ownerId, entryDate],
     });
     const row = r.rows[0] as unknown as { name: string; target_count: number; frequency: string; count: number } | undefined;
@@ -572,10 +572,10 @@ export async function awardHabitCheckIn(db: Client, ownerId: string, habitId: st
   });
 }
 
-/** Dias consecutivos (terminando em `endDate`) em que o hábito bateu a meta. */
+/** Dias consecutivos (terminando em `endDate`) em que o hábito bateu a meta. Estimativas não confirmadas não contam para o bônus. */
 export async function habitStreakEndingAt(db: Client, ownerId: string, habitId: string, endDate: string, target: number): Promise<number> {
   const r = await db.execute({
-    sql: "SELECT entry_date FROM habit_entries WHERE habit_id = ? AND owner_id = ? AND entry_date <= ? AND count >= ? ORDER BY entry_date DESC LIMIT 400",
+    sql: "SELECT entry_date FROM habit_entries WHERE habit_id = ? AND owner_id = ? AND entry_date <= ? AND count >= ? AND COALESCE(source, '') <> 'pattern' ORDER BY entry_date DESC LIMIT 400",
     args: [habitId, ownerId, endDate, Math.max(1, target)],
   });
   let streak = 0;

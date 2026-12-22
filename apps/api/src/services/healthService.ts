@@ -1,6 +1,7 @@
 import type { Client, InStatement } from "@libsql/client";
 import { nanoid } from "nanoid";
 import { syncAutoHabitsAfterWrite } from "./habitAutoService.js";
+import { replaceEstimates } from "./autopilotLedger.js";
 
 /* ============================================================
  * Saúde — regras de data local e de exercícios.
@@ -305,6 +306,7 @@ export async function insertWaterEntry(db: Client, ownerId: string, d: { amountM
           VALUES (?, ?, ?, ?)`,
     args: [id, ownerId, d.amountMl, d.recordedAt ?? nowIso()],
   });
+  await replaceEstimates(db, ownerId, "water", d.recordedAt ?? nowIso());
   await syncAutoHabitsAfterWrite(db, ownerId, d.recordedAt ?? null);
   const created = await db.execute({ sql: "SELECT * FROM water_entries WHERE id = ? AND owner_id = ?", args: [id, ownerId] });
   return created.rows[0];
@@ -325,6 +327,7 @@ export async function insertSleepEntry(
           VALUES (?, ?, ?, ?, ?, ?, ?)`,
     args: [id, ownerId, d.wentToBedAt, d.wokeUpAt, duration, d.quality ?? null, d.notes ?? null],
   });
+  await replaceEstimates(db, ownerId, "sleep", d.wokeUpAt);
   const created = await db.execute({ sql: "SELECT * FROM sleep_entries WHERE id = ? AND owner_id = ?", args: [id, ownerId] });
   return created.rows[0];
 }
@@ -340,6 +343,7 @@ export async function insertMoodEntry(
           VALUES (?, ?, ?, ?, ?, ?, ?)`,
     args: [id, ownerId, d.mood, d.energy, d.stress ?? null, d.note ?? null, d.recordedAt ?? nowIso()],
   });
+  await replaceEstimates(db, ownerId, "mood", d.recordedAt ?? nowIso());
   const created = await db.execute({ sql: "SELECT * FROM mood_entries WHERE id = ? AND owner_id = ?", args: [id, ownerId] });
   return created.rows[0];
 }
@@ -386,6 +390,7 @@ export async function insertWorkout(db: Client, ownerId: string, d: WorkoutInser
     ],
     "write"
   );
+  await replaceEstimates(db, ownerId, "workout", d.performedAt ?? nowIso());
   await syncAutoHabitsAfterWrite(db, ownerId, d.performedAt ?? null);
   return id;
 }

@@ -118,7 +118,7 @@ export async function loadCampaigns(db: Client, ownerId: string, onlyId?: string
 
   const linkedHabitIds = [...new Set(habits.rows.map((h) => String(h.id)))];
   const entries = linkedHabitIds.length
-    ? await db.execute({ sql: `SELECT habit_id, entry_date, count FROM habit_entries WHERE owner_id = ? AND habit_id IN (${placeholders(linkedHabitIds.length)})`, args: [ownerId, ...linkedHabitIds] })
+    ? await db.execute({ sql: `SELECT habit_id, entry_date, count FROM habit_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND habit_id IN (${placeholders(linkedHabitIds.length)})`, args: [ownerId, ...linkedHabitIds] })
     : { rows: [] as Row[] };
   const taskIds = [...new Set(tasks.rows.map((t) => String(t.id)))];
   const ids = campaigns.rows.map((c) => String(c.id));

@@ -25,6 +25,8 @@ import { runReplanOverdue, runReviewCheck } from "./missionsBoardService.js";
 import { runPerformanceAlerts, runWeeklyEvolution } from "./heroDashboardService.js";
 import { runConsistencyHistory, runDailySummary, runHydration, runMoodCheckin, runSleepRoutine } from "./healthHubService.js";
 
+import { AUTOPILOT_KEY, runAutopilot } from "./autopilotService.js";
+
 type Db = ReturnType<typeof getDb>;
 type Outcome = { status: RunStatus; summary: string };
 
@@ -58,6 +60,10 @@ async function execute(db: Db, ownerId: string, module: AutomationModule, key: s
       return runMoodCheckin(db, ownerId, config);
     case "health:daily_summary":
       return runDailySummary(db, ownerId, config);
+    case "health:autopilot":
+    case "habits:autopilot":
+    case "companion:autopilot":
+      return runAutopilot(db, ownerId, module as "health" | "habits" | "companion", config, "manual");
     case "health:consistency_history":
       return runConsistencyHistory(db, ownerId);
     case "lab:checkin_reminder":
@@ -196,7 +202,7 @@ export async function runAutomationNow(db: Db, ownerId: string, module: Automati
 
 /** Cron diário: roda as automações agendadas e ligadas de todos os usuários (idempotente por dia/semana). */
 export async function runDueAutomationsForAll(db: Db): Promise<{ ran: number; skipped: number; errors: number }> {
-  const scheduled = AUTOMATION_DEFS.filter((d) => d.trigger === "daily" || d.trigger === "weekly");
+  const scheduled = AUTOMATION_DEFS.filter((d) => (d.trigger === "daily" || d.trigger === "weekly") && d.key !== AUTOPILOT_KEY); // o Piloto tem turnos próprios (runAutopilotForAll)
   const owners = new Set<string>();
   const enabledRows = await db.execute({ sql: "SELECT DISTINCT owner_id FROM automations WHERE enabled = 1", args: [] });
   for (const r of enabledRows.rows) owners.add(String(r.owner_id));

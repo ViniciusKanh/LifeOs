@@ -302,7 +302,7 @@ export async function getStrengthReport(db: Client, ownerId: string, days: numbe
     db.execute({
       sql: `SELECT kind, category, performed_at, duration_minutes, rounds, round_minutes, modality
               FROM workouts
-             WHERE owner_id = ? AND performed_at >= ? AND datetime(performed_at) >= datetime(?)`,
+             WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND performed_at >= ? AND datetime(performed_at) >= datetime(?)`,
       args: [ownerId, sinceUtc.slice(0, 10), sinceUtc],
     }),
   ]);

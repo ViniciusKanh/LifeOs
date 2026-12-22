@@ -28,6 +28,8 @@ export interface HubHabit {
   paused: boolean;
   todayCount: number;
   doneToday: boolean;
+  /** Marcado hoje pelo Piloto Automático, ainda sem confirmação. */
+  estimatedToday: boolean;
   scheduledToday: boolean;
   cycle: { done: number; need: number; label: string } | null;
   streak: number;
@@ -51,7 +53,7 @@ export interface HabitsHub {
     xpTotal: number;
   };
   ritual: {
-    items: Array<{ id: string; name: string; icon: string | null; done: boolean; count: number; target: number; unit: string | null }>;
+    items: Array<{ id: string; name: string; icon: string | null; done: boolean; estimated: boolean; count: number; target: number; unit: string | null }>;
     done: number;
     total: number;
     nextReward: { habitId: string; habitName: string; days: number; missing: number; xp: number; coins: number } | null;

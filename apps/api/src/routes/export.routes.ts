@@ -121,6 +121,7 @@ export const EXPORTABLE_TABLES: readonly ExportTable[] = [
   { table: "ml_grimoire_snapshots" },
   { table: "ml_predictions" },
   { table: "workout_sets" },
+  { table: "autopilot_log" },
   // 0068–0074
   { table: "quest_assignments" },
   { table: "season_summaries" },

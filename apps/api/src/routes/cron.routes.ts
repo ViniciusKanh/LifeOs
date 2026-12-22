@@ -1,5 +1,6 @@
 import { getDb } from "../db/client.js";
 import { runDueAutomationsForAll } from "../services/automationRunner.js";
+import { runAutopilotForAll } from "../services/autopilotService.js";
 import { Router } from "express";
 import { steamDailySnapshots } from "../services/steamService.js";
 import { lichessDailySync } from "../services/chessArenaService.js";
@@ -34,10 +35,24 @@ cronRouter.get("/weekly-emails", (req, res) => {
   return res.json({ disabled: true });
 });
 
+/**
+ * GET /api/cron/autopilot — fecha o dia pelo Piloto Automático. Agendado às 02:30 UTC
+ * (23h30 em São Paulo): no plano Hobby a Vercel dispara dentro da hora, ainda no mesmo dia local.
+ */
+cronRouter.get("/autopilot", async (req, res) => {
+  if (!isAuthorized(req)) return res.status(401).json({ error: "Não autorizado." });
+  return res.json(await runAutopilotForAll(getDb(), "night"));
+});
+
 cronRouter.get("/notification-triggers", async (req, res) => {
   if (!isAuthorized(req)) {
     return res.status(401).json({ error: "Não autorizado." });
   }
+  // Piloto Automático primeiro: recupera dias em aberto antes dos resumos de ontem.
+  const autopilot = await runAutopilotForAll(getDb(), "morning").catch((err) => {
+    console.error("[cron] piloto automático falhou:", err);
+    return { ran: 0, errors: 1 };
+  });
   // Notificações (prazos, administração da vida, banco) foram removidas: o cron diário
   // só roda as automações agendadas que gravam dados (Metas, Educação…), idempotentes.
   // Automações agendadas dos módulos (diárias/semanais), idempotentes por dia/semana.
@@ -54,6 +69,6 @@ cronRouter.get("/notification-triggers", async (req, res) => {
     radarWeeklyScans(getDb()).catch(() => 0),
     lichessDailySync(getDb()).catch(() => 0),
   ]);
-  return res.json({ automations, steamSnapshots, clickup, radar, chess });
+  return res.json({ autopilot, automations, steamSnapshots, clickup, radar, chess });
 });
 

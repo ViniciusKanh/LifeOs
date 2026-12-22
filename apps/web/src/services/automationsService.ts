@@ -1,7 +1,7 @@
 import { api } from "./api";
 
 /** Espelho de /api/automations — automações por módulo (estado por usuário). */
-export type AutomationModule = "goals" | "education" | "health" | "missions" | "quests" | "lab" | "hero" | "journey" | "habits" | "library" | "admin" | "today" | "contracts" | "skills";
+export type AutomationModule = "goals" | "education" | "health" | "missions" | "quests" | "lab" | "hero" | "journey" | "habits" | "library" | "admin" | "today" | "contracts" | "skills" | "companion";
 export type AutomationRunStatus = "ok" | "skipped" | "error";
 
 export interface Automation {

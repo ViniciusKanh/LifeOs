@@ -40,10 +40,10 @@ async function buildContext(ownerId: string) {
     scalar(
       db,
       `SELECT COUNT(*) FROM habit_entries he JOIN habits h ON h.id = he.habit_id
-       WHERE he.owner_id = ? AND he.entry_date = ? AND h.archived_at IS NULL AND he.count >= h.target_count`,
+       WHERE he.owner_id = ? AND COALESCE(he.source, '') <> 'pattern' AND he.entry_date = ? AND h.archived_at IS NULL AND he.count >= h.target_count`,
       [ownerId, today]
     ),
-    scalar(db, `SELECT COALESCE(SUM(amount_ml), 0) FROM water_entries WHERE owner_id = ? AND ${waterToday.sql}`, [ownerId, ...waterToday.args]),
+    scalar(db, `SELECT COALESCE(SUM(amount_ml), 0) FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND ${waterToday.sql}`, [ownerId, ...waterToday.args]),
     db.execute({
       sql: "SELECT title, current_page, total_pages FROM books WHERE owner_id = ? AND status = 'Lendo' ORDER BY updated_at DESC LIMIT 1",
       args: [ownerId],
@@ -124,22 +124,22 @@ async function buildHealthContext(ownerId: string) {
   const waterToday = localDaysWhere("recorded_at", today, today, tz);
 
   const [waterTodayMl, sleepRows, workoutsWeekRows, moodRows] = await Promise.all([
-    scalar(db, `SELECT COALESCE(SUM(amount_ml), 0) FROM water_entries WHERE owner_id = ? AND ${waterToday.sql}`, [ownerId, ...waterToday.args]),
+    scalar(db, `SELECT COALESCE(SUM(amount_ml), 0) FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND ${waterToday.sql}`, [ownerId, ...waterToday.args]),
     db.execute({
       sql: `SELECT duration_minutes, quality, went_to_bed_at FROM sleep_entries
-            WHERE owner_id = ? AND went_to_bed_at >= datetime(?, '-7 days')
+            WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND went_to_bed_at >= datetime(?, '-7 days')
             ORDER BY went_to_bed_at DESC`,
       args: [ownerId, today],
     }),
     db.execute({
       sql: `SELECT kind, duration_minutes, performed_at FROM workouts
-            WHERE owner_id = ? AND performed_at >= datetime(?, '-7 days')
+            WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND performed_at >= datetime(?, '-7 days')
             ORDER BY performed_at DESC`,
       args: [ownerId, today],
     }),
     db.execute({
       sql: `SELECT mood, energy, stress, recorded_at FROM mood_entries
-            WHERE owner_id = ? AND recorded_at >= datetime(?, '-7 days')
+            WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= datetime(?, '-7 days')
             ORDER BY recorded_at DESC`,
       args: [ownerId, today],
     }),
@@ -363,7 +363,7 @@ async function buildHabitsContext(ownerId: string) {
 
   const allEntriesResult = await db.execute({
     sql: `SELECT he.habit_id, he.entry_date, he.count, he.created_at FROM habit_entries he
-          WHERE he.owner_id = ? ORDER BY he.entry_date ASC`,
+          WHERE he.owner_id = ? AND COALESCE(he.source, '') <> 'pattern' ORDER BY he.entry_date ASC`,
     args: [ownerId],
   });
   const allEntries = allEntriesResult.rows as unknown as Array<{ habit_id: string; entry_date: string; count: number; created_at: string }>;

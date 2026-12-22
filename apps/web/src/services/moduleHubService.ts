@@ -98,6 +98,8 @@ export interface HealthHub {
       move: PillarScore & { sessions: number };
       mood: PillarScore & { energy: number | null; stress: number | null };
     };
+    /** Pilares de hoje estimados pelo Piloto Automático. */
+    estimated: { water: boolean; sleep: boolean; move: boolean; mood: boolean };
   };
   pulse: Array<{ day: string; water: number | null; sleep: number | null; move: number | null; mood: number | null }>;
   rank: HubRank & { points: number };

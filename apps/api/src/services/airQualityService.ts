@@ -135,7 +135,7 @@ export async function awardCleanAirWorkouts(db: Client, ownerId: string) {
   const from = shiftDayKey(today, -1);
   const where = localDaysWhere("performed_at", from, today, tz);
   const [w, days] = await Promise.all([
-    db.execute({ sql: `SELECT id, kind, category, duration_minutes, performed_at FROM workouts WHERE owner_id = ? AND ${where.sql} ORDER BY performed_at`, args: [ownerId, ...where.args] }),
+    db.execute({ sql: `SELECT id, kind, category, duration_minutes, performed_at FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND ${where.sql} ORDER BY performed_at`, args: [ownerId, ...where.args] }),
     db.execute({ sql: "SELECT day_key, hourly_json FROM air_quality_days WHERE owner_id = ? AND day_key >= ?", args: [ownerId, from] }),
   ]);
   const byDay = new Map(days.rows.map((r) => [String(r.day_key), JSON.parse(String(r.hourly_json)) as AirHour[]]));

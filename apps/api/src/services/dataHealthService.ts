@@ -142,7 +142,7 @@ async function fetchAll(db: Db, ownerId: string) {
     db.execute({ sql: "SELECT goal_id, COUNT(*) AS n FROM goal_progress WHERE owner_id = ? GROUP BY goal_id", args: [ownerId] }),
     db.execute({ sql: "SELECT id, name, category, archived_at, created_at FROM habits WHERE owner_id = ?", args: [ownerId] }),
     db.execute({
-      sql: "SELECT habit_id, entry_date FROM habit_entries WHERE owner_id = ? AND entry_date >= date('now', '-30 day')",
+      sql: "SELECT habit_id, entry_date FROM habit_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND entry_date >= date('now', '-30 day')",
       args: [ownerId],
     }),
     db.execute({ sql: "SELECT id, course_name, progress_pct, created_at FROM educations WHERE owner_id = ?", args: [ownerId] }),
@@ -154,17 +154,17 @@ async function fetchAll(db: Db, ownerId: string) {
       sql: "SELECT id, title, status, current_page, total_pages, updated_at, created_at FROM books WHERE owner_id = ?",
       args: [ownerId],
     }),
-    db.execute({ sql: "SELECT COUNT(*) AS n, MAX(recorded_at) AS last FROM water_entries WHERE owner_id = ? AND recorded_at >= datetime('now', '-3 day')", args: [ownerId] }),
+    db.execute({ sql: "SELECT COUNT(*) AS n, MAX(recorded_at) AS last FROM water_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= datetime('now', '-3 day')", args: [ownerId] }),
     db.execute({
-      sql: "SELECT id, went_to_bed_at, woke_up_at, duration_minutes FROM sleep_entries WHERE owner_id = ? AND went_to_bed_at >= datetime('now', '-30 day')",
+      sql: "SELECT id, went_to_bed_at, woke_up_at, duration_minutes FROM sleep_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND went_to_bed_at >= datetime('now', '-30 day')",
       args: [ownerId],
     }),
-    db.execute({ sql: "SELECT MAX(went_to_bed_at) AS last FROM sleep_entries WHERE owner_id = ?", args: [ownerId] }),
-    db.execute({ sql: "SELECT COUNT(*) AS n FROM workouts WHERE owner_id = ? AND performed_at >= datetime('now', '-30 day')", args: [ownerId] }),
-    db.execute({ sql: "SELECT MAX(performed_at) AS last FROM workouts WHERE owner_id = ?", args: [ownerId] }),
+    db.execute({ sql: "SELECT MAX(went_to_bed_at) AS last FROM sleep_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern'", args: [ownerId] }),
+    db.execute({ sql: "SELECT COUNT(*) AS n FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND performed_at >= datetime('now', '-30 day')", args: [ownerId] }),
+    db.execute({ sql: "SELECT MAX(performed_at) AS last FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern'", args: [ownerId] }),
     db.execute({ sql: "SELECT id, status, start_date, end_date FROM personal_experiments WHERE owner_id = ?", args: [ownerId] }),
     db.execute({ sql: "SELECT experiment_id, COUNT(*) AS n FROM personal_experiment_logs WHERE owner_id = ? GROUP BY experiment_id", args: [ownerId] }),
-    db.execute({ sql: "SELECT COUNT(*) AS n FROM mood_entries WHERE owner_id = ? AND recorded_at >= datetime('now', '-7 day')", args: [ownerId] }),
+    db.execute({ sql: "SELECT COUNT(*) AS n FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= datetime('now', '-7 day')", args: [ownerId] }),
     db.execute({ sql: "SELECT context_city FROM user_settings WHERE user_id = ?", args: [ownerId] }),
   ]);
 

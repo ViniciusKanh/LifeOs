@@ -52,6 +52,7 @@ function dateOnlyAt(day: string) {
   return `${day}T12:00:00.000Z`;
 }
 
+// Só atividade real: estimativas do Piloto Automático não dão dano na Raid nem XP ao companheiro.
 export async function collectActivity(db: Client, ownerId: string, tz: string, fromDay: string, toDay: string): Promise<ActivityHit[]> {
   const range = (col: string) => localDaysWhere(col, fromDay, toDay, tz);
   const q = async (sql: string, args: unknown[]) => (await db.execute({ sql, args: args as never })).rows;
@@ -65,10 +66,10 @@ export async function collectActivity(db: Client, ownerId: string, tz: string, f
   const [tasks, habits, reading, workouts, studies, papersRead, papersRev, checkins] = await Promise.all([
     q(`SELECT id, title, priority, completed_at FROM tasks WHERE owner_id = ? AND status = 'Concluído' AND completed_at IS NOT NULL AND ${t.sql}`, [ownerId, ...t.args]),
     q(`SELECT e.id, e.entry_date, h.name FROM habit_entries e LEFT JOIN habits h ON h.id = e.habit_id AND h.owner_id = e.owner_id
-        WHERE e.owner_id = ? AND e.entry_date >= ? AND e.entry_date <= ?`, [ownerId, fromDay, toDay]),
+        WHERE e.owner_id = ? AND e.entry_date >= ? AND e.entry_date <= ? AND COALESCE(e.source, '') <> 'pattern'`, [ownerId, fromDay, toDay]),
     q(`SELECT s.id, s.started_at, s.duration_minutes, s.pages_read, b.title FROM reading_sessions s LEFT JOIN books b ON b.id = s.book_id
         WHERE s.owner_id = ? AND ${r.sql.replace(/started_at/g, "s.started_at")}`, [ownerId, ...r.args]),
-    q(`SELECT id, kind, duration_minutes, performed_at FROM workouts WHERE owner_id = ? AND ${w.sql}`, [ownerId, ...w.args]),
+    q(`SELECT id, kind, duration_minutes, performed_at FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND ${w.sql}`, [ownerId, ...w.args]),
     q(`SELECT id, occurred_at, duration_minutes FROM study_sessions WHERE owner_id = ? AND occurred_at >= ? AND occurred_at <= ?`, [ownerId, fromDay, toDay + "T23:59:59"]),
     q(`SELECT up.id, up.read_at, COALESCE(json_extract(up.overrides_json, '$.title'), p.title) AS title FROM user_papers up JOIN research_papers p ON p.id = up.paper_id
         WHERE up.owner_id = ? AND up.read_at IS NOT NULL AND ${pr.sql.replace(/read_at/g, "up.read_at")}`, [ownerId, ...pr.args]),

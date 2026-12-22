@@ -1,4 +1,5 @@
 import { nanoid } from "nanoid";
+import { confirmHabitEstimate } from "./autopilotLedger.js";
 import type { getDb } from "../db/client.js";
 import type { z } from "zod";
 import type { createTaskSchema } from "../validators/task.schema.js";
@@ -134,9 +135,11 @@ export async function maybeCheckInLinkedHabit(db: Db, taskId: string, ownerId: s
   await db.execute({
     sql: `INSERT INTO habit_entries (id, habit_id, owner_id, entry_date, count)
           VALUES (?, ?, ?, ?, ?)
-          ON CONFLICT (habit_id, entry_date) DO UPDATE SET count = MAX(habit_entries.count, excluded.count)`,
+          ON CONFLICT (habit_id, entry_date) DO UPDATE SET count = MAX(habit_entries.count, excluded.count),
+            source = CASE WHEN habit_entries.source = 'pattern' THEN NULL ELSE habit_entries.source END`,
     args: [nanoid(), task.habit_id, ownerId, entryDate, targetCount],
   });
+  await confirmHabitEstimate(db, ownerId, task.habit_id, entryDate);
   await awardHabitCheckIn(db, ownerId, task.habit_id, entryDate);
 }
 

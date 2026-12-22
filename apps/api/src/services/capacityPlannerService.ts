@@ -331,7 +331,7 @@ export async function getEnergyForecast(db: Db, ownerId: string): Promise<Energy
 
   const hourRows = await db.execute({
     sql: `SELECT CAST(strftime('%H', recorded_at) AS INTEGER) AS h, AVG(energy) AS avg_energy, COUNT(*) AS n
-          FROM mood_entries WHERE owner_id = ? AND recorded_at >= datetime('now', '-30 days') GROUP BY h HAVING n >= 2`,
+          FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND recorded_at >= datetime('now', '-30 days') GROUP BY h HAVING n >= 2`,
     args: [ownerId],
   });
   const rows = hourRows.rows as unknown as Array<{ h: number; avg_energy: number; n: number }>;

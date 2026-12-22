@@ -2,6 +2,7 @@ import type { Client } from "@libsql/client";
 import { nanoid } from "nanoid";
 import { awardHabitCheckIn, dayKeyIn, todayKeyFor, userTimezone } from "./gamificationService.js";
 import { normalizeStoredUtc } from "./healthService.js";
+import { notEstimated } from "./autopilotLedger.js";
 
 /**
  * Hábitos automáticos e encadeados.
@@ -79,17 +80,21 @@ async function sumLocalDay(
   return total;
 }
 
-/** Valor real da fonte no dia (minutos, páginas, ml, nº de registros). */
-export async function measureSource(db: Client, ownerId: string, source: AutoSource, dayKey: string, tz: string): Promise<number> {
+/**
+ * Valor real da fonte no dia (minutos, páginas, ml, nº de registros). `withEstimates` soma também
+ * o que o Piloto Automático estimou em Água e Exercícios e ainda não foi confirmado.
+ */
+export async function measureSource(db: Client, ownerId: string, source: AutoSource, dayKey: string, tz: string, withEstimates = false): Promise<number> {
+  const real = withEstimates ? "" : ` AND ${notEstimated()}`;
   switch (source) {
     case "workout":
       // Treino sem duração ainda conta como registro: soma no mínimo 1 por treino
       // (só influencia o limite quando o usuário não informou minutos).
-      return sumLocalDay(db, "SELECT performed_at AS t, MAX(COALESCE(duration_minutes, 0), 1) AS v FROM workouts WHERE owner_id = ? AND performed_at >= ? AND performed_at < ?", ownerId, dayKey, tz);
+      return sumLocalDay(db, `SELECT performed_at AS t, MAX(COALESCE(duration_minutes, 0), 1) AS v FROM workouts WHERE owner_id = ? AND performed_at >= ? AND performed_at < ?${real}`, ownerId, dayKey, tz);
     case "reading":
       return sumLocalDay(db, "SELECT started_at AS t, MAX(COALESCE(pages_read, 0), 1) AS v FROM reading_sessions WHERE owner_id = ? AND started_at >= ? AND started_at < ?", ownerId, dayKey, tz);
     case "water":
-      return sumLocalDay(db, "SELECT recorded_at AS t, COALESCE(amount_ml, 0) AS v FROM water_entries WHERE owner_id = ? AND recorded_at >= ? AND recorded_at < ?", ownerId, dayKey, tz);
+      return sumLocalDay(db, `SELECT recorded_at AS t, COALESCE(amount_ml, 0) AS v FROM water_entries WHERE owner_id = ? AND recorded_at >= ? AND recorded_at < ?${real}`, ownerId, dayKey, tz);
     case "tasks":
       return sumLocalDay(db, "SELECT completed_at AS t, 1 AS v FROM tasks WHERE owner_id = ? AND status = 'Concluído' AND completed_at >= ? AND completed_at < ?", ownerId, dayKey, tz);
     case "flashcards": {
@@ -138,6 +143,12 @@ export async function syncAutoHabits(db: Client, ownerId: string, dayKey: string
 
   const tz = await userTimezone(db, ownerId);
   const cache = new Map<AutoSource, number>();
+  const estimates = new Map<AutoSource, number>();
+  const metByEstimate = async (h: AutoHabitRow) => {
+    if (h.auto_source !== "water" && h.auto_source !== "workout") return false;
+    if (!estimates.has(h.auto_source)) estimates.set(h.auto_source, await measureSource(db, ownerId, h.auto_source, dayKey, tz, true));
+    return meetsThreshold(h.auto_source, estimates.get(h.auto_source) ?? 0, h.auto_threshold == null ? null : Number(h.auto_threshold));
+  };
   for (const h of habits) {
     if (!cache.has(h.auto_source)) cache.set(h.auto_source, await measureSource(db, ownerId, h.auto_source, dayKey, tz));
     const met = meetsThreshold(h.auto_source, cache.get(h.auto_source) ?? 0, h.auto_threshold == null ? null : Number(h.auto_threshold));
@@ -146,16 +157,26 @@ export async function syncAutoHabits(db: Client, ownerId: string, dayKey: string
       const up = await db.execute({
         sql: `INSERT INTO habit_entries (id, habit_id, owner_id, entry_date, count, source)
               VALUES (?, ?, ?, ?, ?, 'auto')
-              ON CONFLICT (habit_id, entry_date) DO UPDATE SET count = MAX(habit_entries.count, excluded.count)
-              WHERE habit_entries.count < excluded.count`,
+              ON CONFLICT (habit_id, entry_date) DO UPDATE SET count = MAX(habit_entries.count, excluded.count),
+                source = CASE WHEN habit_entries.source = 'pattern' THEN 'auto' ELSE habit_entries.source END
+              WHERE habit_entries.count < excluded.count OR habit_entries.source = 'pattern'`,
         args: [nanoid(), h.id, ownerId, dayKey, target],
       });
       if (up.rowsAffected > 0) result.marked.push(h.id);
       // Idempotente: só paga se ainda não pagou este hábito neste dia.
       await awardHabitCheckIn(db, ownerId, h.id, dayKey);
+    } else if (await metByEstimate(h)) {
+      // Só a estimativa do Piloto Automático cumpre a fonte: marca como estimado, sem XP até confirmar.
+      const up = await db.execute({
+        sql: `INSERT INTO habit_entries (id, habit_id, owner_id, entry_date, count, source)
+              VALUES (?, ?, ?, ?, ?, 'pattern')
+              ON CONFLICT (habit_id, entry_date) DO UPDATE SET source = 'pattern' WHERE habit_entries.source = 'auto'`,
+        args: [nanoid(), h.id, ownerId, dayKey, target],
+      });
+      if (up.rowsAffected > 0) result.marked.push(h.id);
     } else {
       const del = await db.execute({
-        sql: "DELETE FROM habit_entries WHERE habit_id = ? AND owner_id = ? AND entry_date = ? AND source = 'auto'",
+        sql: "DELETE FROM habit_entries WHERE habit_id = ? AND owner_id = ? AND entry_date = ? AND source IN ('auto', 'pattern')",
         args: [h.id, ownerId, dayKey],
       });
       if (del.rowsAffected > 0) result.cleared.push(h.id);

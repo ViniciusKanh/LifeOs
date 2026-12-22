@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getDb } from "../db/client.js";
 import { getGeminiConfig, generateWithTools, type GeminiFunctionDeclaration } from "./geminiService.js";
+import { confirmHabitEstimate } from "./autopilotLedger.js";
 import { awardHabitCheckIn, dayKeyIn, userTimezone } from "./gamificationService.js";
 import {
   WORKOUT_CATEGORY_LABELS,
@@ -834,9 +835,11 @@ async function executeAction(db: Db, ownerId: string, clock: UserClock, action: 
       await db.execute({
         sql: `INSERT INTO habit_entries (id, habit_id, owner_id, entry_date, count)
               VALUES (?, ?, ?, ?, ?)
-              ON CONFLICT (habit_id, entry_date) DO UPDATE SET count = MAX(habit_entries.count, excluded.count)`,
+              ON CONFLICT (habit_id, entry_date) DO UPDATE SET count = MAX(habit_entries.count, excluded.count),
+                source = CASE WHEN habit_entries.source = 'pattern' THEN NULL ELSE habit_entries.source END`,
         args: [nanoid(), habitId, ownerId, date, count],
       });
+      await confirmHabitEstimate(db, ownerId, habitId, date);
       await awardHabitCheckIn(db, ownerId, habitId, date);
       return { ok: true, message: `Hábito "${row.name}" marcado ${dayLabel(date, clock.todayKey)}.`, link: "/habitos" };
     }

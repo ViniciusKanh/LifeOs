@@ -57,7 +57,7 @@ export async function collectReviewEvidence(db: Db, ownerId: string, from: strin
     }),
     db.execute({
       sql: `SELECT h.name AS name, COUNT(*) AS n FROM habit_entries he JOIN habits h ON h.id = he.habit_id AND h.owner_id = he.owner_id
-            WHERE he.owner_id = ? AND he.entry_date >= ? AND he.entry_date < ? AND he.count >= h.target_count
+            WHERE he.owner_id = ? AND COALESCE(he.source, '') <> 'pattern' AND he.entry_date >= ? AND he.entry_date < ? AND he.count >= h.target_count
             GROUP BY h.id ORDER BY n DESC LIMIT 12`,
       args: [ownerId, from, toExclusive],
     }),

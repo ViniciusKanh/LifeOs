@@ -237,12 +237,12 @@ analyticsRouter.get("/timeline", async (req, res) => {
       args: [ownerId, qFrom, qTo],
     }),
     db.execute({
-      sql: `SELECT he.id, he.habit_id, he.entry_date, h.name AS label, he.count, he.created_at AS at FROM habit_entries he JOIN habits h ON h.id = he.habit_id
+      sql: `SELECT he.id, he.habit_id, he.entry_date, h.name AS label, he.count, he.created_at AS at, he.source FROM habit_entries he JOIN habits h ON h.id = he.habit_id
             WHERE he.owner_id = ? AND he.entry_date >= ? AND he.entry_date <= ? AND he.count >= h.target_count`,
       args: [ownerId, qFrom, qTo],
     }),
     db.execute({
-      sql: "SELECT id, kind AS label, performed_at AS at, distance_km, duration_minutes FROM workouts WHERE owner_id = ? AND performed_at >= date(?) AND performed_at < date(?, '+1 day')",
+      sql: "SELECT id, kind AS label, performed_at AS at, distance_km, duration_minutes, source FROM workouts WHERE owner_id = ? AND performed_at >= date(?) AND performed_at < date(?, '+1 day')",
       args: [ownerId, qFrom, qTo],
     }),
     db.execute({
@@ -255,15 +255,15 @@ analyticsRouter.get("/timeline", async (req, res) => {
       args: [ownerId, qFrom, qTo],
     }),
     db.execute({
-      sql: "SELECT id, went_to_bed_at AS at, woke_up_at, duration_minutes, quality FROM sleep_entries WHERE owner_id = ? AND went_to_bed_at >= date(?) AND went_to_bed_at < date(?, '+1 day')",
+      sql: "SELECT id, went_to_bed_at AS at, woke_up_at, duration_minutes, quality, source FROM sleep_entries WHERE owner_id = ? AND went_to_bed_at >= date(?) AND went_to_bed_at < date(?, '+1 day')",
       args: [ownerId, qFrom, qTo],
     }),
     db.execute({
-      sql: "SELECT id, mood, energy, stress, recorded_at AS at FROM mood_entries WHERE owner_id = ? AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day')",
+      sql: "SELECT id, mood, energy, stress, recorded_at AS at, source FROM mood_entries WHERE owner_id = ? AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day')",
       args: [ownerId, qFrom, qTo],
     }),
     db.execute({
-      sql: "SELECT id, amount_ml, recorded_at AS at FROM water_entries WHERE owner_id = ? AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day')",
+      sql: "SELECT id, amount_ml, recorded_at AS at, source FROM water_entries WHERE owner_id = ? AND recorded_at >= date(?) AND recorded_at < date(?, '+1 day')",
       args: [ownerId, qFrom, qTo],
     }),
     db.execute({
@@ -395,6 +395,8 @@ analyticsRouter.get("/timeline", async (req, res) => {
 
   type TimelineRow = Record<string, unknown> & { at: string };
   const asRows = (rows: unknown[]) => rows as unknown as TimelineRow[];
+  /** Estimativa do Piloto Automático ainda não confirmada aparece identificada na Timeline. */
+  const withEstimate = (r: TimelineRow, label: unknown) => (r.source === "pattern" ? `${String(label)} (estimado)` : label);
   // Guilda: parceiro aceitou (1 evento) e testemunhos agrupados por dia (sem spam).
   const guildEvents = await guildTimelineEvents(db, ownerId, qFrom, qTo);
   // Build do Personagem: troca de arquétipo entre fotografias semanais.
@@ -428,13 +430,13 @@ analyticsRouter.get("/timeline", async (req, res) => {
     ...adventureEvents,
     ...archetypeEvents,
     ...asRows(tasks.rows).map((r) => ({ type: "task", icon: "✅", ...r })),
-    ...asRows(habitEntries.rows).map((r) => ({ type: "habit", icon: "🔁", ...r })),
-    ...asRows(workouts.rows).map((r) => ({ type: "workout", icon: "🏃", ...r })),
+    ...asRows(habitEntries.rows).map((r) => ({ type: "habit", icon: "🔁", ...r, label: withEstimate(r, r.label) })),
+    ...asRows(workouts.rows).map((r) => ({ type: "workout", icon: "🏃", ...r, label: withEstimate(r, r.label) })),
     ...asRows(readingSessions.rows).map((r) => ({ type: "reading", icon: "📚", ...r })),
     ...asRows(subjects.rows).map((r) => ({ type: "education", icon: "🎓", ...r })),
-    ...asRows(sleepEntries.rows).map((r) => ({ type: "sleep", icon: "🌙", label: "Dormir", ...r })),
-    ...asRows(moodEntries.rows).map((r) => ({ type: "mood", icon: "🙂", label: "Humor e energia", ...r })),
-    ...asRows(waterEntries.rows).map((r) => ({ type: "water", icon: "💧", label: "Água", ...r })),
+    ...asRows(sleepEntries.rows).map((r) => ({ type: "sleep", icon: "🌙", ...r, label: withEstimate(r, "Dormir") })),
+    ...asRows(moodEntries.rows).map((r) => ({ type: "mood", icon: "🙂", ...r, label: withEstimate(r, "Humor e energia") })),
+    ...asRows(waterEntries.rows).map((r) => ({ type: "water", icon: "💧", ...r, label: withEstimate(r, "Água") })),
     ...asRows(workNotes.rows).map((r) => ({ type: "work_note", icon: "💼", ...r })),
     ...asRows(experimentsStarted.rows).map((r) => ({ type: "experiment", icon: "🧪", label: `Experimento iniciado: ${r.label}`, ...r })),
     ...asRows(experimentsEnded.rows).map((r) => ({

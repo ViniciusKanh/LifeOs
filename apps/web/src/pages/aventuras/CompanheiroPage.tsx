@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { BookOpen, Droplets, Dumbbell, Footprints, Hand, Heart, History, Lock, Moon, PawPrint, Pencil, Shirt, Smile, Sparkles, Star, Trophy, UtensilsCrossed, Zap, Dribbble, ListChecks, Repeat, GraduationCap, Battery, CalendarCheck } from "lucide-react";
 import { RPGButton, RPGSwitch, RPGToast } from "@/components/rpg";
 import { Modal } from "@/components/ui/Modal";
+import { AutomationsPanel } from "@/components/automations/AutomationsPanel";
 import { PixelScene } from "@/components/living-world/PixelScene";
 import { drawHusky, drawPetScene, type PetLook } from "@/components/living-world/engine/adventureScenes";
 import { useCompanion, useCompanionActions } from "@/hooks/useAdventures";
@@ -276,6 +277,8 @@ export function CompanheiroPage() {
         <p className="mt-2 text-[11px] text-rpg-muted">Cuidados são virtuais e não substituem nada real: o companheiro nunca adoece nem some se você se ausentar.</p>
       </Panel>
 
+      <AutomationsPanel module="companion" title="Cuidados automáticos" intro={`Para quando você esquecer: ${c.name} recebe os cuidados escolhidos em “Configurar”, de manhã e à noite.`} />
+
       {/* Evolução */}
       <Panel title="Jornada de evolução" icon={<Zap size={17} className="text-rpg-gold-light" aria-hidden />} action={<span className="text-[11px] text-rpg-muted">{nf(c.xp)} XP do companheiro</span>}>
         <div className="relative px-2 pb-1 pt-2">
@@ -421,7 +424,10 @@ export function CompanheiroPage() {
           <ul className="space-y-1.5 text-sm">
             {q.data.careLog.map((l, i) => (
               <li key={`${l.at}-${i}`} className="flex justify-between">
-                <span className="capitalize">{l.action}</span>
+                <span className="capitalize">
+                  {l.action}
+                  {l.auto && <span className="ml-1.5 normal-case text-xs text-rpg-purple">automático</span>}
+                </span>
                 <span className="text-rpg-muted">{new Date(l.at.includes("T") ? l.at : `${l.at.replace(" ", "T")}Z`).toLocaleString("pt-BR")}</span>
               </li>
             ))}

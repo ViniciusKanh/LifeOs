@@ -108,8 +108,8 @@ async function computeComparativo(db: Db, ownerId: string, lat: number, lon: num
     const [weather, focusRes, moodRes, walkRes] = await Promise.all([
       OpenMeteoWeatherProvider.getHistoricalWeather(lat, lon, timezone, fromStr, toStr),
       db.execute({ sql: `SELECT SUM(actual_minutes) AS v FROM focus_sessions WHERE owner_id = ? AND ${focusF.sql}`, args: [ownerId, ...focusF.args] }),
-      db.execute({ sql: `SELECT AVG(mood) AS v FROM mood_entries WHERE owner_id = ? AND ${moodF.sql}`, args: [ownerId, ...moodF.args] }),
-      db.execute({ sql: `SELECT SUM(distance_km) AS v FROM workouts WHERE owner_id = ? AND kind LIKE '%aminhada%' AND ${walkF.sql}`, args: [ownerId, ...walkF.args] }),
+      db.execute({ sql: `SELECT AVG(mood) AS v FROM mood_entries WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND ${moodF.sql}`, args: [ownerId, ...moodF.args] }),
+      db.execute({ sql: `SELECT SUM(distance_km) AS v FROM workouts WHERE owner_id = ? AND COALESCE(source, '') <> 'pattern' AND kind LIKE '%aminhada%' AND ${walkF.sql}`, args: [ownerId, ...walkF.args] }),
     ]);
     const temps = weather.map((w) => w.temperatureMean).filter((v): v is number => v != null);
     const rainyDays = weather.filter((w) => w.precipitationSum != null && w.precipitationSum > 0).length;

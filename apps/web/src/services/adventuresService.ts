@@ -49,7 +49,7 @@ export interface CompanionData {
     activeDays: number;
   };
   recent?: Array<{ kind: string; family: RaidFamily; label: string; at: string }>;
-  careLog?: Array<{ action: string; at: string }>;
+  careLog?: Array<{ action: string; at: string; auto?: boolean }>;
 }
 
 export interface AtlasPlace {
