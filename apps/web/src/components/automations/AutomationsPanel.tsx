@@ -55,6 +55,7 @@ const LABELS: Record<string, { label: string; suffix?: string; min?: number; max
   sleep: { label: "Sono" },
   workouts: { label: "Exercícios" },
   mood: { label: "Humor e energia" },
+  fillHour: { label: "Preencher o que faltar a partir das", suffix: "h", min: 8, max: 23 },
   minRate: { label: "Só o que faço em pelo menos", suffix: "% das vezes", min: 10, max: 100 },
   pauseDays: { label: "Pausar sem registro meu há", suffix: "dias", min: 7, max: 90 },
   carinho: { label: "Fazer carinho" },

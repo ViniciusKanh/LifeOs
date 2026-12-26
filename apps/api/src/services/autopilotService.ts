@@ -15,18 +15,20 @@ import { localDayOfStored, localDayRangeUtc, userDayContext } from "./localDaySe
  * Piloto Automático: preenche os dias que ficaram sem registro em Saúde e Hábitos,
  * com base na rotina real, e cuida do Companheiro.
  *
- * - Fecha o dia à noite (cron das 23h em São Paulo) e, de manhã, recupera os dois
- *   dias anteriores que tenham ficado em aberto e a noite de sono que acabou.
+ * - Preenche no PRÓPRIO dia: o sono assim que passa o horário de costume de acordar e o
+ *   resto a partir de `fillHour` (20h por padrão). Quem dispara é o app aberto
+ *   (tickAutopilot, a cada meia hora) e, sem app aberto, os crons da manhã e da noite.
+ * - Recupera os dois dias anteriores que tenham ficado em aberto.
  * - Nunca mexe em dia que já tem registro da pessoa.
  * - Toda decisão passa por autopilot_log (UNIQUE por dia/tipo/referência): rodar de
  *   novo não duplica, e o que foi recusado não volta.
  */
 
 type Outcome = { status: RunStatus; summary: string };
-export type AutopilotMode = "morning" | "night" | "manual";
+export type AutopilotMode = "morning" | "night" | "visit" | "manual";
 
 const CATCH_UP_DAYS = 2;
-const CLOSING_HOUR = 21;
+const DEFAULT_FILL_HOUR = 20;
 const HISTORY_DAYS = 200;
 const MIN_NIGHT_MINUTES = 180;
 
@@ -58,6 +60,9 @@ const basisText = (sample: { items: unknown[]; sameWeekday: boolean }, day: stri
   sample.sameWeekday ? `${what} de ${sample.items.length} ${WEEKDAYS[weekdayOf(day)]} com registro seu` : `${what} dos seus últimos ${sample.items.length} dias registrados`;
 
 const clampPct = (v: unknown, fallback: number) => Math.min(100, Math.max(10, Number(v ?? fallback) || fallback));
+/** Já é hora de preencher o que falta hoje? */
+const isClosing = (mode: AutopilotMode, config: Record<string, unknown>, tz: string, now: Date) =>
+  mode === "manual" || localHour(tz, now) >= Math.min(23, Math.max(8, Number(config.fillHour ?? DEFAULT_FILL_HOUR) || DEFAULT_FILL_HOUR));
 const clampPause = (v: unknown) => Math.min(90, Math.max(7, Number(v ?? 30) || 30));
 
 /* ─────────────────────────── Decisões anteriores ─────────────────────────── */
@@ -67,6 +72,9 @@ interface Ledger {
   decided: Set<string>;
   unknown: (kind: EstimateKind, ref?: string) => Set<string>;
   dismissed: (kind: EstimateKind, ref?: string) => Set<string>;
+  dismissedRefs: (kind: EstimateKind) => Array<{ day: string; ref: string }>;
+  /** "dia|tipo" com qualquer decisão: um treino recusado não dá lugar a outro tipo no mesmo dia. */
+  decidedKinds: Set<string>;
 }
 
 async function loadLedger(db: Client, ownerId: string, kinds: EstimateKind[], fromDay: string): Promise<Ledger> {
@@ -77,7 +85,11 @@ async function loadLedger(db: Client, ownerId: string, kinds: EstimateKind[], fr
   const rows = r.rows.map((x) => ({ day: String(x.day_key), kind: String(x.kind), ref: String(x.ref), status: String(x.status) }));
   const pick = (status: string) => (kind: EstimateKind, ref?: string) =>
     new Set(rows.filter((x) => x.kind === kind && x.status === status && (ref === undefined || x.ref === ref)).map((x) => x.day));
-  return { decided: new Set(rows.map((x) => `${x.day}|${x.kind}|${x.ref}`)), unknown: pick("applied"), dismissed: pick("dismissed") };
+  return {
+    decidedKinds: new Set(rows.map((x) => `${x.day}|${x.kind}`)),
+    dismissedRefs: (kind) => rows.filter((x) => x.kind === kind && x.status === "dismissed"),
+    decided: new Set(rows.map((x) => `${x.day}|${x.kind}|${x.ref}`)), unknown: pick("applied"), dismissed: pick("dismissed"),
+  };
 }
 
 /* ─────────────────────────────── Saúde ─────────────────────────────── */
@@ -156,6 +168,12 @@ async function loadHealthHistory(db: Client, ownerId: string, tz: string, today:
   return { water: [...water.values()], sleep: [...sleep.values()], mood: moodDays, workouts };
 }
 
+function mostCommon<T>(values: T[]): T {
+  const count = new Map<T, number>();
+  for (const v of values) count.set(v, (count.get(v) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1])[0]![0];
+}
+
 /** Só grava se a decisão deste lote é a que entrou no log (evita corrida entre cron e botão). */
 const ONLY_IF_LOGGED = "WHERE EXISTS (SELECT 1 FROM autopilot_log WHERE id = ?)";
 
@@ -211,31 +229,44 @@ function planHealthDay(ownerId: string, h: HealthHistory, ledger: Ledger, day: s
     if (all.length < MIN_SAMPLES) skip("workout", "Exercício", `Aprendendo: faltam ${MIN_SAMPLES - all.length} treino(s) registrados por você.`);
     else if (!isFresh(all, day, pause)) skip("workout", "Exercício", `Pausado: mais de ${pause} dias sem um treino seu. Registre ou confirme um para retomar.`);
     else {
+      // Primeiro "costuma treinar neste dia?", depois "qual treino?". Avaliar cada tipo isolado
+      // dava "descanso" para quem treina todo dia alternando luta, musculação e dança.
       const min = clampPct(config.minRate, 50);
-      let expected = 0;
-      for (const ref of new Set(h.workouts.map((x) => x.ref))) {
-        const group = h.workouts.filter((x) => x.ref === ref);
-        const rate = weekdayRate({ day, done: new Set(group.map((x) => x.day)), observedDays: all, unknown: ledger.unknown("workout"), dismissed: ledger.dismissed("workout", ref) });
-        if (rate.observed < MIN_SAMPLES || rate.pct < min) continue;
-        expected++;
-        if (!free("workout", ref)) continue;
-        const same = group.filter((x) => weekdayOf(x.day) === weekdayOf(day)).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 8);
-        const timed = same.filter((x) => x.duration > 0);
-        if (!timed.length) continue;
-        const { category, modality, kind } = same[0]!;
-        const duration = Math.round(median(timed.map((x) => x.duration)));
-        const name = modality ? `${WORKOUT_CATEGORY_LABELS[category] ?? kind} (${modality.replace(/_/g, " ")})` : (WORKOUT_CATEGORY_LABELS[category] ?? kind);
-        // Sem séries, carga ou RPE: inventá-los falsearia a Força e a carga interna.
-        plan.proposals.push({
-          day, kind: "workout", ref, label: name, summary: `${duration} min`, basis: `feito em ${rate.done} de ${rate.observed} ${WEEKDAYS[weekdayOf(day)]} (${rate.pct}%)`,
-          at: atMinute(day, median(same.map((x) => x.minute)), tz),
-          statement: (id, logId, at) => ({
-            sql: `INSERT INTO workouts (id, owner_id, kind, category, modality, duration_minutes, performed_at, source) SELECT ?, ?, ?, ?, ?, ?, ?, 'pattern' ${ONLY_IF_LOGGED}`,
-            args: [id, ownerId, kind, category, modality, duration, at, logId],
-          }),
+      const rateOf = (list: WorkoutRow[]) => {
+        const refs = new Set(list.map((x) => x.category as string));
+        const dismissed = new Set([...ledger.dismissedRefs("workout")].filter((x) => refs.has(x.ref.split("|")[0]!)).map((x) => x.day));
+        return weekdayRate({ day, done: new Set(list.map((x) => x.day)), observedDays: all, unknown: ledger.unknown("workout"), dismissed });
+      };
+      const any = rateOf(h.workouts);
+      if (any.observed < MIN_SAMPLES) skip("workout", "Exercício", "Aprendendo: ainda há poucas semanas registradas para este dia.");
+      else if (any.pct < min) skip("workout", "Exercício", `Descanso: você treinou em ${any.done} de ${any.observed} ${WEEKDAYS[weekdayOf(day)]} (${any.pct}%).`);
+      else if (!ledger.decidedKinds.has(`${day}|workout`)) {
+        const past = h.workouts.filter((x) => x.day < day && x.duration > 0).sort((x, y) => y.day.localeCompare(x.day));
+        const usual = [...new Set(past.map((x) => x.category))].filter((c) => {
+          const r = rateOf(past.filter((x) => x.category === c));
+          return r.observed >= MIN_SAMPLES && r.pct >= min;
         });
+        // Sem um tipo fixo neste dia da semana, vale o que mais aparece nos últimos treinos.
+        const recent = past.slice(0, 14);
+        const picks = usual.length ? usual : recent.length ? [mostCommon(recent.map((x) => x.category))] : [];
+        for (const category of picks) {
+          const sample = past.filter((x) => x.category === category).slice(0, 8);
+          const modality = mostCommon(sample.map((x) => x.modality));
+          const kind = sample[0]!.kind;
+          const duration = Math.round(median(sample.map((x) => x.duration)));
+          const label = WORKOUT_CATEGORY_LABELS[category] ?? kind;
+          // Sem séries, carga ou RPE: inventá-los falsearia a Força e a carga interna.
+          plan.proposals.push({
+            day, kind: "workout", ref: `${category}|${modality ?? ""}`, label: modality ? `${label} (${modality.replace(/_/g, " ")})` : label, summary: `${duration} min`,
+            basis: `você treinou em ${any.done} de ${any.observed} ${WEEKDAYS[weekdayOf(day)]} (${any.pct}%)${usual.length ? "" : "; tipo mais comum nos últimos treinos"}`,
+            at: atMinute(day, median(sample.map((x) => x.minute)), tz),
+            statement: (id, logId, at) => ({
+              sql: `INSERT INTO workouts (id, owner_id, kind, category, modality, duration_minutes, performed_at, source) SELECT ?, ?, ?, ?, ?, ?, ?, 'pattern' ${ONLY_IF_LOGGED}`,
+              args: [id, ownerId, kind, category, modality, duration, at, logId],
+            }),
+          });
+        }
       }
-      if (!expected) skip("workout", "Exercício", `Descanso: você não costuma treinar ${[0, 6].includes(weekdayOf(day)) ? "aos" : "às"} ${WEEKDAYS[weekdayOf(day)]} (ou ainda há poucas semanas registradas).`);
     }
   }
 
@@ -385,7 +416,7 @@ export async function runHealthAutopilot(db: Client, ownerId: string, config: Re
   const { tz, today } = await userDayContext(db, ownerId, now);
   const past = await closableDays(db, ownerId, "health", tz, today);
   const [history, ledger] = await Promise.all([loadHealthHistory(db, ownerId, tz, today), loadLedger(db, ownerId, ["water", "sleep", "workout", "mood"], shiftDay(today, -HISTORY_DAYS))]);
-  const closing = mode === "manual" || localHour(tz, now) >= CLOSING_HOUR;
+  const closing = isClosing(mode, config, tz, now);
   const applied: Proposal[] = [];
   const skips: Skip[] = [];
   for (const day of [...past, today]) {
@@ -394,7 +425,7 @@ export async function runHealthAutopilot(db: Client, ownerId: string, config: Re
     for (const p of plan.proposals) {
       let at = p.at!;
       if (day === today) {
-        // De manhã só a noite que já terminou; água, humor e treino esperam o fim do dia.
+        // Antes da hora configurada, só a noite que já terminou.
         if (!closing && p.kind !== "sleep") continue;
         if (at > now.toISOString()) {
           if (p.kind === "sleep" || p.kind === "workout") {
@@ -425,7 +456,7 @@ function sleepMinutes(p: Proposal): number {
 export async function runHabitsAutopilot(db: Client, ownerId: string, config: Record<string, unknown>, mode: AutopilotMode, now = new Date()): Promise<Outcome> {
   const { tz, today } = await userDayContext(db, ownerId, now);
   const days = await closableDays(db, ownerId, "habits", tz, today);
-  if (mode === "manual" || localHour(tz, now) >= CLOSING_HOUR) days.push(today);
+  if (isClosing(mode, config, tz, now)) days.push(today);
   const applied: Proposal[] = [];
   const skips: Skip[] = [];
   const ledger = await loadLedger(db, ownerId, ["habit"], shiftDay(today, -HISTORY_DAYS));
@@ -443,10 +474,10 @@ export async function runHabitsAutopilot(db: Client, ownerId: string, config: Re
   return outcome(applied, skips);
 }
 
-export async function runCompanionAutopilot(db: Client, ownerId: string, config: Record<string, unknown>, now = new Date()): Promise<Outcome> {
+export async function runCompanionAutopilot(db: Client, ownerId: string, config: Record<string, unknown>, now = new Date(), oncePerDay = false): Promise<Outcome> {
   const wanted = CARE_ACTIONS.filter((a) => config[a] === true);
   if (!wanted.length) return { status: "skipped", summary: "Nenhum cuidado escolhido na configuração." };
-  const r = await tryAutomaticCare(db, ownerId, wanted, now);
+  const r = await tryAutomaticCare(db, ownerId, wanted, now, oncePerDay);
   if (!r) return { status: "skipped", summary: "Você ainda não adotou um companheiro." };
   if (!r.done.length) return { status: "skipped", summary: `${r.name} foi cuidado há pouco e ainda está satisfeito.` };
   return { status: "ok", summary: `${r.name} recebeu: ${r.done.join(", ")}.` };
@@ -459,7 +490,8 @@ export type AutopilotModule = (typeof AUTOPILOT_MODULES)[number];
 export function runAutopilot(db: Client, ownerId: string, module: AutopilotModule, config: Record<string, unknown>, mode: AutopilotMode, now = new Date()): Promise<Outcome> {
   if (module === "health") return runHealthAutopilot(db, ownerId, config, mode, now);
   if (module === "habits") return runHabitsAutopilot(db, ownerId, config, mode, now);
-  return runCompanionAutopilot(db, ownerId, config, now);
+  // Com o app aberto o dia todo, o tique cuida só do que ainda não foi feito hoje.
+  return runCompanionAutopilot(db, ownerId, config, now, mode === "visit");
 }
 
 /** Uma execução agendada, idempotente por dia e turno. */
@@ -495,14 +527,27 @@ export async function runAutopilotForAll(db: Client, mode: "morning" | "night", 
   return { ran, errors };
 }
 
-/** Rede de segurança: se o cron da manhã não rodou, abrir a tela depois das 10h recupera os dias em aberto. */
-async function catchUpOnVisit(db: Client, ownerId: string, module: AutopilotModule, tz: string, today: string, now: Date): Promise<boolean> {
-  if (localHour(tz, now) < 10) return false;
-  const r = await db.execute({
-    sql: `SELECT 1 FROM automation_runs r JOIN automations a ON a.id = r.automation_id WHERE a.owner_id = ? AND a.module = ? AND a.key = 'autopilot' AND r.run_key = ?`,
-    args: [ownerId, module, `morning:${today}`],
-  });
-  return !r.rows.length && (await runScheduled(db, ownerId, module, "morning", "event", now)) === "ok";
+/**
+ * Chamado pelo app aberto (ao entrar e a cada meia hora). É o caminho principal: não depende do
+ * horário do cron, que a Vercel pode atrasar quase uma hora. Só entra no histórico o que preencheu algo.
+ */
+export async function tickAutopilot(db: Client, ownerId: string, now = new Date()): Promise<{ filled: AutopilotModule[] }> {
+  const filled: AutopilotModule[] = [];
+  for (const module of AUTOPILOT_MODULES) {
+    const { enabled, config } = await automationConfig(db, ownerId, module, AUTOPILOT_KEY);
+    if (!enabled) continue;
+    try {
+      const out = await runAutopilot(db, ownerId, module, config, "visit", now);
+      if (out.status !== "ok") continue;
+      filled.push(module);
+      const def = findDef(module, AUTOPILOT_KEY)!;
+      const runId = await beginRun(db, ownerId, def, "event", `visit:${now.toISOString()}`);
+      if (runId) await finishRun(db, ownerId, def, runId, out.status, out.summary);
+    } catch (err) {
+      console.error(`[piloto automático] tique de ${module} falhou:`, err instanceof Error ? err.message : "erro desconhecido");
+    }
+  }
+  return { filled };
 }
 
 /* ─────────────────────────────── Tela ─────────────────────────────── */
@@ -511,21 +556,26 @@ async function catchUpOnVisit(db: Client, ownerId: string, module: AutopilotModu
 export async function getAutopilot(db: Client, ownerId: string, module: "health" | "habits", now = new Date()) {
   const { tz, today } = await userDayContext(db, ownerId, now);
   const { enabled, config } = await automationConfig(db, ownerId, module, AUTOPILOT_KEY);
-  const caughtUp = enabled && (await catchUpOnVisit(db, ownerId, module, tz, today, now));
   const kinds: EstimateKind[] = module === "health" ? ["water", "sleep", "workout", "mood"] : ["habit"];
-  const [ledger, pending] = await Promise.all([
+  const [ledger, pending, lastFill] = await Promise.all([
     loadLedger(db, ownerId, kinds, shiftDay(today, -HISTORY_DAYS)),
     db.execute({
       sql: `SELECT id, day_key, kind, summary, basis FROM autopilot_log
             WHERE owner_id = ? AND status = 'applied' AND kind IN (${kinds.map(() => "?").join(", ")}) ORDER BY day_key DESC, created_at LIMIT 60`,
       args: [ownerId, ...kinds],
     }),
+    db.execute({
+      sql: `SELECT r.started_at, r.summary FROM automation_runs r JOIN automations a ON a.id = r.automation_id
+            WHERE a.owner_id = ? AND a.module = ? AND a.key = 'autopilot' AND r.status = 'ok' ORDER BY r.started_at DESC LIMIT 1`,
+      args: [ownerId, module],
+    }),
   ]);
   const plan = module === "health" ? planHealthDay(ownerId, await loadHealthHistory(db, ownerId, tz, today), ledger, today, tz, config) : planHabitsDay(ownerId, await loadHabitHistory(db, ownerId, today), ledger, today, config);
   return {
     enabled,
     today,
-    caughtUp,
+    fillHour: Number(config.fillHour ?? DEFAULT_FILL_HOUR),
+    lastFill: lastFill.rows[0] ? { at: String(lastFill.rows[0].started_at), summary: String(lastFill.rows[0].summary) } : null,
     upcoming: plan.proposals.map((p) => ({ kind: p.kind, label: p.label, summary: p.summary, basis: p.basis })),
     waiting: plan.skips,
     pending: pending.rows.map((r) => ({ id: String(r.id), day: String(r.day_key), kind: String(r.kind) as EstimateKind, summary: String(r.summary), basis: String(r.basis) })),

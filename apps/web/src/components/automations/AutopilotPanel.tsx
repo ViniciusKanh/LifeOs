@@ -10,8 +10,8 @@ const ICON: Record<EstimateKind, typeof Droplets> = { water: Droplets, sleep: Mo
 const TONE: Record<EstimateKind, string> = { water: "text-rpg-blue", sleep: "text-rpg-purple", workout: "text-rpg-green", mood: "text-rpg-orange", habit: "text-rpg-gold" };
 
 const INTRO: Record<AutopilotModule, string> = {
-  health: "Esqueceu de registrar? À noite ele preenche água, sono, exercício e humor pelo que você costuma fazer. O que você registrar sempre substitui a estimativa.",
-  habits: "Esqueceu de marcar? À noite ele marca os hábitos que você costuma cumprir naquele dia da semana e segura a sua sequência.",
+  health: "Esqueceu de registrar? Ele preenche água, sono, exercício e humor pelo que você costuma fazer. O que você registrar sempre substitui a estimativa.",
+  habits: "Esqueceu de marcar? Ele marca os hábitos que você costuma cumprir naquele dia da semana e segura a sua sequência.",
 };
 
 function dayLabel(day: string, today: string) {
@@ -42,7 +42,7 @@ export function AutopilotPanel({ module, className }: { module: AutopilotModule;
       </section>
     );
 
-  const { enabled, pending, upcoming, waiting, today } = data;
+  const { enabled, pending, upcoming, waiting, today, fillHour, lastFill } = data;
   return (
     <section className={clsx("rpg-panel p-3 sm:p-4", enabled && "rpg-panel-gold", className)} aria-label="Piloto Automático">
       <div className="flex items-start gap-3">
@@ -55,6 +55,17 @@ export function AutopilotPanel({ module, className }: { module: AutopilotModule;
         </div>
         <RPGSwitch checked={enabled} disabled={busy} onChange={() => toggle.mutate(!enabled)} label={enabled ? "Desligar o Piloto Automático" : "Ligar o Piloto Automático"} />
       </div>
+
+      {enabled && (
+        <p className="mt-2 text-[11.5px] leading-snug text-rpg-text/85">
+          {module === "health" ? `Sono: logo depois da sua hora de acordar. O resto: hoje, a partir das ${fillHour}h.` : `Hoje, a partir das ${fillHour}h.`}{" "}
+          {lastFill && (
+            <span className="text-rpg-muted">
+              Último preenchimento em {new Date(lastFill.at.includes("T") ? lastFill.at : `${lastFill.at.replace(" ", "T")}Z`).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.
+            </span>
+          )}
+        </p>
+      )}
 
       {failure && (
         <p className="mt-2 text-xs text-rpg-red" role="alert">
@@ -105,7 +116,7 @@ export function AutopilotPanel({ module, className }: { module: AutopilotModule;
           <button type="button" onClick={() => setDetails((v) => !v)} aria-expanded={details} className="flex min-h-[36px] w-full items-center gap-1.5 text-left text-xs text-rpg-text">
             <ChevronDown size={14} className={clsx("shrink-0 transition-transform", details && "rotate-180")} aria-hidden />
             {upcoming.length > 0
-              ? `Se você não registrar hoje, ${enabled ? "ele preenche" : "ele preencheria"}: ${upcoming.map((u) => u.label).join(", ")}`
+              ? `${enabled ? "Falta preencher hoje" : "Se estivesse ligado, preencheria hoje"}: ${upcoming.map((u) => u.label).join(", ")}`
               : "Nada previsto para preencher hoje. Veja o motivo"}
           </button>
           {details && (

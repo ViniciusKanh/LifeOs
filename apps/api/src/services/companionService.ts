@@ -289,13 +289,18 @@ async function onEvolve(db: Client, ownerId: string, name: string, stageIndex: n
  * Cuidados do Piloto Automático: respeitam o mesmo intervalo dos manuais e contam para o
  * vínculo e o XP do companheiro, mas não dão XP ao herói. Devolve null sem companheiro.
  */
-export async function tryAutomaticCare(db: Client, ownerId: string, actions: CareAction[], now = new Date()): Promise<{ name: string; done: CareAction[] } | null> {
+export async function tryAutomaticCare(db: Client, ownerId: string, actions: CareAction[], now = new Date(), oncePerDay = false): Promise<{ name: string; done: CareAction[] } | null> {
   const row = await loadRow(db, ownerId);
   if (!row) return null;
-  const { today } = await userDayContext(db, ownerId, now);
+  const { tz, today } = await userDayContext(db, ownerId, now);
   const last = await db.execute({ sql: "SELECT action, MAX(datetime(created_at)) AS at FROM companion_care WHERE owner_id = ? GROUP BY action", args: [ownerId] });
   const lastAt = new Map(last.rows.map((r) => [String(r.action), Date.parse(normalizeStoredUtc(String(r.at)))]));
-  const done = actions.filter((a) => now.getTime() >= (lastAt.get(a) ?? 0) + CARE_COOLDOWN_MIN[a] * 60_000);
+  const done = actions.filter((a) => {
+    const at = lastAt.get(a);
+    if (at === undefined) return true;
+    if (oncePerDay && localDayOfStored(new Date(at).toISOString(), tz) === today) return false;
+    return now.getTime() >= at + CARE_COOLDOWN_MIN[a] * 60_000;
+  });
   if (done.length)
     await db.batch(
       done.map((a) => ({ sql: "INSERT INTO companion_care (id, owner_id, action, day_key, created_at, source) VALUES (?, ?, ?, ?, ?, 'auto')", args: [nanoid(), ownerId, a, today, now.toISOString()] })),

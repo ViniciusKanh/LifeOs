@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ChevronRight, Menu, X } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
+import { useAutopilotTick } from "@/hooks/useAutopilot";
 import { ProfileMenu } from "./ProfileMenu";
 import { AchievementToast } from "./AchievementToast";
 import { GamificationFeedback } from "./GamificationFeedback";
@@ -112,6 +113,7 @@ function MobileDrawer({ open, onClose, isAdmin, badges }: { open: boolean; onClo
 }
 
 export function AppShell() {
+  useAutopilotTick();
   const { isRpg } = useTheme();
   const { isAdmin, user } = useAuth();
   const location = useLocation();

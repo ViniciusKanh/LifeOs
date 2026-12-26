@@ -3,7 +3,7 @@ import { nanoid } from "nanoid";
 import { createAuthenticatedAgent, spDay } from "./helpers.js";
 import { getDb } from "../src/db/client.js";
 import { isFresh, median, recentRate, sampleFor, shiftDay, weekdayOf, weekdayRate } from "../src/services/autopilotRules.js";
-import { runAutopilotForAll, runCompanionAutopilot, runHabitsAutopilot, runHealthAutopilot } from "../src/services/autopilotService.js";
+import { runAutopilotForAll, runCompanionAutopilot, runHabitsAutopilot, runHealthAutopilot, tickAutopilot } from "../src/services/autopilotService.js";
 import { computeHealthCorrelations } from "../src/services/correlationService.js";
 import { syncAutoHabits } from "../src/services/habitAutoService.js";
 
@@ -93,6 +93,44 @@ describe("Piloto Automático — Saúde", () => {
     await runHealthAutopilot(db(), userId, HEALTH, "morning", at(today, "09:05"));
     // Ontem é anterior à ativação: nada retroativo.
     expect((await rows("SELECT kind, day_key FROM autopilot_log WHERE owner_id = ?", userId)).map((x) => ({ ...x }))).toEqual([{ kind: "sleep", day_key: today }]);
+  });
+
+  it("com o app aberto preenche no próprio dia: antes das 20h só o sono, depois o resto, uma vez só", async () => {
+    const { userId } = await createAuthenticatedAgent();
+    await enable(userId, "health");
+    await seedHealth(userId);
+    const kinds = async () => (await rows("SELECT kind FROM autopilot_log WHERE owner_id = ? AND day_key = ? ORDER BY kind", userId, today)).map((x) => x.kind);
+    expect((await tickAutopilot(db(), userId, at(today, "06:30"))).filled).toEqual([]);
+    expect((await tickAutopilot(db(), userId, at(today, "08:00"))).filled).toEqual(["health"]);
+    expect(await kinds()).toEqual(["sleep"]);
+    await tickAutopilot(db(), userId, at(today, "20:30"));
+    expect(await kinds()).toEqual(["mood", "sleep", "water"]);
+    expect((await tickAutopilot(db(), userId, at(today, "21:00"))).filled).toEqual([]);
+  });
+
+  it("cron atrasado para 00h20 ainda preenche o dia que acabou", async () => {
+    const { userId } = await createAuthenticatedAgent();
+    await enable(userId, "health", 3);
+    await seedHealth(userId);
+    await exec("DELETE FROM water_entries WHERE owner_id = ? AND recorded_at >= ?", userId, at(shiftDay(today, -1), "00:00").toISOString());
+    await runHealthAutopilot(db(), userId, HEALTH, "night", at(today, "00:20"));
+    expect((await rows("SELECT day_key FROM autopilot_log WHERE owner_id = ? AND kind = 'water'", userId)).map((x) => x.day_key)).toEqual([shiftDay(today, -1)]);
+  });
+
+  it("quem treina todo dia alternando o tipo não é tratado como descanso", async () => {
+    const { userId } = await createAuthenticatedAgent();
+    await enable(userId, "health");
+    // Mesmo dia da semana: luta 2x, musculação 3x, dança 3x (nenhum chega a 50%). Últimos treinos: luta.
+    const types = ["luta", "luta", "musculacao", "danca", "musculacao", "danca", "musculacao", "danca"];
+    for (let w = 0; w < 8; w++) await seedWorkout(userId, shiftDay(today, -7 * (w + 1)), types[w]!, types[w] === "luta" ? "muay_thai" : null, 60);
+    for (const i of [1, 2, 3, 4, 5, 6]) await seedWorkout(userId, shiftDay(today, -i), "luta", "muay_thai", 60);
+    await runHealthAutopilot(db(), userId, HEALTH, "night", night);
+    expect(await rows("SELECT category, modality, duration_minutes FROM workouts WHERE owner_id = ? AND source = 'pattern'", userId)).toMatchObject([{ category: "luta", modality: "muay_thai", duration_minutes: 60 }]);
+    // Recusado, não vira outro tipo de treino no mesmo dia.
+    await exec("DELETE FROM workouts WHERE owner_id = ? AND source = 'pattern'", userId);
+    await exec("UPDATE autopilot_log SET status = 'dismissed' WHERE owner_id = ?", userId);
+    await runHealthAutopilot(db(), userId, HEALTH, "night", night);
+    expect(await rows("SELECT id FROM workouts WHERE owner_id = ? AND source = 'pattern'", userId)).toHaveLength(0);
   });
 
   it("recupera os dias em aberto quando o cron falhou", async () => {
@@ -238,6 +276,15 @@ describe("Piloto Automático — Companheiro e agendamento", () => {
     expect(await rows("SELECT id FROM xp_events WHERE owner_id = ? AND source_type = 'companion' AND event_type = 'care'", userId)).toHaveLength(0);
     const pet = await agent.get("/api/companion");
     expect(pet.body.careLog[0]).toMatchObject({ action: "carinho", auto: true });
+  });
+
+  it("app aberto o dia todo cuida uma vez por dia", async () => {
+    const { agent, userId } = await createAuthenticatedAgent();
+    await agent.post("/api/companion/adopt").send({ name: "Rex", color: "cinza" });
+    await enable(userId, "companion");
+    expect((await agent.post("/api/autopilot/tick")).body.filled).toEqual(["companion"]);
+    expect((await tickAutopilot(db(), userId, at(today, "23:59"))).filled).toEqual([]);
+    expect(await rows("SELECT id FROM companion_care WHERE owner_id = ?", userId)).toHaveLength(1);
   });
 
   it("desligado por padrão; ligado, o cron roda uma vez por turno; 'Executar agora' funciona", async () => {

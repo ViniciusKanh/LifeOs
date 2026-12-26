@@ -36,8 +36,9 @@ cronRouter.get("/weekly-emails", (req, res) => {
 });
 
 /**
- * GET /api/cron/autopilot — fecha o dia pelo Piloto Automático. Agendado às 02:30 UTC
- * (23h30 em São Paulo): no plano Hobby a Vercel dispara dentro da hora, ainda no mesmo dia local.
+ * GET /api/cron/autopilot — fecha o dia pelo Piloto Automático. Agendado às 01:00 UTC
+ * (22h em São Paulo) com folga de propósito: no plano Hobby a Vercel pode atrasar até 59 minutos.
+ * Às 02:30 UTC ele rodava às 00h20 e o dia só era preenchido depois de acabar.
  */
 cronRouter.get("/autopilot", async (req, res) => {
   if (!isAuthorized(req)) return res.status(401).json({ error: "Não autorizado." });

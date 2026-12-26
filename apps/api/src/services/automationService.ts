@@ -45,7 +45,7 @@ export interface AutomationDef {
 export class AutomationConfigError extends Error {}
 
 const daily = "Uma vez por dia (e em “Executar agora”)";
-const autopilotWhen = "Toda noite, por volta das 23h, com recuperação pela manhã (e em “Executar agora”)";
+const autopilotWhen = "No próprio dia, a partir da hora escolhida (e em “Executar agora”)";
 const weekly = "Toda segunda-feira (e em “Executar agora”)";
 
 export const AUTOMATION_DEFS: AutomationDef[] = [
@@ -243,8 +243,8 @@ export const AUTOMATION_DEFS: AutomationDef[] = [
     triggerLabel: autopilotWhen,
     usesAi: false,
     defaultEnabled: false,
-    defaultConfig: { water: true, sleep: true, workouts: true, mood: true, minRate: 50, pauseDays: 30 },
-    bounds: { minRate: [10, 100], pauseDays: [7, 90] },
+    defaultConfig: { water: true, sleep: true, workouts: true, mood: true, fillHour: 20, minRate: 50, pauseDays: 30 },
+    bounds: { fillHour: [8, 23], minRate: [10, 100], pauseDays: [7, 90] },
   },
   // ───────────────────────── Companheiro ─────────────────────────
   {
@@ -722,8 +722,8 @@ export const AUTOMATION_DEFS: AutomationDef[] = [
     triggerLabel: autopilotWhen,
     usesAi: false,
     defaultEnabled: false,
-    defaultConfig: { minRate: 60, pauseDays: 30 },
-    bounds: { minRate: [10, 100], pauseDays: [7, 90] },
+    defaultConfig: { fillHour: 20, minRate: 60, pauseDays: 30 },
+    bounds: { fillHour: [8, 23], minRate: [10, 100], pauseDays: [7, 90] },
   },
   // ───────────────────────── Biblioteca ─────────────────────────
   {
@@ -1072,13 +1072,13 @@ function parseConfig(raw: unknown): Record<string, unknown> {
 
 /**
  * Próxima execução prevista pelo cron diário (12:05 UTC, ver vercel.json). O Piloto
- * Automático roda também no cron noturno (02:30 UTC): vale o que vier primeiro.
+ * Automático roda também no cron noturno (01:00 UTC): vale o que vier primeiro.
  */
 export function nextCronRun(trigger: AutomationTrigger, now = new Date(), key?: string): string | null {
   if (trigger !== "daily" && trigger !== "weekly") return null;
   if (key === "autopilot") {
     const night = new Date(now);
-    night.setUTCHours(2, 30, 0, 0);
+    night.setUTCHours(1, 0, 0, 0);
     if (night <= now) night.setUTCDate(night.getUTCDate() + 1);
     const morning = nextCronRun(trigger, now)!;
     return night.toISOString() < morning ? night.toISOString() : morning;
